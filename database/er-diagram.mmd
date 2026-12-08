@@ -1,0 +1,18 @@
+erDiagram
+    users ||--o| members : "has_membership"
+    users ||--o{ membership_applications : "submits"
+    users ||--o{ membership_applications : "reviews"
+    users ||--o{ event_registrations : "registers"
+    users ||--o{ teams : "leads"
+    users ||--o{ team_members : "belongs_to"
+    users ||--o{ refresh_tokens : "owns"
+    users ||--o{ audit_logs : "performs"
+
+    events ||--o{ event_registrations : "receives"
+    events ||--o{ teams : "hosts"
+    events ||--o{ gallery : "featured_in"
+    teams ||--o{ team_members : "contains"
+    teams ||--o{ event_registrations : "linked_to"
+
+    technology_domains ||--o{ projects : "categorizes"
+    technology_domains ||--o{ resources : "organizes"

@@ -1,0 +1,12 @@
+spring:
+  jpa:
+    show-sql: false
+
+app:
+  cookie:
+    secure: true
+
+logging:
+  level:
+    edu.mru.quantanova: INFO
+    org.springframework.security: WARN

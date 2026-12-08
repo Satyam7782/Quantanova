@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #101010;
+    color: #f5f5f5;
+    scroll-behavior: smooth;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #d8bd83;
+    outline-offset: 2px;
+  }
+}
+
+.gold-rule {
+  background: linear-gradient(90deg, transparent, #b89a5a 25%, #d8bd83 50%, #b89a5a 75%, transparent);
+  height: 1px;
+}

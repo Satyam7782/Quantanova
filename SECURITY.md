@@ -1,0 +1,42 @@
+# SECURITY DESIGN — MRU–QuantaNova
+
+## 1. Authentication Strategy
+
+- **Student-Only Self-Registration:** `POST /api/v1/auth/register` validates DTO fields and strictly assigns `Role.STUDENT`. Public creation of any administrative role is blocked at both API and service layers.
+- **Bootstrap Super Admin:** On startup, if zero `SUPER_ADMIN` accounts exist and `ADMIN_BOOTSTRAP_ENABLED=true`, `BootstrapAdminRunner` reads `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` from environment variables. Credentials are never hardcoded.
+- **Password Hashing:** `BCryptPasswordEncoder` with strength/cost factor **12**.
+- **Brute-Force Protection:** 5 consecutive failed logins temporarily lock the account for 15 minutes (`locked_until`), combined with IP-based rate limiting.
+
+## 2. Token & Session Lifecycle
+
+- **Access Token:** Short-lived JWT (default `15 minutes` / `900000 ms`) signed using `HS256` with an environment-supplied 256-bit `JWT_SECRET`. Sent via `Authorization: Bearer <token>`.
+- **Refresh Token:** Cryptographically random opaque token stored as a **SHA-256 hash** in `refresh_tokens`, issued via `HttpOnly`, `SameSite=Strict`, `Secure` (in production) cookie. Each `/auth/refresh` rotates the token and revokes the previous record.
+
+## 3. Authorization & Six Administrative Roles
+
+Permissions are enforced on the backend via Spring Security `@PreAuthorize` expressions and service-level checks:
+
+| Capability | `SUPER_ADMIN` | `PRESIDENT` | `VICE_PRESIDENT` | `TECHNICAL_ADMIN` | `EVENT_ADMIN` | `MEDIA_ADMIN` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Users & Role Assignment | Full | Read | — | — | — | — |
+| System Settings & Fee Flags | Full | Read | — | — | — | — |
+| Audit Logs | Full | Read | Read | — | — | — |
+| Membership Applications Review | Full | Full | Full | Read | Read | — |
+| Members Directory | Full | Full | Full | Read | Read | Read |
+| Events CRUD & Status | Full | Full | Full | Read | Full | Read |
+| Attendance & CSV Export | Full | Full | Full | — | Full | — |
+| Teams Management | Full | Full | Full | Read | Full | — |
+| Domains, Projects & Resources | Full | Full | Full | Full | — | Read |
+| Committee Members | Full | Full | Full | — | — | Read |
+| Announcements & Achievements | Full | Full | Full | Project/Tech | Event Notices | Full |
+| Gallery & Media Uploads | Full | Full | Full | — | Event Posters | Full |
+| Contact Messages | Full | Full | Full | Tech Queries | Event Queries | Read/Reply |
+
+## 4. Network, Input & Upload Security
+
+- **CORS Policy:** Strictly allowlists configured `CORS_ALLOWED_ORIGINS` (default `http://localhost:5173` in dev); `allowCredentials = true` for refresh cookies.
+- **SQL Injection Prevention:** Exclusively parameterized Spring Data JPA / Hibernate queries; zero string-concatenated SQL.
+- **Rate Limiting:** Bucket4j filter protects `/api/v1/auth/**` and `/api/v1/contact`.
+- **Secure File Uploads:** Allowlist (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection, max size enforcement (`5 MB`), randomized UUID filenames stored outside executable paths.
+- **Sanitized Errors:** `@RestControllerAdvice` strips internal stack traces, SQL states, and framework internals from client responses while logging correlation IDs server-side.
+- **Secrets Management:** `.env` files are git-ignored; all secrets are injected via environment variables.
