@@ -1,0 +1,186 @@
+import { Atom, ChevronDown, Menu, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { CLUB_IDENTITY, PUBLIC_SECTIONS } from '../../utils/constants';
+import { Button } from '../ui/Button';
+
+export function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef(null);
+
+  const primaryLinks = PUBLIC_SECTIONS.filter((item) => item.primary);
+  const secondaryLinks = PUBLIC_SECTIONS.filter((item) => !item.primary);
+
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        setMoreOpen(false);
+      }
+    }
+    function handleOutsideClick(e) {
+      if (moreRef.current && !moreRef.current.contains(e.target)) {
+        setMoreOpen(false);
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, []);
+
+  const navLinkClass = ({ isActive }) =>
+    `text-sm transition-colors ${
+      isActive ? 'text-[#D8BD83] font-medium' : 'text-[#A3A3A3] hover:text-[#F5F5F5]'
+    }`;
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#252525] bg-[#101010]/95 backdrop-blur-md">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-[#B89A5A] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#101010]"
+      >
+        Skip to content
+      </a>
+
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
+        <Link to="/" className="flex items-center gap-3 shrink-0 group">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#B89A5A]/50 bg-[#161616] group-hover:border-[#D8BD83] transition-colors">
+            <Atom className="h-5 w-5 text-[#B89A5A]" aria-hidden="true" />
+          </div>
+          <div>
+            <span className="block font-display text-sm font-bold tracking-wider text-[#F5F5F5]">
+              {CLUB_IDENTITY.name}
+            </span>
+            <span className="block text-[11px] text-[#A3A3A3]">Malla Reddy University</span>
+          </div>
+        </Link>
+
+        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6">
+          {primaryLinks.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} className={navLinkClass}>
+              {item.label}
+            </NavLink>
+          ))}
+
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1 text-sm text-[#A3A3A3] hover:text-[#F5F5F5] transition-colors"
+            >
+              <span>More</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180 text-[#D8BD83]' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {moreOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-3 w-52 rounded-xl border border-[#252525] bg-[#161616] p-1.5 shadow-qn-elevated"
+              >
+                {secondaryLinks.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    role="menuitem"
+                    onClick={() => setMoreOpen(false)}
+                    className={({ isActive }) =>
+                      `block rounded-lg px-3 py-2 text-sm transition-colors ${
+                        isActive
+                          ? 'bg-[#B89A5A]/15 text-[#D8BD83] font-medium'
+                          : 'text-[#F5F5F5] hover:bg-[#252525]'
+                      }`
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+                <div className="my-1 h-px bg-[#252525]" />
+                <NavLink
+                  to="/design-system"
+                  role="menuitem"
+                  onClick={() => setMoreOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-xs text-[#B89A5A] hover:bg-[#252525]"
+                >
+                  Design System Specimen
+                </NavLink>
+              </div>
+            )}
+          </div>
+        </nav>
+
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <Link to="/portal">
+            <Button variant="outline" size="sm">
+              Student Portal
+            </Button>
+          </Link>
+          <Link to="/admin">
+            <Button variant="secondary" size="sm">
+              Admin
+            </Button>
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileOpen}
+          className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg border border-[#252525] bg-[#161616] text-[#F5F5F5] hover:border-[#B89A5A]"
+        >
+          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div className="lg:hidden border-t border-[#252525] bg-[#101010] px-4 py-4">
+          <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
+            {PUBLIC_SECTIONS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-2 text-sm transition-colors ${
+                    isActive
+                      ? 'bg-[#B89A5A]/15 text-[#D8BD83] font-medium'
+                      : 'text-[#A3A3A3] hover:bg-[#161616] hover:text-[#F5F5F5]'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-[#252525] pt-4">
+            <Link to="/portal" onClick={() => setMobileOpen(false)} className="flex-1">
+              <Button variant="primary" size="sm" className="w-full">
+                Student Portal
+              </Button>
+            </Link>
+            <Link to="/admin" onClick={() => setMobileOpen(false)} className="flex-1">
+              <Button variant="secondary" size="sm" className="w-full">
+                Admin Console
+              </Button>
+            </Link>
+            <Link to="/design-system" onClick={() => setMobileOpen(false)} className="w-full">
+              <Button variant="outline" size="sm" className="w-full">
+                Design System
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
