@@ -12,24 +12,32 @@
   - `npm.cmd --prefix frontend run build` and `npm.cmd --prefix frontend test`: Passed.
 
 ## Phase 2 — Premium UI/UX Design System
-- **Status:** Completed and Visually QA Verified
-- **Completed:**
-  - Configured strict Black (`#101010`), Charcoal (`#252525`), Metallic Gold (`#B89A5A`), Champagne Gold (`#D8BD83`), Off White (`#F5F5F5`), and Neutral Grey (`#A3A3A3`) CSS variables and Tailwind tokens.
-  - Configured `Manrope` (display/headings) + `Inter` (interface) typography and `prefers-reduced-motion` support.
-  - Built 17+ reusable accessible UI primitives (`Button`, `Card`, `SectionHeading`, `Badge`, `FormField`, `Input`, `Textarea`, `Checkbox`, `Select`, `Dropdown`, `Modal`, `Spinner`, `Skeleton`, `LoadingState`, `ToastProvider`/`ToastViewport`, `Pagination`, `Table`, `EmptyState`, `ErrorState`, `Breadcrumbs`).
-  - Created restrained scientific/quantum SVG components (`QuantumOrbital`, `ScientificLinePattern`, `ParticleLattice`, `TechnicalDiagram`, `MediaFrame`).
-  - Built three distinct layouts (`PublicLayout` with responsive `Navbar` + `Footer`, `StudentLayout`, `AdminLayout`).
-  - Built interactive `/design-system` specimen page and route shells for all 12 public sections, `/portal/*`, and `/admin/*`.
-  - Authored `docs/DESIGN_SYSTEM.md`.
-- **Visual QA Results (`http://localhost:5173/`, browser subagent using `inherit` model):**
-  - **Routes Tested:** `/`, `/design-system`, `/portal`, `/admin` (HTTP `200`, `0` console errors, `0` failed network requests).
-  - **Viewports Tested:** `375×812` (Mobile), `768×1024` (Tablet), `1366×768` (Laptop), `1920×1080` (Desktop) — zero horizontal overflow across all route/viewport combinations; responsive drawers, desktop sidebars, and `Navbar` `"More"` dropdown verified.
-  - **Interactions Verified (`/design-system`):** Modal open/Escape dismissal, Toast trigger & dismissal, Dropdown selection, Form validation (invalid error + valid submission toast), Pagination `aria-current="page"`, LoadingState, EmptyState, and ErrorState `"Try Again"` action.
-  - **Reduced Motion:** Verified loaded CSS stylesheet `@media (prefers-reduced-motion: reduce)` rule disables `.qn-orbit-spin`, `.qn-orbit-spin-reverse`, and `.animate-spin` (live `page.emulateMedia` is not exposed in the webview tool, so verified via stylesheet rule inspection).
-  - **QA Fixes Applied & Re-Verified at `1366×768`:**
-    1. Updated `AdminLayout` and `StudentLayout` desktop sidebars to `lg:sticky lg:top-0 lg:h-screen` so the sidebar scrolls independently and keeps the bottom `"Public Website"` link visible above the `768px` fold.
-    2. Repositioned `ToastViewport` to `top-20 right-4 sm:right-5` with `pointer-events-none` wrapper and capped active stack to 3 toasts so bottom action buttons (e.g., `"Try Again"`) are never occluded.
-- **Post-Fix Build & Test Verification:**
+- **Status:** Completed and Visually QA Verified (`1f4e505`)
+- **Verification Results:**
   - `npm.cmd --prefix frontend test`: `3` test files, `12/12` tests passed.
   - `npm.cmd --prefix frontend run build`: Passed (`vite v6.4.6`, built in `2.33 s`).
-- **Next (Phase 3):** Awaiting user approval to begin Phase 3.
+  - Visual QA across `/`, `/design-system`, `/portal`, `/admin` at `375×812`, `768×1024`, `1366×768`, `1920×1080` passed with `0` console errors.
+
+## Phase 3 — Complete Public Website Development
+- **Status:** Completed and QA Verified
+- **Completed:**
+  - Implemented all 12 public sections using the approved Black/Charcoal/Gold design system:
+    1. `HomePage` (Hero with `MRU–QUANTANOVA` / `Building the Future, Together.` / `INNOVATE. RESEARCH. COLLABORATE. LEAD.`, club intro, vision & mission, 11 domains, dynamic/sample events, featured projects, achievements, membership CTA, social placeholders)
+    2. `AboutPage` (intro, history timeline, vision, mission, objectives, core values, activities, opportunities)
+    3. `DomainsPage` (interactive filter + dedicated sections for all 11 domains with introduction, applications, learning opportunities, activities, and resources)
+    4. `EventsPage` (dynamic `/api/v1/events` integration + clearly labelled `[Sample]` preview fallback, timeline/category/search filters, detail modal)
+    5. `TeamPage` (faculty coordinators, president, vice president, core committee, domain leads, operational teams, previous committee archives; zero invented names or photos)
+    6. `MembershipPage` (intro, eligibility, benefits, categories, application process, provisional ₹500 fee notice subject to approval, portal CTA)
+    7. `ProjectsPage` (student projects, research initiatives, showcases, collaborative builds, publications, documentation, detail modal)
+    8. `CollaborationsPage` (industry, university, guest speakers, mentorship, research partnerships, enquiry CTA)
+    9. `ResourcesPage` (beginner learning paths, quantum resources, tutorials, papers, technical docs, free/open platforms)
+    10. `GalleryPage` (category filters across Events, Workshops, Team, Competitions, Videos + lightbox modal; clearly labelled placeholder frames)
+    11. `AchievementsPage` (accomplishments, competition winners, certifications, recognitions, student stories, project honours)
+    12. `ContactPage` (email/university/social placeholders, General & Collaboration enquiry toggle, real `POST /api/v1/contact` submission with honest offline error handling)
+  - Added `usePageMeta` hook for per-route `<title>` and `<meta name="description">`.
+  - Added `Button` router link support (`to` prop) to eliminate nested interactive `<button>` inside `<a>`, cleaned `/contact` copy, and resolved double `<select>` dropdown indicator.
+- **Verification Results:**
+  - `npm.cmd --prefix frontend test`: `4` test files, `29/29` tests passed (`App.test.jsx`, `DesignSystemComponents.test.jsx`, `Layouts.test.jsx`, `PublicWebsite.test.jsx`).
+  - `npm.cmd --prefix frontend run build`: Passed (`vite v6.4.6`, built in `2.40 s`).
+  - Browser QA across all 12 routes at `1366×768` and `375×812` passed (`0` uncaught JS/React console errors, `0` horizontal overflow, interactive filters/modals/forms/polish fixes verified).
+- **Next (Phase 4):** Awaiting user review and approval before starting Phase 4.

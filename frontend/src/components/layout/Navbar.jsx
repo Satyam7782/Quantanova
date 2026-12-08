@@ -118,16 +118,12 @@ export function Navbar() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <Link to="/portal">
-            <Button variant="outline" size="sm">
-              Student Portal
-            </Button>
-          </Link>
-          <Link to="/admin">
-            <Button variant="secondary" size="sm">
-              Admin
-            </Button>
-          </Link>
+          <Button to="/portal" variant="outline" size="sm">
+            Student Portal
+          </Button>
+          <Button to="/admin" variant="secondary" size="sm">
+            Admin
+          </Button>
         </div>
 
         <button
@@ -163,21 +159,15 @@ export function Navbar() {
             ))}
           </nav>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-[#252525] pt-4">
-            <Link to="/portal" onClick={() => setMobileOpen(false)} className="flex-1">
-              <Button variant="primary" size="sm" className="w-full">
-                Student Portal
-              </Button>
-            </Link>
-            <Link to="/admin" onClick={() => setMobileOpen(false)} className="flex-1">
-              <Button variant="secondary" size="sm" className="w-full">
-                Admin Console
-              </Button>
-            </Link>
-            <Link to="/design-system" onClick={() => setMobileOpen(false)} className="w-full">
-              <Button variant="outline" size="sm" className="w-full">
-                Design System
-              </Button>
-            </Link>
+            <Button to="/portal" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">
+              Student Portal
+            </Button>
+            <Button to="/admin" onClick={() => setMobileOpen(false)} variant="secondary" size="sm" className="flex-1">
+              Admin Console
+            </Button>
+            <Button to="/design-system" onClick={() => setMobileOpen(false)} variant="outline" size="sm" className="w-full">
+              Design System
+            </Button>
           </div>
         </div>
       )}

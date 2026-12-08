@@ -3,160 +3,41 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
 import { DesignSystemPage } from '../pages/DesignSystemPage';
-import { HomePage } from '../pages/HomePage';
 import { SectionShellPage } from '../pages/SectionShellPage';
+import { AboutPage } from '../pages/public/AboutPage';
+import { AchievementsPage } from '../pages/public/AchievementsPage';
+import { CollaborationsPage } from '../pages/public/CollaborationsPage';
+import { ContactPage } from '../pages/public/ContactPage';
+import { DomainsPage } from '../pages/public/DomainsPage';
+import { EventsPage } from '../pages/public/EventsPage';
+import { GalleryPage } from '../pages/public/GalleryPage';
+import { HomePage } from '../pages/public/HomePage';
+import { MembershipPage } from '../pages/public/MembershipPage';
+import { ProjectsPage } from '../pages/public/ProjectsPage';
+import { ResourcesPage } from '../pages/public/ResourcesPage';
+import { TeamPage } from '../pages/public/TeamPage';
 
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Public Website Routes */}
+      {/* 12 Official Public Website Sections */}
       <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
-      <Route path="/design-system" element={<PublicLayout><DesignSystemPage /></PublicLayout>} />
-      <Route
-        path="/about"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 02"
-              title="About MRU–QuantaNova"
-              description="Mission, vision, institutional charter, and interdisciplinary research mandate at Malla Reddy University."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'About Us' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/domains"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 03"
-              title="Technology Domains"
-              description="Beginner-friendly introductions, learning opportunities, and activities across all 11 club domains."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Domains' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/events"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 04"
-              title="Events & Workshops"
-              description="Workshops, hackathons, research seminars, seat availability, and registration timelines."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Events' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/team"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 05"
-              title="Our Team & Committee"
-              description="Faculty mentors, executive leadership, and technical leads driving MRU–QuantaNova."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Our Team' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/membership"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 06"
-              title="Club Membership"
-              description="Membership categories, student eligibility, and application workflow (annual fee currently disabled)."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Membership' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/projects"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 07"
-              title="Projects & Research"
-              description="Student-led research prototypes, technical initiatives, and domain publications."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Projects & Research' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/collaborations"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 08"
-              title="Collaborations"
-              description="Academic departments, industry partners, and inter-university technical collaborations."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Collaborations' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/resources"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 09"
-              title="Learning Resources"
-              description="Curated beginner guides, reading lists, and domain-aligned study material."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Resources' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/gallery"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 10"
-              title="Gallery"
-              description="Curated photography from workshops, symposiums, and laboratory builds."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Gallery' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/achievements"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 11"
-              title="Achievements"
-              description="Hackathon distinctions, research publications, and institutional milestones."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Achievements' }]}
-            />
-          </PublicLayout>
-        }
-      />
-      <Route
-        path="/contact"
-        element={
-          <PublicLayout>
-            <SectionShellPage
-              eyebrow="Public Section 12"
-              title="Contact Us"
-              description="Official communication channel for students, faculty, and external collaborators."
-              breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Contact Us' }]}
-            />
-          </PublicLayout>
-        }
-      />
+      <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
+      <Route path="/domains" element={<PublicLayout><DomainsPage /></PublicLayout>} />
+      <Route path="/events" element={<PublicLayout><EventsPage /></PublicLayout>} />
+      <Route path="/team" element={<PublicLayout><TeamPage /></PublicLayout>} />
+      <Route path="/membership" element={<PublicLayout><MembershipPage /></PublicLayout>} />
+      <Route path="/projects" element={<PublicLayout><ProjectsPage /></PublicLayout>} />
+      <Route path="/collaborations" element={<PublicLayout><CollaborationsPage /></PublicLayout>} />
+      <Route path="/resources" element={<PublicLayout><ResourcesPage /></PublicLayout>} />
+      <Route path="/gallery" element={<PublicLayout><GalleryPage /></PublicLayout>} />
+      <Route path="/achievements" element={<PublicLayout><AchievementsPage /></PublicLayout>} />
+      <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 
-      {/* Student Portal Layout Routes */}
+      {/* Design System Specimen */}
+      <Route path="/design-system" element={<PublicLayout><DesignSystemPage /></PublicLayout>} />
+
+      {/* Student Portal Layout Routes (Scheduled Phase 6) */}
       <Route
         path="/portal/*"
         element={
@@ -171,7 +52,7 @@ export function AppRoutes() {
         }
       />
 
-      {/* Admin Console Layout Routes */}
+      {/* Admin Console Layout Routes (Scheduled Phase 6) */}
       <Route
         path="/admin/*"
         element={

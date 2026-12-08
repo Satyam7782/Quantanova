@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const VARIANTS = {
   primary:
@@ -18,7 +19,7 @@ const SIZES = {
 };
 
 /**
- * Primary interactive button adhering strictly to the black/charcoal/gold palette.
+ * Primary interactive button (or router link when `to` is supplied) adhering strictly to the black/charcoal/gold palette.
  */
 export function Button({
   children,
@@ -27,20 +28,19 @@ export function Button({
   type = 'button',
   loading = false,
   disabled = false,
+  to,
   leftIcon: LeftIcon,
   rightIcon: RightIcon,
   className = '',
   ...props
 }) {
   const isDisabled = disabled || loading;
+  const classes = `inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8BD83] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101010] ${
+    isDisabled ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''
+  } ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`;
 
-  return (
-    <button
-      type={type}
-      disabled={isDisabled}
-      className={`inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8BD83] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101010] disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`}
-      {...props}
-    >
+  const content = (
+    <>
       {loading ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       ) : LeftIcon ? (
@@ -48,6 +48,20 @@ export function Button({
       ) : null}
       <span>{children}</span>
       {!loading && RightIcon ? <RightIcon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+    </>
+  );
+
+  if (to) {
+    return (
+      <Link to={to} aria-disabled={isDisabled || undefined} className={classes} {...props}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type={type} disabled={isDisabled} className={classes} {...props}>
+      {content}
     </button>
   );
 }

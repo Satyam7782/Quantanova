@@ -2,6 +2,16 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.3.0-phase3] - 2026-12-08
+### Added
+- Built all 12 official MRU–QuantaNova public website pages (`Home`, `About Us`, `Domains`, `Events`, `Our Team`, `Membership`, `Projects & Research`, `Collaborations`, `Resources`, `Gallery`, `Achievements`, `Contact Us`).
+- Added `usePageMeta` SEO metadata hook, `publicService` API client with clearly labelled `[Sample]` preview fallbacks, and honest `/api/v1/contact` submission handling.
+- Added `PublicWebsite.test.jsx` covering all 12 routes, filters, modals, provisional fee notice, team archives, and contact form validation/error states (`29/29` total frontend tests passing).
+
+### Fixed
+- Added direct `to` router link rendering to `Button` so CTA buttons do not nest `<button>` inside `<a>`.
+- Removed overlaid double `<select>` arrow in `SelectDropdown.jsx` and cleaned literal backticks on `ContactPage.jsx`.
+
 ## [0.2.1-phase2-qa] - 2026-12-08
 ### Fixed & Verified
 - Locked desktop sidebars in `AdminLayout` and `StudentLayout` to `lg:sticky lg:top-0 lg:h-screen` so navigation scrolls cleanly within `768px`-tall laptop viewports without pushing footer links below the fold.

@@ -22,16 +22,12 @@ export function SectionShellPage({
         description={`This view uses the finalized MRU–QuantaNova design system. Live data wiring to the Spring Boot API and MySQL database is scheduled for ${phaseTarget}.`}
         action={
           <div className="flex flex-wrap justify-center gap-3">
-            <Link to="/">
-              <Button variant="outline" size="sm">
-                Back to Home
-              </Button>
-            </Link>
-            <Link to="/design-system">
-              <Button variant="primary" size="sm">
-                Inspect Design System
-              </Button>
-            </Link>
+            <Button to="/" variant="outline" size="sm">
+              Back to Home
+            </Button>
+            <Button to="/design-system" variant="primary" size="sm">
+              Inspect Design System
+            </Button>
           </div>
         }
       />

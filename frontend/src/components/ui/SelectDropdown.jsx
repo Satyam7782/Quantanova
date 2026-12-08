@@ -3,29 +3,23 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 export function Select({ options = [], value, onChange, placeholder = 'Select an option', className = '', ...props }) {
   return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={onChange}
-        className={`w-full appearance-none rounded-lg border border-[#252525] bg-[#101010] px-3.5 py-2.5 pr-10 text-sm text-[#F5F5F5] transition-colors focus:border-[#B89A5A] focus:outline-none focus:ring-1 focus:ring-[#B89A5A] disabled:opacity-50 ${className}`}
-        {...props}
-      >
-        {placeholder && (
-          <option value="" className="bg-[#101010] text-[#A3A3A3]">
-            {placeholder}
-          </option>
-        )}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value} className="bg-[#101010] text-[#F5F5F5]">
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]"
-        aria-hidden="true"
-      />
-    </div>
+    <select
+      value={value}
+      onChange={onChange}
+      className={`w-full rounded-lg border border-[#252525] bg-[#101010] px-3.5 py-2.5 text-sm text-[#F5F5F5] transition-colors focus:border-[#B89A5A] focus:outline-none focus:ring-1 focus:ring-[#B89A5A] disabled:opacity-50 ${className}`}
+      {...props}
+    >
+      {placeholder && (
+        <option value="" className="bg-[#101010] text-[#A3A3A3]">
+          {placeholder}
+        </option>
+      )}
+      {options.map((opt) => (
+        <option key={opt.value} value={opt.value} className="bg-[#101010] text-[#F5F5F5]">
+          {opt.label}
+        </option>
+      ))}
+    </select>
   );
 }
 
