@@ -17,7 +17,7 @@ export function ToastViewport() {
     <div
       aria-live="polite"
       aria-label="Notifications"
-      className="fixed bottom-5 right-5 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+      className="pointer-events-none fixed top-20 right-4 sm:right-5 z-50 flex w-full max-w-sm flex-col gap-2.5 pl-8 sm:pl-0"
     >
       {toasts.map((toast) => {
         const Icon = TONE_ICONS[toast.tone] || Info;
@@ -30,7 +30,7 @@ export function ToastViewport() {
           <div
             key={toast.id}
             role="status"
-            className={`flex items-start gap-3 rounded-xl border ${borderClass} bg-[#161616] p-4 shadow-qn-elevated`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-xl border ${borderClass} bg-[#161616] p-4 shadow-qn-elevated`}
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#D8BD83]" aria-hidden="true" />
             <div className="flex-1 text-sm">

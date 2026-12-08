@@ -87,7 +87,7 @@ export function AdminLayout({
 
   return (
     <div className="min-h-screen flex bg-[#101010] text-[#F5F5F5]">
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-[#252525] bg-[#121212]">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:flex-col border-r border-[#252525] bg-[#121212]">
         <div className="flex items-center gap-2.5 border-b border-[#252525] px-5 py-4">
           <Atom className="h-5 w-5 text-[#B89A5A]" aria-hidden="true" />
           <div>

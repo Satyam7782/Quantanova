@@ -15,7 +15,7 @@ export function ToastProvider({ children }) {
     ({ title, message, tone = 'info', durationMs = 4500 }) => {
       toastSequence += 1;
       const id = `qn-toast-${toastSequence}`;
-      setToasts((prev) => [...prev, { id, title, message, tone }]);
+      setToasts((prev) => [...prev.slice(-2), { id, title, message, tone }]);
 
       if (durationMs > 0) {
         setTimeout(() => {
