@@ -25,6 +25,7 @@ import edu.mru.quantanova.repository.UserRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,9 @@ public class MembershipService {
     private final SystemSettingRepository settingRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
+
+    @Value("${app.membership.fee-enabled:false}")
+    private boolean configuredFeeEnabled;
 
     public MembershipService(
             MembershipApplicationRepository applicationRepository,
@@ -141,23 +145,25 @@ public class MembershipService {
         MembershipApplication saved = applicationRepository.save(app);
 
         if (request.decision() == ApplicationStatus.APPROVED && !memberRepository.existsByUserId(app.getUser().getId())) {
-            boolean feeRequired = settingRepository.findById("membership_fee_enabled")
+            boolean settingFeeEnabled = settingRepository.findById("membership_fee_enabled")
                     .map(s -> Boolean.parseBoolean(s.getSettingValue()))
                     .orElse(false);
+            boolean feeRequired = configuredFeeEnabled || settingFeeEnabled;
 
             Member member = new Member();
             member.setUser(app.getUser());
             member.setApplication(saved);
             member.setMembershipCode(String.format("QN-%d-%04d", LocalDate.now().getYear(), saved.getId()));
             member.setCategory(saved.getMembershipCategory());
-            member.setStatus(MemberStatus.ACTIVE);
             member.setFeeRequired(feeRequired);
             member.setFeePaid(false);
+            // If fee enforcement is ever enabled, unpaid memberships enter PENDING_PAYMENT and do NOT activate.
+            member.setStatus(feeRequired ? MemberStatus.PENDING_PAYMENT : MemberStatus.ACTIVE);
             member.setJoinedDate(LocalDate.now());
             member.setValidUntil(LocalDate.now().plusYears(1));
             memberRepository.save(member);
 
-            if (app.getUser().getRole() == Role.STUDENT) {
+            if (!feeRequired && app.getUser().getRole() == Role.STUDENT) {
                 app.getUser().setRole(Role.MEMBER);
                 userRepository.save(app.getUser());
             }
@@ -221,6 +227,11 @@ public class MembershipService {
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        if (request.status() == MemberStatus.ACTIVE && member.isFeeRequired() && !member.isFeePaid()) {
+            throw new BusinessRuleException(
+                    "FEE_PAYMENT_REQUIRED",
+                    "Unpaid memberships cannot become ACTIVE while membership fee enforcement is enabled");
+        }
         member.setStatus(request.status());
         Member saved = memberRepository.save(member);
         auditService.record(actor, "MEMBER_STATUS_UPDATED", "members", saved.getId().toString(),

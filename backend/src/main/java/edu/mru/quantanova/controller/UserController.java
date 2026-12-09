@@ -5,9 +5,11 @@ import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.UserSummaryDto;
 import edu.mru.quantanova.dto.admin.AdminDtos.CreateAdminUserRequest;
 import edu.mru.quantanova.dto.admin.AdminDtos.UpdateUserRoleRequest;
+import edu.mru.quantanova.dto.auth.AuthDtos.AdminRecoveryTokenResponse;
 import edu.mru.quantanova.dto.auth.AuthDtos.UpdateProfileRequest;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.security.RolePermissions;
+import edu.mru.quantanova.service.AuthService;
 import edu.mru.quantanova.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final AuthService authService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AuthService authService) {
         this.userService = userService;
+        this.authService = authService;
     }
 
     @GetMapping("/me")
@@ -96,5 +100,16 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(
                 "User updated",
                 userService.updateRoleAndStatus(principal.getUserId(), id, request)));
+    }
+
+    @PostMapping("/{id}/recovery-token")
+    @PreAuthorize("@perm.has(authentication, 'USERS_MANAGE')")
+    @Operation(summary = "Issue a single-use 15-minute assisted password recovery token (SUPER_ADMIN only)")
+    public ResponseEntity<ApiResponse<AdminRecoveryTokenResponse>> issueAssistedRecoveryToken(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(
+                "Single-use 15-minute recovery token issued for verified user handoff",
+                authService.issueAdminAssistedRecoveryToken(principal.getUserId(), id)));
     }
 }

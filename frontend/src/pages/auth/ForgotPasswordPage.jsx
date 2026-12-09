@@ -60,7 +60,7 @@ export function ForgotPasswordPage() {
             <Badge variant="gold" className="w-fit mb-2">Account Recovery</Badge>
             <CardTitle className="text-xl">Request Password Recovery</CardTitle>
             <CardDescription>
-              Generates a 15-minute expiring recovery token for verified account reset.
+              Issues a single-use 15-minute reset token via approved university email when enabled, or via verified club Super Admin assistance.
             </CardDescription>
           </CardHeader>
 

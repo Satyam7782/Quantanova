@@ -144,6 +144,8 @@ export const adminService = {
     apiRequest('/users/admin', { method: 'POST', body: JSON.stringify(payload) }),
   updateUserRole: (id, payload) =>
     apiRequest(`/users/${id}/role`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  issueRecoveryToken: (id) =>
+    apiRequest(`/users/${id}/recovery-token`, { method: 'POST' }),
   getMyPermissions: () => apiRequest('/users/permissions'),
 
   // Website Settings & Audit Logs (Task 12 & 13)

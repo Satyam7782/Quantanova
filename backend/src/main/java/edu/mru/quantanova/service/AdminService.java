@@ -80,6 +80,9 @@ public class AdminService {
             "official_university_name", "official_club_name", "club_identity"
     );
 
+    @org.springframework.beans.factory.annotation.Value("${app.membership.fee-policy-approved:false}")
+    private boolean feePolicyApproved;
+
     @Transactional(readOnly = true)
     public PublicConfigDto getPublicConfig() {
         boolean feeEnabled = getBooleanSetting("membership_fee_enabled", false);
@@ -137,6 +140,13 @@ public class AdminService {
     public SystemSettingDto updateSetting(Long actorId, String key, UpdateSettingRequest request) {
         if (LOCKED_BRANDING_KEYS.contains(key)) {
             throw new BusinessRuleException("BRANDING_LOCKED", "Official university and club branding settings cannot be modified");
+        }
+        if ("membership_fee_enabled".equals(key)
+                && Boolean.parseBoolean(request.settingValue().trim())
+                && !feePolicyApproved) {
+            throw new BusinessRuleException(
+                    "FEE_POLICY_NOT_APPROVED",
+                    "Official university approval (MEMBERSHIP_FEE_POLICY_APPROVED=true) is required before enabling membership fees");
         }
         User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
         SystemSetting setting = settingRepository.findById(key)

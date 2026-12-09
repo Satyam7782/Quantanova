@@ -2,6 +2,13 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.8.1-security-hardening] - 2026-12-10
+### Security & Reliability Corrections
+- **Password Recovery & Concurrency:** Added approved optional SMTP delivery (`SmtpPasswordRecoveryDeliveryService`), `SUPER_ADMIN` assisted recovery endpoint (`POST /api/v1/users/{id}/recovery-token`) & UI modal, atomic single-use `markUsedIfActive` reset claiming, and atomic `markRevokedIfActive` refresh rotation with replay session revocation (`REFRESH_TOKEN_REPLAY_DETECTED`).
+- **Endpoint & Draft Protection:** Enforced `404` isolation on direct `GET /api/v1/projects/{id}` (unpublished) and `GET /api/v1/events/{slug}` (`DRAFT`) for public and unauthorized callers.
+- **Rate Limiting, Team Leadership & Fee Guardrails:** Added bounded `MAX_BUCKETS` eviction and trusted-proxy IP resolution in `RateLimitingFilter`; standardized `Event -> Team` pessimistic lock order with deterministic leader transfer on cancellation; added `MemberStatus.PENDING_PAYMENT` and `MEMBERSHIP_FEE_POLICY_APPROVED=false` fee safeguard.
+- **File Upload Hardening & Tests:** Added `ImageIO` structural verification, polyglot/script signature blocking, and sandboxed `Content-Security-Policy` headers on `UploadController`. Verified `35/35` backend tests, `43/43` frontend tests, `vite build`, and live MySQL `8.0.46` startup validation.
+
 ## [0.8.0-phase8] - 2026-12-09
 ### Added, Fixed & Verified
 - **Full-Stack Integration & Search:** Wired `publicService.getPublicConfig()` `siteSettings` into `HomePage` and `ContactPage`, normalized live backend DTOs across all 12 public pages (including `TeamPage` inactive committee archives), added keyword search on `DomainsPage`, `ProjectsPage`, `ResourcesPage`, `AchievementsPage`, and `GalleryPage`, and removed obsolete phase copy.

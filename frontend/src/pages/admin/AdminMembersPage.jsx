@@ -21,6 +21,7 @@ import { adminService } from '../../services/adminService';
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
   { value: 'ACTIVE', label: 'Active' },
+  { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
   { value: 'SUSPENDED', label: 'Suspended' },
   { value: 'EXPIRED', label: 'Expired' },
 ];

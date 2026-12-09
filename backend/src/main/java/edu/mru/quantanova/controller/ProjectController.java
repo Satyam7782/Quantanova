@@ -6,6 +6,8 @@ import edu.mru.quantanova.dto.content.ContentDtos.ProjectDto;
 import edu.mru.quantanova.dto.content.ContentDtos.ProjectRequest;
 import edu.mru.quantanova.entity.enums.ProjectStatus;
 import edu.mru.quantanova.security.CustomUserDetails;
+import edu.mru.quantanova.security.RolePermissions;
+import edu.mru.quantanova.security.RolePermissions.Permission;
 import edu.mru.quantanova.service.ContentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -53,9 +55,13 @@ public class ProjectController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get project details by ID")
-    public ResponseEntity<ApiResponse<ProjectDto>> get(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok("Project loaded", contentService.getProject(id)));
+    @Operation(summary = "Get project details by ID (published only for public callers)")
+    public ResponseEntity<ApiResponse<ProjectDto>> get(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        boolean includeUnpublished = principal != null
+                && RolePermissions.hasPermission(principal.getRole(), Permission.TECHNICAL_CONTENT_MANAGE);
+        return ResponseEntity.ok(ApiResponse.ok("Project loaded", contentService.getProject(id, includeUnpublished)));
     }
 
     @PostMapping

@@ -110,10 +110,13 @@ public class ContentService {
     }
 
     @Transactional(readOnly = true)
-    public ProjectDto getProject(Long id) {
-        return projectRepository.findById(id)
-                .map(mapper::toProjectDto)
+    public ProjectDto getProject(Long id, boolean includeUnpublished) {
+        Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        if (!project.isPublished() && !includeUnpublished) {
+            throw new ResourceNotFoundException("Project not found");
+        }
+        return mapper.toProjectDto(project);
     }
 
     @Transactional

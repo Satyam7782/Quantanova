@@ -10,12 +10,14 @@ import edu.mru.quantanova.dto.event.EventDtos.UpdateAttendanceRequest;
 import edu.mru.quantanova.entity.Event;
 import edu.mru.quantanova.entity.EventRegistration;
 import edu.mru.quantanova.entity.Team;
+import edu.mru.quantanova.entity.TeamMember;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.AttendanceStatus;
 import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
 import edu.mru.quantanova.entity.enums.EventStatus;
 import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.entity.enums.RegistrationType;
+import edu.mru.quantanova.entity.enums.TeamMemberRole;
 import edu.mru.quantanova.entity.enums.TeamStatus;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.DuplicateResourceException;
@@ -79,9 +81,12 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public EventDto getEventBySlug(String slug) {
+    public EventDto getEventBySlug(String slug, boolean includeDrafts) {
         Event event = eventRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        if (!includeDrafts && event.getEventStatus() == EventStatus.DRAFT) {
+            throw new ResourceNotFoundException("Event not found");
+        }
         long count = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
         return mapper.toEventDto(event, count);
     }
@@ -216,23 +221,50 @@ public class EventService {
             }
         }
 
-        Team cancelledFromTeam = reg.getTeam();
+        Long teamId = reg.getTeam() != null ? reg.getTeam().getId() : null;
+        User cancellingUser = reg.getUser();
         reg.setStatus(EventRegistrationStatus.CANCELLED);
         reg.setCancelledAt(Instant.now());
-        if (cancelledFromTeam != null) {
+        if (teamId != null) {
             reg.setTeam(null);
         }
         EventRegistration saved = registrationRepository.save(reg);
 
-        if (cancelledFromTeam != null) {
-            teamMemberRepository.deleteByTeamIdAndUserId(cancelledFromTeam.getId(), reg.getUser().getId());
-            long remainingMembers = teamMemberRepository.countByTeamId(cancelledFromTeam.getId());
-            if (remainingMembers <= 0) {
-                cancelledFromTeam.setStatus(TeamStatus.CANCELLED);
-            } else if (remainingMembers < event.getMinTeamSize() && cancelledFromTeam.getStatus() == TeamStatus.CONFIRMED) {
-                cancelledFromTeam.setStatus(TeamStatus.FORMING);
+        if (teamId != null) {
+            // Consistent lock order everywhere: Event lock already held above, acquire Team lock second.
+            Team team = teamRepository.findByIdForUpdate(teamId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
+            boolean wasLeader = team.getLeaderUser() != null
+                    && team.getLeaderUser().getId().equals(cancellingUser.getId());
+
+            teamMemberRepository.deleteByTeamIdAndUserId(team.getId(), cancellingUser.getId());
+            List<TeamMember> remaining = teamMemberRepository.findByTeamIdOrderByJoinedAtAscIdAsc(team.getId())
+                    .stream()
+                    .filter(tm -> !tm.getUser().getId().equals(cancellingUser.getId()))
+                    .toList();
+
+            if (remaining.isEmpty()) {
+                team.setStatus(TeamStatus.CANCELLED);
+                auditService.record(cancellingUser, "TEAM_CANCELLED_EMPTY", "teams", team.getId().toString(), null);
+            } else {
+                if (wasLeader) {
+                    TeamMember successor = remaining.get(0);
+                    successor.setMemberRole(TeamMemberRole.LEADER);
+                    teamMemberRepository.save(successor);
+                    team.setLeaderUser(successor.getUser());
+                    auditService.record(
+                            cancellingUser,
+                            "TEAM_LEADERSHIP_TRANSFERRED",
+                            "teams",
+                            team.getId().toString(),
+                            "{\"previousLeaderId\":" + cancellingUser.getId()
+                                    + ",\"newLeaderId\":" + successor.getUser().getId() + "}");
+                }
+                if (remaining.size() < event.getMinTeamSize() && team.getStatus() == TeamStatus.CONFIRMED) {
+                    team.setStatus(TeamStatus.FORMING);
+                }
             }
-            teamRepository.save(cancelledFromTeam);
+            teamRepository.save(team);
         }
 
         if (event.getRegistrationStatus() == RegistrationStatus.FULL

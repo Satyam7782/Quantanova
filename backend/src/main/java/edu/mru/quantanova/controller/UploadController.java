@@ -10,11 +10,14 @@ import edu.mru.quantanova.service.AuditService;
 import edu.mru.quantanova.service.StorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Locale;
+import java.util.Map;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -65,16 +68,40 @@ public class UploadController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("File uploaded", stored));
     }
 
+    private static final Map<String, MediaType> STRICT_MEDIA_TYPES = Map.of(
+            ".jpg", MediaType.IMAGE_JPEG,
+            ".png", MediaType.IMAGE_PNG,
+            ".webp", MediaType.parseMediaType("image/webp"),
+            ".pdf", MediaType.APPLICATION_PDF,
+            ".mp4", MediaType.parseMediaType("video/mp4"),
+            ".webm", MediaType.parseMediaType("video/webm")
+    );
+
     @GetMapping("/files/{folder}/{filename}")
     @Operation(summary = "Serve stored uploaded media or document safely")
     public ResponseEntity<Resource> serveFile(
             @PathVariable String folder,
             @PathVariable String filename) {
         Resource resource = storageService.loadAsResource(folder, filename);
-        MediaType mediaType = MediaTypeFactory.getMediaType(filename).orElse(MediaType.APPLICATION_OCTET_STREAM);
+        MediaType mediaType = resolveStrictMediaType(filename);
+        boolean isPdf = MediaType.APPLICATION_PDF.equals(mediaType);
+        ContentDisposition disposition = (isPdf ? ContentDisposition.attachment() : ContentDisposition.inline())
+                .filename(filename)
+                .build();
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .contentType(mediaType)
                 .body(resource);
+    }
+
+    private static MediaType resolveStrictMediaType(String filename) {
+        String lower = filename != null ? filename.toLowerCase(Locale.ROOT) : "";
+        int dot = lower.lastIndexOf('.');
+        String ext = dot >= 0 ? lower.substring(dot) : "";
+        return STRICT_MEDIA_TYPES.getOrDefault(ext, MediaType.APPLICATION_OCTET_STREAM);
     }
 }

@@ -7,6 +7,8 @@ import edu.mru.quantanova.dto.event.EventDtos.EventRequest;
 import edu.mru.quantanova.entity.enums.EventStatus;
 import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.security.CustomUserDetails;
+import edu.mru.quantanova.security.RolePermissions;
+import edu.mru.quantanova.security.RolePermissions.Permission;
 import edu.mru.quantanova.service.AdminService;
 import edu.mru.quantanova.service.EventService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -61,9 +63,14 @@ public class EventController {
     }
 
     @GetMapping("/{slug}")
-    @Operation(summary = "Get event details by slug")
-    public ResponseEntity<ApiResponse<EventDto>> getBySlug(@PathVariable String slug) {
-        return ResponseEntity.ok(ApiResponse.ok("Event loaded", eventService.getEventBySlug(slug)));
+    @Operation(summary = "Get event details by slug (excludes DRAFT events for public callers)")
+    public ResponseEntity<ApiResponse<EventDto>> getBySlug(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable String slug) {
+        boolean includeDrafts = principal != null
+                && (RolePermissions.hasPermission(principal.getRole(), Permission.EVENTS_MANAGE)
+                || RolePermissions.hasPermission(principal.getRole(), Permission.ATTENDANCE_EXPORT));
+        return ResponseEntity.ok(ApiResponse.ok("Event loaded", eventService.getEventBySlug(slug, includeDrafts)));
     }
 
     @PostMapping

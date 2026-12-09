@@ -50,6 +50,17 @@ function renderAs(role, initialEntry) {
       const body = JSON.parse(init.body);
       return jsonRes({ success: true, data: { id: 99, ...body, active: true } }, 201);
     }
+    if (target.includes('/recovery-token') && init?.method === 'POST') {
+      return jsonRes({
+        success: true,
+        data: {
+          userId: 1,
+          email: 'super@mru.edu.in',
+          expiresAt: '2026-12-10T01:00:00Z',
+          recoveryToken: 'sample-single-use-assisted-token',
+        },
+      }, 201);
+    }
     if (target.includes('/users')) {
       return jsonRes({
         success: true,
@@ -222,6 +233,9 @@ describe('Phase 7 Complete Admin Dashboard & Content Management', () => {
     await waitFor(() => {
       expect(screen.getByText(/Administrator Provisioned/i)).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /Recovery Token/i }));
+    expect(await screen.findByText('sample-single-use-assisted-token')).toBeInTheDocument();
   });
 
   it('displays locked institutional branding and updates editable settings on /admin/settings', async () => {

@@ -33,6 +33,13 @@ public record AuthDtos() {
             UserSummaryDto user
     ) {}
 
+    public record AdminRecoveryTokenResponse(
+            Long userId,
+            String email,
+            java.time.Instant expiresAt,
+            String recoveryToken
+    ) {}
+
     public record UpdateProfileRequest(
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 2, max = 120) String fullName,
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String department,

@@ -191,8 +191,10 @@ class Phase7AdminContentAndPermissionTest {
                         .with(user(new CustomUserDetails(mediaAdmin))))
                 .andExpect(status().isUnprocessableEntity());
 
-        byte[] pngHeader = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D};
-        MockMultipartFile validPng = new MockMultipartFile("file", "photo.png", "image/png", pngHeader);
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream pngOut = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", pngOut);
+        MockMultipartFile validPng = new MockMultipartFile("file", "photo.png", "image/png", pngOut.toByteArray());
         MvcResult uploadRes = mockMvc.perform(multipart("/api/v1/uploads/gallery").file(validPng)
                         .with(user(new CustomUserDetails(mediaAdmin))))
                 .andExpect(status().isCreated())

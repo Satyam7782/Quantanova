@@ -46,7 +46,24 @@ app:
     upload-dir: ${FILE_UPLOAD_DIR:./uploads}
   membership:
     fee-enabled: ${MEMBERSHIP_FEE_ENABLED:false}
+    fee-policy-approved: ${MEMBERSHIP_FEE_POLICY_APPROVED:false}
     fee-amount-inr: ${MEMBERSHIP_FEE_AMOUNT_INR:500}
+  rate-limit:
+    max-requests-per-minute: ${RATE_LIMIT_MAX_PER_MIN:30}
+    max-buckets: ${RATE_LIMIT_MAX_BUCKETS:10000}
+    trust-forwarded-headers: ${RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
+    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:^(127\.0\.0\.1|::1|0:0:0:0:0:0:0:1)$}
+  frontend:
+    base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:no-reply@mru.edu.in}
+    ssl: ${MAIL_SSL:false}
+    starttls: ${MAIL_STARTTLS:true}
   admin:
     bootstrap:
       enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}

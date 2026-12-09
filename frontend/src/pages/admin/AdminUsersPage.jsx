@@ -64,6 +64,9 @@ export function AdminUsersPage() {
   const [editTarget, setEditTarget] = useState(null);
   const [nextRole, setNextRole] = useState('STUDENT');
   const [nextActive, setNextActive] = useState(true);
+  const [recoveryTarget, setRecoveryTarget] = useState(null);
+  const [recoveryResult, setRecoveryResult] = useState(null);
+  const [issuingRecovery, setIssuingRecovery] = useState(false);
 
   async function loadUsers(targetPage = page) {
     setLoading(true);
@@ -132,6 +135,22 @@ export function AdminUsersPage() {
     }
   }
 
+  async function handleIssueRecoveryToken(u) {
+    setRecoveryTarget(u);
+    setRecoveryResult(null);
+    setIssuingRecovery(true);
+    try {
+      const res = await adminService.issueRecoveryToken(u.id);
+      setRecoveryResult(res?.data || null);
+      addToast({ title: 'Recovery Token Issued', message: 'Single-use 15-minute token ready for verified handoff.', tone: 'success' });
+    } catch (err) {
+      addToast({ title: 'Recovery Failed', message: err?.message || 'Unable to generate recovery token.', tone: 'warning' });
+      setRecoveryTarget(null);
+    } finally {
+      setIssuingRecovery(false);
+    }
+  }
+
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
 
   const columns = [
@@ -162,9 +181,16 @@ export function AdminUsersPage() {
       header: 'Governance',
       render: (row) =>
         isSuperAdmin ? (
-          <Button variant="ghost" size="sm" leftIcon={UserCog} onClick={() => openRoleModal(row)}>
-            Manage Role
-          </Button>
+          <div className="flex flex-wrap gap-1">
+            <Button variant="ghost" size="sm" leftIcon={UserCog} onClick={() => openRoleModal(row)}>
+              Manage Role
+            </Button>
+            {row.active && (
+              <Button variant="outline" size="sm" leftIcon={KeyRound} onClick={() => handleIssueRecoveryToken(row)}>
+                Recovery Token
+              </Button>
+            )}
+          </div>
         ) : (
           <span className="text-xs text-[#A3A3A3]">Super Admin Only</span>
         ),
@@ -295,6 +321,53 @@ export function AdminUsersPage() {
             onChange={(e) => setNextActive(e.target.checked)}
           />
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(recoveryTarget)}
+        onClose={() => {
+          setRecoveryTarget(null);
+          setRecoveryResult(null);
+        }}
+        size="md"
+        title={recoveryTarget ? `Assisted Recovery — ${recoveryTarget.fullName}` : 'Assisted Recovery'}
+        description="Single-use 15-minute reset token. Deliver strictly after verifying student identity."
+        footer={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setRecoveryTarget(null);
+              setRecoveryResult(null);
+            }}
+          >
+            Done
+          </Button>
+        }
+      >
+        {issuingRecovery ? (
+          <p className="text-sm text-[#A3A3A3]">Generating cryptographically random recovery token...</p>
+        ) : recoveryResult ? (
+          <div className="space-y-3 text-xs">
+            <p className="text-[#A3A3A3]">
+              Account: <span className="font-mono text-[#F5F5F5]">{recoveryResult.email}</span>
+            </p>
+            <p className="text-[#A3A3A3]">
+              Expires at: <span className="font-mono text-[#D8BD83]">{recoveryResult.expiresAt}</span>
+            </p>
+            <div className="rounded-lg border border-[#B89A5A]/40 bg-[#101010] p-3">
+              <span className="block text-[11px] uppercase tracking-wider text-[#A3A3A3] mb-1">
+                Single-Use Token (Shown Once)
+              </span>
+              <code className="block break-all font-mono text-xs text-[#F5F5F5]">
+                {recoveryResult.recoveryToken}
+              </code>
+            </div>
+            <p className="text-[#A3A3A3]">
+              Instruct the user to paste this token on <code className="text-[#D8BD83]">/reset-password</code>. Only the SHA-256 hash is stored in the database.
+            </p>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

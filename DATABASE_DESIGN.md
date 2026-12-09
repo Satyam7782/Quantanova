@@ -313,7 +313,7 @@ erDiagram
 - **`users.role`:** `STUDENT`, `MEMBER`, `SUPER_ADMIN`, `PRESIDENT`, `VICE_PRESIDENT`, `TECHNICAL_ADMIN`, `EVENT_ADMIN`, `MEDIA_ADMIN`
 - **`membership_applications.membership_category` / `members.category`:** `GENERAL`, `RESEARCH`, `TECHNICAL`, `VOLUNTEER`
 - **`membership_applications.status`:** `PENDING`, `UNDER_REVIEW`, `APPROVED`, `REJECTED`
-- **`members.status`:** `ACTIVE`, `SUSPENDED`, `EXPIRED`
+- **`members.status`:** `ACTIVE`, `PENDING_PAYMENT`, `SUSPENDED`, `EXPIRED` *(Stored in existing `VARCHAR(32)` column; no DDL schema migration needed)*
 - **`events.registration_status`:** `OPEN`, `CLOSED`, `FULL`
 - **`events.event_status`:** `DRAFT`, `UPCOMING`, `ONGOING`, `COMPLETED`, `CANCELLED`
 - **`teams.status`:** `FORMING`, `CONFIRMED`, `CANCELLED`

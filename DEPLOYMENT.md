@@ -49,7 +49,13 @@ Required production environment variables:
 | `CORS_ALLOWED_ORIGINS` | `https://quantanova.mru.edu.in` | Exact HTTPS frontend origin(s), no wildcards |
 | `FILE_UPLOAD_DIR` | `/var/quantanova/uploads` | Persistent volume outside webroot |
 | `MEMBERSHIP_FEE_ENABLED` | `false` | Keep `false` until official university approval |
+| `MEMBERSHIP_FEE_POLICY_APPROVED` | `false` | Server-level approval gate required before `membership_fee_enabled` can be enabled |
+| `RATE_LIMIT_TRUST_FORWARDED_HEADERS` | `true` (in `prod`) | Honors `X-Forwarded-For` strictly from `RATE_LIMIT_TRUSTED_PROXIES` |
+| `MAIL_ENABLED` / `MAIL_HOST` | `false` / `""` | Enable only when approved university SMTP relay is configured |
 | `SPRINGDOC_ENABLED` | `false` | Disables `/swagger-ui.html` and `/v3/api-docs` in prod |
+
+### Required University Approval Before Fee Activation
+The proposed ₹500 annual membership fee is **not approved** and online payment collection is unimplemented. Enabling fee enforcement requires: (1) formal Malla Reddy University written fee-policy approval, (2) setting server environment variable `MEMBERSHIP_FEE_POLICY_APPROVED=true`, and (3) configuring payment reconciliation before allowing `MEMBERSHIP_FEE_ENABLED=true`. While disabled, approved students become `ACTIVE` with `feeRequired=false`. If fee enforcement is ever turned on, unpaid approvals enter `MemberStatus.PENDING_PAYMENT` and are blocked from becoming `ACTIVE`.
 
 ---
 

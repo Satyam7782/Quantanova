@@ -1,6 +1,7 @@
 package edu.mru.quantanova.service;
 
 import edu.mru.quantanova.dto.UserSummaryDto;
+import edu.mru.quantanova.dto.auth.AuthDtos.AdminRecoveryTokenResponse;
 import edu.mru.quantanova.dto.auth.AuthDtos.AuthTokenResponse;
 import edu.mru.quantanova.dto.auth.AuthDtos.ChangePasswordRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.LoginRequest;
@@ -31,6 +32,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -42,6 +44,7 @@ public class AuthService {
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final int LOCK_MINUTES = 15;
     private static final int RESET_TOKEN_MINUTES = 15;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -51,6 +54,7 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final UserMapper userMapper;
     private final AuditService auditService;
+    private final PasswordRecoveryDeliveryService recoveryDeliveryService;
 
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private long refreshExpirationMs;
@@ -64,6 +68,29 @@ public class AuthService {
             JwtTokenProvider jwtTokenProvider,
             UserMapper userMapper,
             AuditService auditService) {
+        this(
+                userRepository,
+                refreshTokenRepository,
+                passwordResetTokenRepository,
+                settingRepository,
+                passwordEncoder,
+                jwtTokenProvider,
+                userMapper,
+                auditService,
+                (user, rawToken, expiresAt) -> false);
+    }
+
+    @Autowired
+    public AuthService(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
+            SystemSettingRepository settingRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider jwtTokenProvider,
+            UserMapper userMapper,
+            AuditService auditService,
+            PasswordRecoveryDeliveryService recoveryDeliveryService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
@@ -72,6 +99,7 @@ public class AuthService {
         this.jwtTokenProvider = jwtTokenProvider;
         this.userMapper = userMapper;
         this.auditService = auditService;
+        this.recoveryDeliveryService = recoveryDeliveryService;
     }
 
     public record AuthSessionResult(AuthTokenResponse response, String rawRefreshToken) {}
@@ -145,21 +173,34 @@ public class AuthService {
         return issueSession(user);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public AuthSessionResult refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             throw new UnauthorizedException("Refresh token missing");
         }
         String hash = sha256Hex(rawRefreshToken);
-        RefreshToken existing = refreshTokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+        Instant now = Instant.now();
 
-        if (existing.isRevoked() || existing.getExpiresAt().isBefore(Instant.now())) {
+        // Atomic conditional update guarantees at most one concurrent caller can claim this token.
+        int claimed = refreshTokenRepository.markRevokedIfActive(hash, now);
+        if (claimed == 0) {
+            refreshTokenRepository.findByTokenHash(hash).ifPresent(existing -> {
+                if (existing.isRevoked()) {
+                    User compromisedUser = existing.getUser();
+                    refreshTokenRepository.revokeAllActiveForUser(compromisedUser.getId());
+                    auditService.record(
+                            compromisedUser,
+                            "REFRESH_TOKEN_REPLAY_DETECTED",
+                            "refresh_tokens",
+                            existing.getId().toString(),
+                            null);
+                }
+            });
             throw new UnauthorizedException("Refresh token expired or revoked");
         }
 
-        existing.setRevoked(true);
-        refreshTokenRepository.save(existing);
+        RefreshToken existing = refreshTokenRepository.findByTokenHash(hash)
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
         User user = existing.getUser();
         if (!user.isActive()) {
@@ -204,39 +245,86 @@ public class AuthService {
 
     @Transactional
     public void requestPasswordRecovery(PasswordRecoveryRequest request) {
-        // Zero-budget / no unapproved external email constraint:
-        // Generates a time-limited SHA-256 reset token in password_reset_tokens and logs the audit request
-        // without exposing token values or revealing account existence in the public API response.
-        userRepository.findByEmailIgnoreCase(request.email().trim()).ifPresent(user -> {
-            passwordResetTokenRepository.invalidateAllActiveForUser(user.getId());
-            PasswordResetToken resetToken = new PasswordResetToken();
-            resetToken.setUser(user);
-            resetToken.setTokenHash(sha256Hex(generateSecureToken()));
-            resetToken.setExpiresAt(Instant.now().plus(RESET_TOKEN_MINUTES, ChronoUnit.MINUTES));
-            resetToken.setUsed(false);
-            passwordResetTokenRepository.save(resetToken);
-            auditService.record(user, "PASSWORD_RECOVERY_REQUESTED", "users", user.getId().toString(), null);
-        });
+        // Enumeration-safe recovery: identical response regardless of account status or existence.
+        // Generates a 15-minute SHA-256 hashed reset token and dispatches via approved email if enabled.
+        userRepository.findByEmailIgnoreCase(request.email().trim())
+                .filter(User::isActive)
+                .ifPresent(user -> {
+                    passwordResetTokenRepository.invalidateAllActiveForUser(user.getId());
+                    String rawToken = generateSecureToken();
+                    Instant expiresAt = Instant.now().plus(RESET_TOKEN_MINUTES, ChronoUnit.MINUTES);
+
+                    PasswordResetToken resetToken = new PasswordResetToken();
+                    resetToken.setUser(user);
+                    resetToken.setTokenHash(sha256Hex(rawToken));
+                    resetToken.setExpiresAt(expiresAt);
+                    resetToken.setUsed(false);
+                    passwordResetTokenRepository.save(resetToken);
+
+                    boolean emailDelivered = recoveryDeliveryService.deliverResetToken(user, rawToken, expiresAt);
+                    auditService.record(
+                            user,
+                            "PASSWORD_RECOVERY_REQUESTED",
+                            "users",
+                            user.getId().toString(),
+                            "{\"emailDelivered\":" + emailDelivered + "}");
+                });
+    }
+
+    @Transactional
+    public AdminRecoveryTokenResponse issueAdminAssistedRecoveryToken(Long actorId, Long targetUserId) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User target = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Target user not found"));
+        if (!target.isActive()) {
+            throw new BusinessRuleException("ACCOUNT_INACTIVE", "Cannot issue recovery token for an inactive account");
+        }
+
+        passwordResetTokenRepository.invalidateAllActiveForUser(target.getId());
+        String rawToken = generateSecureToken();
+        Instant expiresAt = Instant.now().plus(RESET_TOKEN_MINUTES, ChronoUnit.MINUTES);
+
+        PasswordResetToken resetToken = new PasswordResetToken();
+        resetToken.setUser(target);
+        resetToken.setTokenHash(sha256Hex(rawToken));
+        resetToken.setExpiresAt(expiresAt);
+        resetToken.setUsed(false);
+        passwordResetTokenRepository.save(resetToken);
+
+        auditService.record(
+                actor,
+                "ADMIN_RECOVERY_TOKEN_ISSUED",
+                "users",
+                target.getId().toString(),
+                "{\"delivery\":\"ADMIN_ASSISTED\"}");
+        return new AdminRecoveryTokenResponse(target.getId(), target.getEmail(), expiresAt, rawToken);
     }
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         String hash = sha256Hex(request.token().trim());
-        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new BusinessRuleException("INVALID_RESET_TOKEN", "Password reset token is invalid or expired"));
+        Instant now = Instant.now();
 
-        if (resetToken.isUsed() || resetToken.getExpiresAt().isBefore(Instant.now())) {
+        // Atomic single-use claim guarantees concurrent resets with the same token cannot both succeed.
+        int claimed = passwordResetTokenRepository.markUsedIfActive(hash, now);
+        if (claimed == 0) {
             throw new BusinessRuleException("INVALID_RESET_TOKEN", "Password reset token is invalid or expired");
         }
 
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(hash)
+                .orElseThrow(() -> new BusinessRuleException("INVALID_RESET_TOKEN", "Password reset token is invalid or expired"));
+
         User user = resetToken.getUser();
+        if (!user.isActive()) {
+            throw new BusinessRuleException("ACCOUNT_INACTIVE", "Account is inactive. Contact club administration.");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         userRepository.save(user);
 
-        resetToken.setUsed(true);
-        passwordResetTokenRepository.save(resetToken);
+        passwordResetTokenRepository.invalidateAllActiveForUser(user.getId());
         refreshTokenRepository.revokeAllActiveForUser(user.getId());
         auditService.record(user, "PASSWORD_RESET_COMPLETED", "users", user.getId().toString(), null);
     }
@@ -279,7 +367,7 @@ public class AuthService {
 
     private static String generateSecureToken() {
         byte[] bytes = new byte[48];
-        new SecureRandom().nextBytes(bytes);
+        SECURE_RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 

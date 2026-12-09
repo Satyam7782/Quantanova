@@ -134,8 +134,9 @@ class EventAndTeamServiceTest {
         team.setStatus(TeamStatus.CONFIRMED);
 
         when(userRepository.findById(8L)).thenReturn(Optional.of(student));
-        when(teamRepository.findByTeamCodeForUpdate("QN-ABC123")).thenReturn(Optional.of(team));
+        when(teamRepository.findByTeamCode("QN-ABC123")).thenReturn(Optional.of(team));
         when(eventRepository.findByIdForUpdate(200L)).thenReturn(Optional.of(event));
+        when(teamRepository.findByIdForUpdate(300L)).thenReturn(Optional.of(team));
         when(teamMemberRepository.existsByTeamIdAndUserId(300L, 8L)).thenReturn(false);
         when(registrationRepository.findByEventIdAndUserId(200L, 8L)).thenReturn(Optional.empty());
         when(teamMemberRepository.countByTeamId(300L)).thenReturn(7L);

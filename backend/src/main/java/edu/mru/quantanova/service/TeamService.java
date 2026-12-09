@@ -107,10 +107,14 @@ public class TeamService {
     public TeamDto joinTeam(Long userId, JoinTeamRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        Team team = teamRepository.findByTeamCodeForUpdate(request.teamCode().trim().toUpperCase())
+        Team teamLookup = teamRepository.findByTeamCode(request.teamCode().trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid team invite code"));
-        Event event = eventRepository.findByIdForUpdate(team.getEvent().getId())
+
+        // Consistent global lock order: acquire Event lock FIRST, then Team lock SECOND to prevent deadlocks.
+        Event event = eventRepository.findByIdForUpdate(teamLookup.getEvent().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        Team team = teamRepository.findByIdForUpdate(teamLookup.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Invalid team invite code"));
 
         if (team.getStatus() == TeamStatus.CANCELLED) {
             throw new BusinessRuleException("TEAM_CANCELLED", "This team has been cancelled");
@@ -167,17 +171,21 @@ public class TeamService {
     public TeamDto addMemberByIdentifier(Long actorId, boolean isAdmin, Long teamId, AddTeamMemberRequest request) {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        Team teamLookup = teamRepository.findById(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
+
+        // Consistent global lock order: acquire Event lock FIRST, then Team lock SECOND to prevent deadlocks.
+        Event event = eventRepository.findByIdForUpdate(teamLookup.getEvent().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
         Team team = teamRepository.findByIdForUpdate(teamId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
+
         if (!isAdmin && !team.getLeaderUser().getId().equals(actorId)) {
             throw new AccessDeniedException("Only team leaders or administrators can add teammates");
         }
         if (team.getStatus() == TeamStatus.CANCELLED) {
             throw new BusinessRuleException("TEAM_CANCELLED", "This team has been cancelled");
         }
-
-        Event event = eventRepository.findByIdForUpdate(team.getEvent().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
         eventService.validateOpenForRegistration(event);
 
         String identifier = request.identifier().trim();
