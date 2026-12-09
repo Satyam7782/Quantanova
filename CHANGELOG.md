@@ -2,6 +2,12 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.7.0-phase7] - 2026-12-09
+### Added & Changed
+- **Database & Storage:** Added Flyway `V5__phase7_admin_content_and_storage.sql` and `StorageService` / `LocalDiskStorageService` + `UploadController` (`/api/v1/uploads/**`) with magic-byte inspection and per-folder RBAC enforcement.
+- **Complete Admin Modules (Tasks 1–14):** Completed Admin Overview analytics + recent activities, Committee/Archives, Projects + submission review, Announcements publish/archive, Gallery photo/video + albums, Resources + PDF upload, Achievements, Contact & Collaboration Inbox, Super Admin account provisioning + last-Super-Admin safeguard, Website Settings + institutional branding lock, filtered Audit Logs, and role-scoped `AdminLayout` + `AdminOverviewPage` navigation across all 6 admin roles.
+- **Verified:** Backend `mvn.cmd -B -o -f backend/pom.xml package` (`24/24` tests passing), frontend `npm.cmd --prefix frontend test` (`42/42` tests passing) & `vite build`, and live MySQL `8.0.46` browser QA across `SUPER_ADMIN` and `EVENT_ADMIN` sessions.
+
 ## [0.6.0-phase6] - 2026-12-09
 ### Added & Changed
 - **Database & Backend:** Added Flyway `V4__phase6_membership_event_fields.sql` (`events.event_end_datetime`, `membership_applications.skills` & `experience`), search/filtering across applications, members, and events (`/events/admin`), `GET /api/v1/members/{id}`, `POST /api/v1/teams/{id}/members`, `PATCH /api/v1/teams/{id}/status`, team cleanup on registration cancellation, bulk attendance updates, attendance summary reporting (`/report`), and CSV exports.

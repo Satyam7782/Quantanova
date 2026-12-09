@@ -144,6 +144,8 @@ erDiagram
         varchar designation
         varchar domain_focus
         varchar department
+        text biography
+        varchar term_year
         varchar photo_url
         varchar linkedin_url
         int display_order
@@ -174,9 +176,12 @@ erDiagram
         text details
         enum status
         varchar lead_names
+        varchar tags
         varchar repo_url
+        varchar documentation_url
         varchar image_url
         boolean is_featured
+        boolean is_published
         datetime created_at
         datetime updated_at
     }
@@ -189,6 +194,7 @@ erDiagram
         date achieved_date
         varchar recipients
         varchar proof_url
+        boolean is_published
         datetime created_at
         datetime updated_at
     }
@@ -199,6 +205,7 @@ erDiagram
         text content
         enum priority
         boolean is_published
+        boolean is_archived
         datetime expires_at
         bigint created_by FK
         datetime created_at
@@ -209,7 +216,10 @@ erDiagram
         bigint id PK
         varchar title
         varchar category
+        varchar media_type
+        varchar album_name
         varchar image_url
+        varchar file_path
         varchar caption
         bigint event_id FK
         datetime created_at
@@ -226,6 +236,7 @@ erDiagram
         varchar resource_url
         varchar file_path
         boolean members_only
+        boolean is_published
         datetime created_at
         datetime updated_at
     }
@@ -235,8 +246,10 @@ erDiagram
         varchar sender_name
         varchar sender_email
         varchar subject
+        varchar inquiry_type
         text message
         enum status
+        text admin_notes
         bigint handled_by FK
         datetime created_at
         datetime updated_at

@@ -32,6 +32,13 @@ public class AnnouncementController {
         return ResponseEntity.ok(ApiResponse.ok("Announcements loaded", contentService.listActiveAnnouncements()));
     }
 
+    @GetMapping("/admin")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "List all announcements including drafts and archived (Admin)")
+    public ResponseEntity<ApiResponse<List<AnnouncementDto>>> listAll() {
+        return ResponseEntity.ok(ApiResponse.ok("All announcements loaded", contentService.listAllAnnouncements()));
+    }
+
     @PostMapping
     @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
     @Operation(summary = "Create an announcement (Admin)")
@@ -40,5 +47,38 @@ public class AnnouncementController {
             @Valid @RequestBody AnnouncementRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Announcement created", contentService.createAnnouncement(principal.getUserId(), request)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "Edit an announcement (Admin)")
+    public ResponseEntity<ApiResponse<AnnouncementDto>> update(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody AnnouncementRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Announcement updated", contentService.updateAnnouncement(principal.getUserId(), id, request)));
+    }
+
+    @PatchMapping("/{id}/state")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "Publish, unpublish, or archive an announcement (Admin)")
+    public ResponseEntity<ApiResponse<AnnouncementDto>> updateState(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @RequestParam(required = false) Boolean published,
+            @RequestParam(required = false) Boolean archived) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Announcement updated", contentService.setAnnouncementState(principal.getUserId(), id, published, archived)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "Delete an announcement (Admin)")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        contentService.deleteAnnouncement(principal.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.ok("Announcement deleted", null));
     }
 }

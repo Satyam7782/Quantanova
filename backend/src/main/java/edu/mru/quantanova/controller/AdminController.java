@@ -66,10 +66,14 @@ public class AdminController {
 
     @GetMapping("/audit-logs")
     @PreAuthorize("@perm.has(authentication, 'AUDIT_LOGS_READ')")
-    @Operation(summary = "View immutable audit logs")
+    @Operation(summary = "View immutable audit logs with action, role, and target filters")
     public ResponseEntity<ApiResponse<PagedResponse<AuditLogDto>>> auditLogs(
+            @RequestParam(required = false) String action,
+            @RequestParam(required = false) String actorRole,
+            @RequestParam(required = false) String targetEntity,
             @PageableDefault(size = 25) Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok("Audit logs loaded", adminService.listAuditLogs(pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Audit logs loaded", adminService.listAuditLogs(action, actorRole, targetEntity, pageable)));
     }
 
     @GetMapping(value = "/export/members", produces = "text/csv")

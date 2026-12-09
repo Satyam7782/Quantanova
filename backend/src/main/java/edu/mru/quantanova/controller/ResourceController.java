@@ -30,15 +30,27 @@ public class ResourceController {
     }
 
     @GetMapping
-    @Operation(summary = "List learning resources (filters members-only items for public callers)")
+    @Operation(summary = "List published learning resources (filters members-only items for public callers)")
     public ResponseEntity<ApiResponse<PagedResponse<ResourceDto>>> list(
             @AuthenticationPrincipal CustomUserDetails principal,
             @RequestParam(required = false) String domainSlug,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
         boolean includeMembersOnly = principal != null
                 && (principal.getRole() == Role.MEMBER || principal.getRole().isAdmin());
         return ResponseEntity.ok(ApiResponse.ok(
-                "Resources loaded", contentService.listResources(domainSlug, includeMembersOnly, pageable)));
+                "Resources loaded", contentService.listResources(true, domainSlug, includeMembersOnly, q, pageable)));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "List all learning resources including unpublished items (Admin)")
+    public ResponseEntity<ApiResponse<PagedResponse<ResourceDto>>> listAdmin(
+            @RequestParam(required = false) String domainSlug,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Admin resources loaded", contentService.listResources(false, domainSlug, true, q, pageable)));
     }
 
     @PostMapping
@@ -49,5 +61,38 @@ public class ResourceController {
             @Valid @RequestBody ResourceRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Resource created", contentService.createResource(principal.getUserId(), request)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "Update a learning resource (Admin)")
+    public ResponseEntity<ApiResponse<ResourceDto>> update(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody ResourceRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Resource updated", contentService.updateResource(principal.getUserId(), id, request)));
+    }
+
+    @PatchMapping("/{id}/publish")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "Publish or unpublish a resource (Admin)")
+    public ResponseEntity<ApiResponse<ResourceDto>> setPublished(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @RequestParam boolean published) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                published ? "Resource published" : "Resource unpublished",
+                contentService.setResourcePublished(principal.getUserId(), id, published)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "Delete a learning resource (Admin)")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        contentService.deleteResource(principal.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.ok("Resource deleted", null));
     }
 }

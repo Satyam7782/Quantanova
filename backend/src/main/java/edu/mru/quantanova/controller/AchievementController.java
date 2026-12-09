@@ -29,11 +29,24 @@ public class AchievementController {
     }
 
     @GetMapping
-    @Operation(summary = "List achievements with optional category filter")
+    @Operation(summary = "List published achievements with optional category filter")
     public ResponseEntity<ApiResponse<PagedResponse<AchievementDto>>> list(
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "achievedDate") Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok("Achievements loaded", contentService.listAchievements(category, pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Achievements loaded", contentService.listAchievements(true, category, q, pageable)));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "List all achievements including unpublished entries (Admin)")
+    public ResponseEntity<ApiResponse<PagedResponse<AchievementDto>>> listAdmin(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 20, sort = "achievedDate") Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Admin achievements loaded", contentService.listAchievements(false, category, q, pageable)));
     }
 
     @PostMapping
@@ -44,5 +57,38 @@ public class AchievementController {
             @Valid @RequestBody AchievementRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Achievement created", contentService.createAchievement(principal.getUserId(), request)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "Edit an achievement (Admin)")
+    public ResponseEntity<ApiResponse<AchievementDto>> update(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody AchievementRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Achievement updated", contentService.updateAchievement(principal.getUserId(), id, request)));
+    }
+
+    @PatchMapping("/{id}/publish")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "Publish or unpublish an achievement (Admin)")
+    public ResponseEntity<ApiResponse<AchievementDto>> setPublished(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @RequestParam boolean published) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                published ? "Achievement published" : "Achievement unpublished",
+                contentService.setAchievementPublished(principal.getUserId(), id, published)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'ANNOUNCEMENTS_MANAGE')")
+    @Operation(summary = "Delete an achievement (Admin)")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        contentService.deleteAchievement(principal.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.ok("Achievement deleted", null));
     }
 }

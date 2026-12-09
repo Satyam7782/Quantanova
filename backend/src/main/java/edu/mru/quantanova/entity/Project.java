@@ -41,14 +41,23 @@ public class Project extends BaseAuditEntity {
     @Column(name = "lead_names", nullable = false, length = 250)
     private String leadNames;
 
+    @Column(name = "tags", length = 300)
+    private String tags;
+
     @Column(name = "repo_url", length = 500)
     private String repoUrl;
+
+    @Column(name = "documentation_url", length = 500)
+    private String documentationUrl;
 
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
     @Column(name = "is_featured", nullable = false)
     private boolean featured = false;
+
+    @Column(name = "is_published", nullable = false)
+    private boolean published = true;
 
     public Long getId() { return id; }
     public TechnologyDomain getDomain() { return domain; }
@@ -63,10 +72,16 @@ public class Project extends BaseAuditEntity {
     public void setStatus(ProjectStatus status) { this.status = status; }
     public String getLeadNames() { return leadNames; }
     public void setLeadNames(String leadNames) { this.leadNames = leadNames; }
+    public String getTags() { return tags; }
+    public void setTags(String tags) { this.tags = tags; }
     public String getRepoUrl() { return repoUrl; }
     public void setRepoUrl(String repoUrl) { this.repoUrl = repoUrl; }
+    public String getDocumentationUrl() { return documentationUrl; }
+    public void setDocumentationUrl(String documentationUrl) { this.documentationUrl = documentationUrl; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public boolean isFeatured() { return featured; }
     public void setFeatured(boolean featured) { this.featured = featured; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
 }

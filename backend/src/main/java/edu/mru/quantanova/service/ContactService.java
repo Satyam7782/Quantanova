@@ -41,6 +41,10 @@ public class ContactService {
         msg.setSenderName(request.senderName().trim());
         msg.setSenderEmail(request.senderEmail().trim().toLowerCase());
         msg.setSubject(request.subject().trim());
+        String type = request.inquiryType() != null && !request.inquiryType().isBlank()
+                ? request.inquiryType().trim().toUpperCase()
+                : "GENERAL";
+        msg.setInquiryType(type);
         msg.setMessage(request.message().trim());
         msg.setStatus(ContactMessageStatus.NEW);
         ContactMessage saved = contactRepository.save(msg);
@@ -48,10 +52,13 @@ public class ContactService {
     }
 
     @Transactional(readOnly = true)
-    public PagedResponse<ContactMessageDto> listMessages(ContactMessageStatus status, Pageable pageable) {
-        Page<ContactMessage> page = status != null
-                ? contactRepository.findByStatus(status, pageable)
-                : contactRepository.findAll(pageable);
+    public PagedResponse<ContactMessageDto> listMessages(
+            ContactMessageStatus status, String inquiryType, String q, Pageable pageable) {
+        Page<ContactMessage> page = contactRepository.searchMessages(
+                status,
+                inquiryType != null ? inquiryType.trim() : null,
+                q != null ? q.trim() : null,
+                pageable);
         return PagedResponse.from(page.map(mapper::toContactDto));
     }
 
@@ -62,9 +69,13 @@ public class ContactService {
         ContactMessage msg = contactRepository.findById(messageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contact message not found"));
         msg.setStatus(request.status());
+        if (request.adminNotes() != null) {
+            msg.setAdminNotes(request.adminNotes().trim());
+        }
         msg.setHandledBy(actor);
         ContactMessage saved = contactRepository.save(msg);
-        auditService.record(actor, "CONTACT_STATUS_UPDATED", "contact_messages", saved.getId().toString(), null);
+        auditService.record(actor, "CONTACT_STATUS_UPDATED", "contact_messages", saved.getId().toString(),
+                "{\"status\":\"" + request.status().name() + "\"}");
         return mapper.toContactDto(saved);
     }
 }

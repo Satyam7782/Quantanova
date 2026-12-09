@@ -172,9 +172,12 @@ public class DomainMapper {
                 p.getDetails(),
                 p.getStatus(),
                 p.getLeadNames(),
+                p.getTags(),
                 p.getRepoUrl(),
+                p.getDocumentationUrl(),
                 p.getImageUrl(),
                 p.isFeatured(),
+                p.isPublished(),
                 p.getCreatedAt()
         );
     }
@@ -186,6 +189,8 @@ public class DomainMapper {
                 c.getDesignation(),
                 c.getDomainFocus(),
                 c.getDepartment(),
+                c.getBiography(),
+                c.getTermYear(),
                 c.getPhotoUrl(),
                 c.getLinkedinUrl(),
                 c.getDisplayOrder(),
@@ -201,7 +206,8 @@ public class DomainMapper {
                 a.getDescription(),
                 a.getAchievedDate(),
                 a.getRecipients(),
-                a.getProofUrl()
+                a.getProofUrl(),
+                a.isPublished()
         );
     }
 
@@ -212,6 +218,7 @@ public class DomainMapper {
                 a.getContent(),
                 a.getPriority(),
                 a.isPublished(),
+                a.isArchived(),
                 a.getExpiresAt(),
                 a.getCreatedAt()
         );
@@ -222,7 +229,10 @@ public class DomainMapper {
                 g.getId(),
                 g.getTitle(),
                 g.getCategory(),
+                g.getMediaType(),
+                g.getAlbumName(),
                 g.getImageUrl(),
+                g.getFilePath(),
                 g.getCaption(),
                 g.getEvent() != null ? g.getEvent().getId() : null,
                 g.getCreatedAt()
@@ -239,7 +249,9 @@ public class DomainMapper {
                 r.getDifficultyLevel(),
                 r.getDescription(),
                 r.getResourceUrl(),
-                r.isMembersOnly()
+                r.getFilePath(),
+                r.isMembersOnly(),
+                r.isPublished()
         );
     }
 
@@ -249,8 +261,10 @@ public class DomainMapper {
                 m.getSenderName(),
                 m.getSenderEmail(),
                 m.getSubject(),
+                m.getInquiryType(),
                 m.getMessage(),
                 m.getStatus(),
+                m.getAdminNotes(),
                 m.getCreatedAt()
         );
     }

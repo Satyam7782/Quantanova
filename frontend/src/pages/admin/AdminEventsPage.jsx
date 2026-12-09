@@ -5,7 +5,9 @@ import {
   Button,
   Card,
   Checkbox,
+  ConfirmDialog,
   ErrorState,
+  FileUploadButton,
   FormField,
   Input,
   LoadingState,
@@ -92,6 +94,7 @@ export function AdminEventsPage() {
   const [eventForm, setEventForm] = useState(emptyEventForm);
   const [formErrors, setFormErrors] = useState({});
   const [savingEvent, setSavingEvent] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   // Participants & Attendance Modal
   const [rosterEvent, setRosterEvent] = useState(null);
@@ -216,13 +219,18 @@ export function AdminEventsPage() {
     }
   }
 
-  async function handleCancelEvent(evt) {
+  async function confirmCancelEvent() {
+    if (!cancelTarget) return;
+    setSavingEvent(true);
     try {
-      await adminService.cancelEvent(evt.id);
-      addToast({ title: 'Event Cancelled', message: `${evt.title} marked CANCELLED.`, tone: 'info' });
+      await adminService.cancelEvent(cancelTarget.id);
+      addToast({ title: 'Event Cancelled', message: `${cancelTarget.title} marked CANCELLED.`, tone: 'info' });
+      setCancelTarget(null);
       await loadEvents(page);
     } catch (err) {
       addToast({ title: 'Cancel Failed', message: err?.message || 'Unable to cancel event.', tone: 'warning' });
+    } finally {
+      setSavingEvent(false);
     }
   }
 
@@ -356,7 +364,7 @@ export function AdminEventsPage() {
             Edit
           </Button>
           {row.eventStatus !== 'CANCELLED' && (
-            <Button variant="ghost" size="sm" leftIcon={XCircle} onClick={() => handleCancelEvent(row)}>
+            <Button variant="ghost" size="sm" leftIcon={XCircle} onClick={() => setCancelTarget(row)}>
               Cancel
             </Button>
           )}
@@ -476,12 +484,20 @@ export function AdminEventsPage() {
             />
           </FormField>
 
-          <FormField label="Poster URL" helperText="Optional image path or URL">
-            <Input
-              value={eventForm.posterUrl}
-              onChange={(e) => setEventForm({ ...eventForm, posterUrl: e.target.value })}
-              placeholder="https://... or /posters/hackathon.png"
-            />
+          <FormField label="Event Poster (URL or Upload)" helperText="Optional image path, URL, or JPG/PNG/WebP upload (max 5 MB)" className="sm:col-span-2">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                value={eventForm.posterUrl}
+                onChange={(e) => setEventForm({ ...eventForm, posterUrl: e.target.value })}
+                placeholder="https://... or /api/v1/uploads/files/posters/..."
+              />
+              <FileUploadButton
+                folder="posters"
+                accept="image/png,image/jpeg,image/webp"
+                label="Upload Poster"
+                onUploaded={(file) => setEventForm((prev) => ({ ...prev, posterUrl: file.url }))}
+              />
+            </div>
           </FormField>
 
           <FormField label="URL Slug" helperText="Auto-generated if blank">
@@ -808,6 +824,16 @@ export function AdminEventsPage() {
           </div>
         )}
       </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancelEvent}
+        title="Cancel & Archive Event"
+        description={`Mark "${cancelTarget?.title || ''}" as CANCELLED and close registrations? This action affects active registrants.`}
+        confirmLabel="Confirm Cancellation"
+        loading={savingEvent}
+      />
     </div>
   );
 }

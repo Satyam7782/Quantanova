@@ -140,7 +140,8 @@ public class AuthService {
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         userRepository.save(user);
-        auditService.record(user, "LOGIN_SUCCESS", "users", user.getId().toString(), null);
+        String loginAction = user.getRole().isAdmin() ? "ADMIN_LOGIN" : "LOGIN_SUCCESS";
+        auditService.record(user, loginAction, "users", user.getId().toString(), null);
         return issueSession(user);
     }
 

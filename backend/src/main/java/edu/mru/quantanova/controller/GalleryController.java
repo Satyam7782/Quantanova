@@ -29,11 +29,14 @@ public class GalleryController {
     }
 
     @GetMapping
-    @Operation(summary = "List gallery items with optional category filter")
+    @Operation(summary = "List gallery items with optional category, album, or media type filter")
     public ResponseEntity<ApiResponse<PagedResponse<GalleryItemDto>>> list(
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String albumName,
+            @RequestParam(required = false) String mediaType,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok("Gallery loaded", contentService.listGallery(category, pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Gallery loaded", contentService.listGallery(category, albumName, mediaType, pageable)));
     }
 
     @PostMapping
@@ -44,5 +47,26 @@ public class GalleryController {
             @Valid @RequestBody GalleryRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Gallery item added", contentService.createGalleryItem(principal.getUserId(), request)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'GALLERY_MANAGE')")
+    @Operation(summary = "Edit gallery item metadata (Admin)")
+    public ResponseEntity<ApiResponse<GalleryItemDto>> update(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody GalleryRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Gallery item updated", contentService.updateGalleryItem(principal.getUserId(), id, request)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'GALLERY_MANAGE')")
+    @Operation(summary = "Delete a gallery item (Admin)")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        contentService.deleteGalleryItem(principal.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.ok("Gallery item deleted", null));
     }
 }

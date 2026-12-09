@@ -42,4 +42,25 @@ public class CommitteeController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Committee member added", contentService.createCommitteeMember(principal.getUserId(), request)));
     }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'COMMITTEE_MANAGE')")
+    @Operation(summary = "Edit committee member details, designation, bio, or archive state (Admin)")
+    public ResponseEntity<ApiResponse<CommitteeMemberDto>> update(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody CommitteeRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Committee member updated", contentService.updateCommitteeMember(principal.getUserId(), id, request)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'COMMITTEE_MANAGE')")
+    @Operation(summary = "Delete a committee member record (Admin)")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        contentService.deleteCommitteeMember(principal.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.ok("Committee member removed", null));
+    }
 }

@@ -29,6 +29,33 @@ export const STUDENT_NAV_ITEMS = [
   { label: 'Profile', to: '/portal/profile', icon: 'UserCog' },
 ];
 
+export const ADMIN_ROLE_PERMISSIONS = {
+  SUPER_ADMIN: [
+    'USERS_MANAGE', 'SETTINGS_MANAGE', 'AUDIT_LOGS_READ', 'APPLICATIONS_REVIEW',
+    'MEMBERS_READ', 'MEMBERS_MANAGE', 'EVENTS_MANAGE', 'ATTENDANCE_EXPORT',
+    'TEAMS_MANAGE', 'TECHNICAL_CONTENT_MANAGE', 'COMMITTEE_MANAGE',
+    'ANNOUNCEMENTS_MANAGE', 'GALLERY_MANAGE', 'CONTACT_MANAGE',
+  ],
+  PRESIDENT: [
+    'AUDIT_LOGS_READ', 'APPLICATIONS_REVIEW', 'MEMBERS_READ', 'MEMBERS_MANAGE',
+    'EVENTS_MANAGE', 'ATTENDANCE_EXPORT', 'TEAMS_MANAGE', 'TECHNICAL_CONTENT_MANAGE',
+    'COMMITTEE_MANAGE', 'ANNOUNCEMENTS_MANAGE', 'GALLERY_MANAGE', 'CONTACT_MANAGE',
+  ],
+  VICE_PRESIDENT: [
+    'AUDIT_LOGS_READ', 'APPLICATIONS_REVIEW', 'MEMBERS_READ', 'MEMBERS_MANAGE',
+    'EVENTS_MANAGE', 'ATTENDANCE_EXPORT', 'TEAMS_MANAGE', 'TECHNICAL_CONTENT_MANAGE',
+    'COMMITTEE_MANAGE', 'ANNOUNCEMENTS_MANAGE', 'GALLERY_MANAGE', 'CONTACT_MANAGE',
+  ],
+  TECHNICAL_ADMIN: ['MEMBERS_READ', 'TECHNICAL_CONTENT_MANAGE', 'ANNOUNCEMENTS_MANAGE', 'CONTACT_MANAGE'],
+  EVENT_ADMIN: ['MEMBERS_READ', 'EVENTS_MANAGE', 'ATTENDANCE_EXPORT', 'TEAMS_MANAGE', 'ANNOUNCEMENTS_MANAGE', 'GALLERY_MANAGE', 'CONTACT_MANAGE'],
+  MEDIA_ADMIN: ['MEMBERS_READ', 'ANNOUNCEMENTS_MANAGE', 'GALLERY_MANAGE', 'CONTACT_MANAGE'],
+};
+
+export function hasAdminPermission(role, permission) {
+  if (!role || !permission) return false;
+  return (ADMIN_ROLE_PERMISSIONS[role] || []).includes(permission);
+}
+
 export const ADMIN_NAV_GROUPS = [
   {
     heading: 'Overview',
@@ -37,30 +64,30 @@ export const ADMIN_NAV_GROUPS = [
   {
     heading: 'Operations',
     items: [
-      { label: 'Applications', to: '/admin/applications', icon: 'ClipboardCheck' },
-      { label: 'Members', to: '/admin/members', icon: 'Users' },
-      { label: 'Events & Attendance', to: '/admin/events', icon: 'Calendar' },
-      { label: 'Teams', to: '/admin/teams', icon: 'Network' },
-      { label: 'Contact Inbox', to: '/admin/messages', icon: 'Inbox' },
+      { label: 'Applications', to: '/admin/applications', icon: 'ClipboardCheck', permissions: ['APPLICATIONS_REVIEW'] },
+      { label: 'Members', to: '/admin/members', icon: 'Users', permissions: ['MEMBERS_READ'] },
+      { label: 'Events & Attendance', to: '/admin/events', icon: 'Calendar', permissions: ['EVENTS_MANAGE', 'ATTENDANCE_EXPORT'] },
+      { label: 'Teams', to: '/admin/teams', icon: 'Network', permissions: ['TEAMS_MANAGE', 'EVENTS_MANAGE'] },
+      { label: 'Contact Inbox', to: '/admin/messages', icon: 'Inbox', permissions: ['CONTACT_MANAGE'] },
     ],
   },
   {
     heading: 'Content & Research',
     items: [
-      { label: 'Domains & Projects', to: '/admin/projects', icon: 'Cpu' },
-      { label: 'Resources', to: '/admin/resources', icon: 'BookOpen' },
-      { label: 'Achievements', to: '/admin/achievements', icon: 'Award' },
-      { label: 'Announcements', to: '/admin/announcements', icon: 'Megaphone' },
-      { label: 'Gallery', to: '/admin/gallery', icon: 'Image' },
-      { label: 'Committee', to: '/admin/committee', icon: 'UserCheck' },
+      { label: 'Domains & Projects', to: '/admin/projects', icon: 'Cpu', permissions: ['TECHNICAL_CONTENT_MANAGE'] },
+      { label: 'Resources', to: '/admin/resources', icon: 'BookOpen', permissions: ['TECHNICAL_CONTENT_MANAGE'] },
+      { label: 'Achievements', to: '/admin/achievements', icon: 'Award', permissions: ['ANNOUNCEMENTS_MANAGE'] },
+      { label: 'Announcements', to: '/admin/announcements', icon: 'Megaphone', permissions: ['ANNOUNCEMENTS_MANAGE'] },
+      { label: 'Gallery', to: '/admin/gallery', icon: 'Image', permissions: ['GALLERY_MANAGE'] },
+      { label: 'Committee', to: '/admin/committee', icon: 'UserCheck', permissions: ['COMMITTEE_MANAGE'] },
     ],
   },
   {
     heading: 'Governance',
     items: [
-      { label: 'Users & Roles', to: '/admin/users', icon: 'KeyRound' },
-      { label: 'Settings', to: '/admin/settings', icon: 'SlidersHorizontal' },
-      { label: 'Audit Logs', to: '/admin/audit-logs', icon: 'FileText' },
+      { label: 'Users & Roles', to: '/admin/users', icon: 'KeyRound', permissions: ['USERS_MANAGE'] },
+      { label: 'Settings', to: '/admin/settings', icon: 'SlidersHorizontal', permissions: ['SETTINGS_MANAGE'], roles: ['SUPER_ADMIN', 'PRESIDENT'] },
+      { label: 'Audit Logs', to: '/admin/audit-logs', icon: 'FileText', permissions: ['AUDIT_LOGS_READ'] },
     ],
   },
 ];

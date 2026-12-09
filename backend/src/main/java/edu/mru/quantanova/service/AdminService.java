@@ -14,6 +14,7 @@ import edu.mru.quantanova.entity.enums.ApplicationStatus;
 import edu.mru.quantanova.entity.enums.ContactMessageStatus;
 import edu.mru.quantanova.entity.enums.EventStatus;
 import edu.mru.quantanova.entity.enums.MemberStatus;
+import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.mapper.DomainMapper;
 import edu.mru.quantanova.repository.AuditLogRepository;
@@ -26,8 +27,11 @@ import edu.mru.quantanova.repository.ProjectRepository;
 import edu.mru.quantanova.repository.SystemSettingRepository;
 import edu.mru.quantanova.repository.UserRepository;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,11 +76,24 @@ public class AdminService {
         this.auditService = auditService;
     }
 
+    private static final Set<String> LOCKED_BRANDING_KEYS = Set.of(
+            "official_university_name", "official_club_name", "club_identity"
+    );
+
     @Transactional(readOnly = true)
     public PublicConfigDto getPublicConfig() {
         boolean feeEnabled = getBooleanSetting("membership_fee_enabled", false);
         String feeAmount = getStringSetting("membership_fee_amount_inr", "500");
         boolean regOpen = getBooleanSetting("public_registration_open", true);
+
+        Map<String, String> siteSettings = new LinkedHashMap<>();
+        siteSettings.put("officialContactEmail", getStringSetting("official_contact_email", "quantanova@mru.edu.in"));
+        siteSettings.put("officialContactPhone", getStringSetting("official_contact_phone", "+91-000-000-0000 (Official Placeholder)"));
+        siteSettings.put("socialLinkedinUrl", getStringSetting("social_linkedin_url", ""));
+        siteSettings.put("socialGithubUrl", getStringSetting("social_github_url", ""));
+        siteSettings.put("socialInstagramUrl", getStringSetting("social_instagram_url", ""));
+        siteSettings.put("homepageAnnouncementBanner", getStringSetting(
+                "homepage_announcement_banner", "INNOVATE. RESEARCH. COLLABORATE. LEAD. — Building the Future, Together."));
 
         return new PublicConfigDto(
                 feeEnabled,
@@ -84,20 +101,30 @@ public class AdminService {
                 regOpen,
                 Map.of("feePolicy", feeEnabled
                         ? "Active"
-                        : "Provisional INR " + feeAmount + " fee is disabled pending official university approval")
+                        : "Provisional INR " + feeAmount + " fee is disabled pending official university approval"),
+                siteSettings
         );
     }
 
     @Transactional(readOnly = true)
     public AdminDashboardStatsDto getDashboardStats() {
+        List<AuditLogDto> recent = auditLogRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 8))
+                .getContent()
+                .stream()
+                .map(mapper::toAuditDto)
+                .toList();
         return new AdminDashboardStatsDto(
                 userRepository.count(),
                 memberRepository.countByStatus(MemberStatus.ACTIVE),
                 applicationRepository.countByStatus(ApplicationStatus.PENDING),
+                applicationRepository.countByStatus(ApplicationStatus.APPROVED),
+                applicationRepository.countByStatus(ApplicationStatus.REJECTED),
                 eventRepository.countByEventStatus(EventStatus.UPCOMING),
+                registrationRepository.count(),
                 contactRepository.countByStatus(ContactMessageStatus.NEW),
-                projectRepository.count(),
-                getBooleanSetting("membership_fee_enabled", false)
+                projectRepository.countByPublishedTrue(),
+                getBooleanSetting("membership_fee_enabled", false),
+                recent
         );
     }
 
@@ -108,6 +135,9 @@ public class AdminService {
 
     @Transactional
     public SystemSettingDto updateSetting(Long actorId, String key, UpdateSettingRequest request) {
+        if (LOCKED_BRANDING_KEYS.contains(key)) {
+            throw new BusinessRuleException("BRANDING_LOCKED", "Official university and club branding settings cannot be modified");
+        }
         User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
         SystemSetting setting = settingRepository.findById(key)
                 .orElseThrow(() -> new ResourceNotFoundException("Setting key not found"));
@@ -121,8 +151,15 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public PagedResponse<AuditLogDto> listAuditLogs(Pageable pageable) {
-        return PagedResponse.from(auditLogRepository.findAllByOrderByCreatedAtDesc(pageable).map(mapper::toAuditDto));
+    public PagedResponse<AuditLogDto> listAuditLogs(String action, String actorRole, String targetEntity, Pageable pageable) {
+        return PagedResponse.from(
+                auditLogRepository.searchLogs(
+                        action != null ? action.trim() : null,
+                        actorRole != null ? actorRole.trim() : null,
+                        targetEntity != null ? targetEntity.trim() : null,
+                        pageable
+                ).map(mapper::toAuditDto)
+        );
     }
 
     @Transactional(readOnly = true)

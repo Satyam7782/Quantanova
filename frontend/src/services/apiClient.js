@@ -83,6 +83,42 @@ export async function apiRequest(path, options = {}) {
   return payload;
 }
 
+export async function uploadMultipartFile(folder, file) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const performUpload = async () => {
+    const token = tokenAccessor();
+    const headers = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return fetch(`${API_BASE_URL}/uploads/${encodeURIComponent(folder)}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: formData,
+    });
+  };
+
+  let response = await performUpload();
+  if (response.status === 401 && refreshHandler) {
+    const refreshed = await refreshHandler();
+    if (refreshed) {
+      response = await performUpload();
+    }
+  }
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(payload?.message || 'File upload failed');
+    error.status = response.status;
+    error.code = payload?.code || 'UPLOAD_ERROR';
+    throw error;
+  }
+  return payload;
+}
+
 export async function downloadAuthorizedFile(path, fallbackFilename) {
   const token = tokenAccessor();
   const headers = {};

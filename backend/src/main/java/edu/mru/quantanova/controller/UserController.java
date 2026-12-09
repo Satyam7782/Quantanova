@@ -3,21 +3,26 @@ package edu.mru.quantanova.controller;
 import edu.mru.quantanova.dto.ApiResponse;
 import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.UserSummaryDto;
+import edu.mru.quantanova.dto.admin.AdminDtos.CreateAdminUserRequest;
 import edu.mru.quantanova.dto.admin.AdminDtos.UpdateUserRoleRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.UpdateProfileRequest;
 import edu.mru.quantanova.security.CustomUserDetails;
+import edu.mru.quantanova.security.RolePermissions;
 import edu.mru.quantanova.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,12 +56,34 @@ public class UserController {
                 userService.updateProfile(principal.getUserId(), request)));
     }
 
+    @GetMapping("/permissions")
+    @Operation(summary = "Get effective backend permissions for authenticated user")
+    public ResponseEntity<ApiResponse<List<String>>> myPermissions(
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        List<String> perms = RolePermissions.getPermissions(principal.getRole()).stream()
+                .map(Enum::name)
+                .sorted()
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok("Permissions loaded", perms));
+    }
+
     @GetMapping
     @PreAuthorize("@perm.has(authentication, 'USERS_MANAGE') or @perm.has(authentication, 'MEMBERS_READ')")
     @Operation(summary = "List users (Admin)")
     public ResponseEntity<ApiResponse<PagedResponse<UserSummaryDto>>> listUsers(
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.ok("Users loaded", userService.listUsers(pageable)));
+    }
+
+    @PostMapping("/admin")
+    @PreAuthorize("@perm.has(authentication, 'USERS_MANAGE')")
+    @Operation(summary = "Create an administrator account (SUPER_ADMIN only)")
+    public ResponseEntity<ApiResponse<UserSummaryDto>> createAdmin(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @Valid @RequestBody CreateAdminUserRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(
+                "Administrator account created",
+                userService.createAdminUser(principal.getUserId(), request)));
     }
 
     @PatchMapping("/{id}/role")

@@ -34,6 +34,12 @@ public class CommitteeMember extends BaseAuditEntity {
     @Column(name = "department", length = 100)
     private String department;
 
+    @Column(name = "biography", columnDefinition = "TEXT")
+    private String biography;
+
+    @Column(name = "term_year", length = 30)
+    private String termYear;
+
     @Column(name = "photo_url", length = 500)
     private String photoUrl;
 
@@ -57,6 +63,10 @@ public class CommitteeMember extends BaseAuditEntity {
     public void setDomainFocus(String domainFocus) { this.domainFocus = domainFocus; }
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
+    public String getBiography() { return biography; }
+    public void setBiography(String biography) { this.biography = biography; }
+    public String getTermYear() { return termYear; }
+    public void setTermYear(String termYear) { this.termYear = termYear; }
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
     public String getLinkedinUrl() { return linkedinUrl; }

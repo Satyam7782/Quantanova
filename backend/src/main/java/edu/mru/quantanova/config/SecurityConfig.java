@@ -91,6 +91,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/contact").permitAll()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/events/admin",
+                                "/api/v1/projects/admin",
+                                "/api/v1/announcements/admin",
+                                "/api/v1/resources/admin",
+                                "/api/v1/achievements/admin").authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/uploads/files/**",
                                 "/api/v1/events/**",
                                 "/api/v1/projects/**",
                                 "/api/v1/committee/**",

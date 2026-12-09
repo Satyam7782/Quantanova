@@ -35,6 +35,9 @@ public class Announcement extends BaseAuditEntity {
     @Column(name = "is_published", nullable = false)
     private boolean published = false;
 
+    @Column(name = "is_archived", nullable = false)
+    private boolean archived = false;
+
     @Column(name = "expires_at")
     private Instant expiresAt;
 
@@ -51,6 +54,8 @@ public class Announcement extends BaseAuditEntity {
     public void setPriority(AnnouncementPriority priority) { this.priority = priority; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
+    public boolean isArchived() { return archived; }
+    public void setArchived(boolean archived) { this.archived = archived; }
     public Instant getExpiresAt() { return expiresAt; }
     public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
     public User getCreatedBy() { return createdBy; }

@@ -49,6 +49,9 @@ public class LearningResource extends BaseAuditEntity {
     @Column(name = "members_only", nullable = false)
     private boolean membersOnly = false;
 
+    @Column(name = "is_published", nullable = false)
+    private boolean published = true;
+
     public Long getId() { return id; }
     public TechnologyDomain getDomain() { return domain; }
     public void setDomain(TechnologyDomain domain) { this.domain = domain; }
@@ -66,4 +69,6 @@ public class LearningResource extends BaseAuditEntity {
     public void setFilePath(String filePath) { this.filePath = filePath; }
     public boolean isMembersOnly() { return membersOnly; }
     public void setMembersOnly(boolean membersOnly) { this.membersOnly = membersOnly; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
 }

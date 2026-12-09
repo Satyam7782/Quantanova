@@ -30,12 +30,18 @@ public class ContactMessage extends BaseAuditEntity {
     @Column(name = "subject", nullable = false, length = 200)
     private String subject;
 
+    @Column(name = "inquiry_type", nullable = false, length = 40)
+    private String inquiryType = "GENERAL";
+
     @Column(name = "message", nullable = false, columnDefinition = "TEXT")
     private String message;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 24)
     private ContactMessageStatus status = ContactMessageStatus.NEW;
+
+    @Column(name = "admin_notes", columnDefinition = "TEXT")
+    private String adminNotes;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "handled_by")
@@ -48,10 +54,14 @@ public class ContactMessage extends BaseAuditEntity {
     public void setSenderEmail(String senderEmail) { this.senderEmail = senderEmail; }
     public String getSubject() { return subject; }
     public void setSubject(String subject) { this.subject = subject; }
+    public String getInquiryType() { return inquiryType; }
+    public void setInquiryType(String inquiryType) { this.inquiryType = inquiryType; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
     public ContactMessageStatus getStatus() { return status; }
     public void setStatus(ContactMessageStatus status) { this.status = status; }
+    public String getAdminNotes() { return adminNotes; }
+    public void setAdminNotes(String adminNotes) { this.adminNotes = adminNotes; }
     public User getHandledBy() { return handledBy; }
     public void setHandledBy(User handledBy) { this.handledBy = handledBy; }
 }

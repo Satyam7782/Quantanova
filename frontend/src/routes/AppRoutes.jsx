@@ -4,11 +4,21 @@ import { PublicLayout } from '../layouts/PublicLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
 import { DesignSystemPage } from '../pages/DesignSystemPage';
 import { SectionShellPage } from '../pages/SectionShellPage';
+import { AdminAchievementsPage } from '../pages/admin/AdminAchievementsPage';
+import { AdminAnnouncementsPage } from '../pages/admin/AdminAnnouncementsPage';
 import { AdminApplicationsPage } from '../pages/admin/AdminApplicationsPage';
+import { AdminAuditLogsPage } from '../pages/admin/AdminAuditLogsPage';
+import { AdminCommitteePage } from '../pages/admin/AdminCommitteePage';
+import { AdminContactPage } from '../pages/admin/AdminContactPage';
 import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
+import { AdminGalleryPage } from '../pages/admin/AdminGalleryPage';
 import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
 import { AdminOverviewPage } from '../pages/admin/AdminOverviewPage';
+import { AdminProjectsPage } from '../pages/admin/AdminProjectsPage';
+import { AdminResourcesPage } from '../pages/admin/AdminResourcesPage';
+import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
 import { AdminTeamsPage } from '../pages/admin/AdminTeamsPage';
+import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
@@ -162,16 +172,111 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/admin/messages"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Contact Inbox' }]}>
+              <AdminContactPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/projects"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Domains & Projects' }]}>
+              <AdminProjectsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/resources"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Resources' }]}>
+              <AdminResourcesPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/achievements"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Achievements' }]}>
+              <AdminAchievementsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/announcements"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Announcements' }]}>
+              <AdminAnnouncementsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/gallery"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Gallery' }]}>
+              <AdminGalleryPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/committee"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Committee' }]}>
+              <AdminCommitteePage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Users & Roles' }]}>
+              <AdminUsersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Website Settings' }]}>
+              <AdminSettingsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/audit-logs"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Audit Logs' }]}>
+              <AdminAuditLogsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/*"
         element={
           <ProtectedRoute requireAdmin>
-            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Module Overview' }]}>
-              <SectionShellPage
-                eyebrow="Administration System"
-                title="Administration Module"
-                description="Additional content, governance, and audit log screens are scheduled for Phase 7."
-                phaseTarget="Phase 7"
-              />
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Control Center' }]}>
+              <AdminOverviewPage />
             </AdminLayout>
           </ProtectedRoute>
         }

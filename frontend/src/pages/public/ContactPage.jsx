@@ -78,6 +78,7 @@ export function ContactPage() {
       await publicService.submitContact({
         senderName: form.senderName.trim(),
         senderEmail: form.senderEmail.trim(),
+        inquiryType: inquiryType === 'collaboration' ? 'COLLABORATION' : 'GENERAL',
         subject:
           inquiryType === 'collaboration'
             ? `[${partnershipFocus} · ${form.organization.trim()}] ${form.subject.trim()}`

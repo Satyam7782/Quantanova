@@ -25,7 +25,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { AuthContext } from '../contexts/AuthContext';
-import { ADMIN_NAV_GROUPS, CLUB_IDENTITY } from '../utils/constants';
+import { ADMIN_NAV_GROUPS, CLUB_IDENTITY, hasAdminPermission } from '../utils/constants';
 
 const ADMIN_ICONS = {
   Shield,
@@ -62,38 +62,52 @@ export function AdminLayout({
     }
   }
 
+  const canSeeItem = (item) => {
+    if (!item.permissions && !item.roles) return true;
+    if (!displayRole || displayRole === 'Admin Console') return true;
+    if (item.roles && item.roles.includes(displayRole)) return true;
+    if (item.permissions && item.permissions.some((perm) => hasAdminPermission(displayRole, perm))) {
+      return true;
+    }
+    return false;
+  };
+
   const renderGroups = (onNavigate) => (
     <nav aria-label="Admin navigation" className="space-y-5">
-      {ADMIN_NAV_GROUPS.map((group) => (
-        <div key={group.heading}>
-          <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B89A5A]">
-            {group.heading}
-          </p>
-          <div className="space-y-0.5">
-            {group.items.map((item) => {
-              const Icon = ADMIN_ICONS[item.icon] || Shield;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/admin'}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors ${
-                      isActive
-                        ? 'bg-[#B89A5A]/15 text-[#D8BD83] border border-[#B89A5A]/40 font-medium'
-                        : 'text-[#A3A3A3] border border-transparent hover:bg-[#252525]/60 hover:text-[#F5F5F5]'
-                    }`
-                  }
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
+      {ADMIN_NAV_GROUPS.map((group) => {
+        const visibleItems = group.items.filter(canSeeItem);
+        if (!visibleItems.length) return null;
+        return (
+          <div key={group.heading}>
+            <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B89A5A]">
+              {group.heading}
+            </p>
+            <div className="space-y-0.5">
+              {visibleItems.map((item) => {
+                const Icon = ADMIN_ICONS[item.icon] || Shield;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/admin'}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors ${
+                        isActive
+                          ? 'bg-[#B89A5A]/15 text-[#D8BD83] border border-[#B89A5A]/40 font-medium'
+                          : 'text-[#A3A3A3] border border-transparent hover:bg-[#252525]/60 hover:text-[#F5F5F5]'
+                      }`
+                    }
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </nav>
   );
 

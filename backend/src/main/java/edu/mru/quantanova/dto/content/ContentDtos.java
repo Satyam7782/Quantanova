@@ -32,9 +32,12 @@ public record ContentDtos() {
             @NotBlank String details,
             ProjectStatus status,
             @NotBlank @Size(max = 250) String leadNames,
+            @Size(max = 300) String tags,
             @Size(max = 500) String repoUrl,
+            @Size(max = 500) String documentationUrl,
             @Size(max = 500) String imageUrl,
-            boolean featured
+            boolean featured,
+            Boolean published
     ) {}
 
     public record ProjectDto(
@@ -47,9 +50,12 @@ public record ContentDtos() {
             String details,
             ProjectStatus status,
             String leadNames,
+            String tags,
             String repoUrl,
+            String documentationUrl,
             String imageUrl,
             boolean featured,
+            boolean published,
             Instant createdAt
     ) {}
 
@@ -59,6 +65,8 @@ public record ContentDtos() {
             @NotBlank @Size(max = 100) String designation,
             @Size(max = 120) String domainFocus,
             @Size(max = 100) String department,
+            String biography,
+            @Size(max = 30) String termYear,
             @Size(max = 500) String photoUrl,
             @Size(max = 500) String linkedinUrl,
             int displayOrder,
@@ -71,6 +79,8 @@ public record ContentDtos() {
             String designation,
             String domainFocus,
             String department,
+            String biography,
+            String termYear,
             String photoUrl,
             String linkedinUrl,
             int displayOrder,
@@ -83,7 +93,8 @@ public record ContentDtos() {
             @NotBlank String description,
             @NotNull LocalDate achievedDate,
             @NotBlank @Size(max = 250) String recipients,
-            @Size(max = 500) String proofUrl
+            @Size(max = 500) String proofUrl,
+            Boolean published
     ) {}
 
     public record AchievementDto(
@@ -93,7 +104,8 @@ public record ContentDtos() {
             String description,
             LocalDate achievedDate,
             String recipients,
-            String proofUrl
+            String proofUrl,
+            boolean published
     ) {}
 
     public record AnnouncementRequest(
@@ -101,6 +113,7 @@ public record ContentDtos() {
             @NotBlank String content,
             AnnouncementPriority priority,
             boolean published,
+            Boolean archived,
             Instant expiresAt
     ) {}
 
@@ -110,6 +123,7 @@ public record ContentDtos() {
             String content,
             AnnouncementPriority priority,
             boolean published,
+            boolean archived,
             Instant expiresAt,
             Instant createdAt
     ) {}
@@ -117,7 +131,10 @@ public record ContentDtos() {
     public record GalleryRequest(
             @NotBlank @Size(max = 160) String title,
             @NotBlank @Size(max = 80) String category,
+            @Size(max = 24) String mediaType,
+            @Size(max = 120) String albumName,
             @NotBlank @Size(max = 500) String imageUrl,
+            @Size(max = 500) String filePath,
             @Size(max = 300) String caption,
             Long eventId
     ) {}
@@ -126,7 +143,10 @@ public record ContentDtos() {
             Long id,
             String title,
             String category,
+            String mediaType,
+            String albumName,
             String imageUrl,
+            String filePath,
             String caption,
             Long eventId,
             Instant createdAt
@@ -140,7 +160,8 @@ public record ContentDtos() {
             @NotBlank String description,
             @Size(max = 500) String resourceUrl,
             @Size(max = 500) String filePath,
-            boolean membersOnly
+            boolean membersOnly,
+            Boolean published
     ) {}
 
     public record ResourceDto(
@@ -152,13 +173,16 @@ public record ContentDtos() {
             DifficultyLevel difficultyLevel,
             String description,
             String resourceUrl,
-            boolean membersOnly
+            String filePath,
+            boolean membersOnly,
+            boolean published
     ) {}
 
     public record ContactRequest(
             @NotBlank @Size(min = 2, max = 120) String senderName,
             @NotBlank @Email @Size(max = 160) String senderEmail,
             @NotBlank @Size(min = 3, max = 200) String subject,
+            @Size(max = 40) String inquiryType,
             @NotBlank @Size(min = 15, max = 4000) String message
     ) {}
 
@@ -167,10 +191,15 @@ public record ContentDtos() {
             String senderName,
             String senderEmail,
             String subject,
+            String inquiryType,
             String message,
             ContactMessageStatus status,
+            String adminNotes,
             Instant createdAt
     ) {}
 
-    public record UpdateContactStatusRequest(@NotNull ContactMessageStatus status) {}
+    public record UpdateContactStatusRequest(
+            @NotNull ContactMessageStatus status,
+            @Size(max = 2000) String adminNotes
+    ) {}
 }

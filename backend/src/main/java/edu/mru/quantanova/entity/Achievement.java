@@ -34,6 +34,9 @@ public class Achievement extends BaseAuditEntity {
     @Column(name = "proof_url", length = 500)
     private String proofUrl;
 
+    @Column(name = "is_published", nullable = false)
+    private boolean published = true;
+
     public Long getId() { return id; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
@@ -47,4 +50,6 @@ public class Achievement extends BaseAuditEntity {
     public void setRecipients(String recipients) { this.recipients = recipients; }
     public String getProofUrl() { return proofUrl; }
     public void setProofUrl(String proofUrl) { this.proofUrl = proofUrl; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
 }

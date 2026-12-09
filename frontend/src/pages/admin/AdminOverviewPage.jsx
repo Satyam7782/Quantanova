@@ -1,4 +1,14 @@
-import { AlertCircle, Calendar, ClipboardCheck, Inbox, Network, Shield, Users } from 'lucide-react';
+import {
+  Activity,
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  ClipboardCheck,
+  Inbox,
+  Shield,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   Badge,
@@ -15,11 +25,12 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { adminService } from '../../services/adminService';
+import { hasAdminPermission } from '../../utils/constants';
 
 export function AdminOverviewPage() {
   usePageMeta({
     title: 'Admin Control Center',
-    description: 'Role-scoped administration overview for MRU–QuantaNova membership, events, and operations.',
+    description: 'Role-scoped administration overview for MRU–QuantaNova membership, events, content, and activity.',
   });
 
   const { user } = useAuth();
@@ -48,13 +59,17 @@ export function AdminOverviewPage() {
   if (error) return <ErrorState title="Dashboard Unavailable" message={error} onRetry={loadStats} />;
 
   const metrics = [
-    { label: 'Registered Accounts', value: stats?.totalUsers ?? 0, icon: Shield, to: '/admin/applications' },
-    { label: 'Active Members', value: stats?.activeMembers ?? 0, icon: Users, to: '/admin/members' },
-    { label: 'Pending Applications', value: stats?.pendingApplications ?? 0, icon: ClipboardCheck, to: '/admin/applications' },
-    { label: 'Upcoming Events', value: stats?.upcomingEvents ?? 0, icon: Calendar, to: '/admin/events' },
-    { label: 'New Contact Queries', value: stats?.newContactMessages ?? 0, icon: Inbox, to: '/admin/messages' },
-    { label: 'Team Operations', value: stats?.totalProjects ?? 0, subLabel: 'Tracked Projects', icon: Network, to: '/admin/teams' },
+    { label: 'Total Registered Users', value: stats?.totalUsers ?? 0, icon: Shield, to: '/admin/users', perm: 'USERS_MANAGE' },
+    { label: 'Active Members', value: stats?.activeMembers ?? 0, icon: Users, to: '/admin/members', perm: 'MEMBERS_READ' },
+    { label: 'Pending Applications', value: stats?.pendingApplications ?? 0, icon: ClipboardCheck, to: '/admin/applications', perm: 'APPLICATIONS_REVIEW' },
+    { label: 'Approved Applications', value: stats?.approvedApplications ?? 0, icon: CheckCircle2, to: '/admin/applications', perm: 'APPLICATIONS_REVIEW' },
+    { label: 'Rejected Applications', value: stats?.rejectedApplications ?? 0, icon: XCircle, to: '/admin/applications', perm: 'APPLICATIONS_REVIEW' },
+    { label: 'Upcoming Events', value: stats?.upcomingEvents ?? 0, icon: Calendar, to: '/admin/events', perm: 'EVENTS_MANAGE' },
+    { label: 'Event Registrations', value: stats?.totalEventRegistrations ?? 0, icon: Activity, to: '/admin/events', perm: 'EVENTS_MANAGE' },
+    { label: 'Open Contact Inquiries', value: stats?.openContactMessages ?? 0, icon: Inbox, to: '/admin/messages', perm: 'CONTACT_MANAGE' },
   ];
+
+  const recentActivities = stats?.recentActivities || [];
 
   return (
     <div className="space-y-8">
@@ -62,7 +77,7 @@ export function AdminOverviewPage() {
         <SectionHeading
           eyebrow="Administration System"
           title="MRU–QuantaNova Control Center"
-          subtitle={`Signed in as ${user?.fullName || 'Administrator'} (${user?.role || ''}). All metrics reflect live quantanova_db state.`}
+          subtitle={`Signed in as ${user?.fullName || 'Administrator'} (${user?.role || ''}). All counts reflect live quantanova_db state.`}
         />
         <Badge variant="champagne">Role: {user?.role}</Badge>
       </div>
@@ -77,7 +92,7 @@ export function AdminOverviewPage() {
         </p>
       </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
@@ -90,43 +105,81 @@ export function AdminOverviewPage() {
                 <CardTitle className="text-3xl font-mono text-[#D8BD83] pt-1">{m.value}</CardTitle>
               </CardHeader>
               <CardContent className="pt-0">
-                <Button to={m.to} variant="ghost" size="sm">
-                  {m.subLabel || 'Manage'} →
-                </Button>
+                {hasAdminPermission(user?.role, m.perm) && (
+                  <Button to={m.to} variant="ghost" size="sm">
+                    Inspect →
+                  </Button>
+                )}
               </CardContent>
             </Card>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Membership Operations</CardTitle>
-            <CardDescription>Review PENDING student applications, add committee remarks, inspect active members, and export CSV directories.</CardDescription>
+            <CardTitle className="text-base">Recent Administrative Activity</CardTitle>
+            <CardDescription>
+              Latest persisted audit events across authentication, membership, events, and content publishing.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            <Button to="/admin/applications" variant="primary" size="sm">
-              Review Applications
-            </Button>
-            <Button to="/admin/members" variant="outline" size="sm">
-              Members Directory
-            </Button>
+          <CardContent>
+            {!recentActivities.length ? (
+              <p className="text-xs text-[#A3A3A3]">No recent audit entries recorded yet.</p>
+            ) : (
+              <ul className="divide-y divide-[#252525] text-xs">
+                {recentActivities.map((log) => (
+                  <li key={log.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="gold">{log.action}</Badge>
+                      <span className="text-[#F5F5F5]">
+                        {log.targetEntity} #{log.targetId || '—'}
+                      </span>
+                    </div>
+                    <span className="text-[#A3A3A3] font-mono">
+                      {log.actorRole} · {new Date(log.createdAt).toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Event &amp; Attendance Operations</CardTitle>
-            <CardDescription>Create events with 50–60 seat limits, manage 6–7 member teams, mark participant attendance, and export attendance CSVs.</CardDescription>
+            <CardTitle className="text-base">Quick Operations</CardTitle>
+            <CardDescription>
+              Jump directly to membership, events, content publishing, or governance modules.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            <Button to="/admin/events" variant="primary" size="sm">
-              Events &amp; Attendance
-            </Button>
-            <Button to="/admin/teams" variant="outline" size="sm">
-              Team Rosters
-            </Button>
+          <CardContent className="flex flex-col gap-2.5">
+            {hasAdminPermission(user?.role, 'APPLICATIONS_REVIEW') && (
+              <Button to="/admin/applications" variant="primary" size="sm">
+                Review Pending Applications
+              </Button>
+            )}
+            {hasAdminPermission(user?.role, 'EVENTS_MANAGE') && (
+              <Button to="/admin/events" variant="outline" size="sm">
+                Manage Events &amp; Attendance
+              </Button>
+            )}
+            {hasAdminPermission(user?.role, 'TECHNICAL_CONTENT_MANAGE') && (
+              <Button to="/admin/projects" variant="outline" size="sm">
+                Review Projects ({stats?.publishedProjects ?? 0} Published)
+              </Button>
+            )}
+            {hasAdminPermission(user?.role, 'ANNOUNCEMENTS_MANAGE') && (
+              <Button to="/admin/announcements" variant="outline" size="sm">
+                Publish Announcements
+              </Button>
+            )}
+            {hasAdminPermission(user?.role, 'AUDIT_LOGS_READ') && (
+              <Button to="/admin/audit-logs" variant="ghost" size="sm">
+                Full Audit Trail →
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -1,9 +1,12 @@
 package edu.mru.quantanova.dto.admin;
 
 import edu.mru.quantanova.entity.enums.Role;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 public record AdminDtos() {
@@ -12,10 +15,23 @@ public record AdminDtos() {
             long totalUsers,
             long activeMembers,
             long pendingApplications,
+            long approvedApplications,
+            long rejectedApplications,
             long upcomingEvents,
+            long totalEventRegistrations,
             long openContactMessages,
             long publishedProjects,
-            boolean membershipFeeEnabled
+            boolean membershipFeeEnabled,
+            List<AuditLogDto> recentActivities
+    ) {}
+
+    public record CreateAdminUserRequest(
+            @NotBlank @Size(min = 2, max = 120) String fullName,
+            @NotBlank @Email @Size(max = 160) String email,
+            @Size(max = 40) String studentId,
+            @Size(max = 100) String department,
+            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotNull Role role
     ) {}
 
     public record UpdateUserRoleRequest(
@@ -24,7 +40,7 @@ public record AdminDtos() {
     ) {}
 
     public record UpdateSettingRequest(
-            @NotBlank String settingValue
+            @NotBlank @Size(max = 255) String settingValue
     ) {}
 
     public record SystemSettingDto(
@@ -50,6 +66,15 @@ public record AdminDtos() {
             boolean membershipFeeEnabled,
             String membershipFeeAmountInr,
             boolean publicRegistrationOpen,
-            Map<String, String> notes
+            Map<String, String> notes,
+            Map<String, String> siteSettings
+    ) {}
+
+    public record UploadFileResponse(
+            String folder,
+            String fileName,
+            String url,
+            String contentType,
+            long sizeBytes
     ) {}
 }

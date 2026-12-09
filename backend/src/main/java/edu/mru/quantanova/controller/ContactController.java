@@ -39,11 +39,14 @@ public class ContactController {
 
     @GetMapping
     @PreAuthorize("@perm.has(authentication, 'CONTACT_MANAGE')")
-    @Operation(summary = "List contact messages (Admin)")
+    @Operation(summary = "List and filter contact and collaboration messages (Admin)")
     public ResponseEntity<ApiResponse<PagedResponse<ContactMessageDto>>> list(
             @RequestParam(required = false) ContactMessageStatus status,
+            @RequestParam(required = false) String inquiryType,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok("Contact messages loaded", contactService.listMessages(status, pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Contact messages loaded", contactService.listMessages(status, inquiryType, q, pageable)));
     }
 
     @PatchMapping("/{id}/status")

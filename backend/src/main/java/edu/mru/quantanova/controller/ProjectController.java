@@ -30,13 +30,26 @@ public class ProjectController {
     }
 
     @GetMapping
-    @Operation(summary = "List projects with optional domain or status filter")
+    @Operation(summary = "List published public projects with optional domain, status, or search filter")
     public ResponseEntity<ApiResponse<PagedResponse<ProjectDto>>> list(
             @RequestParam(required = false) String domainSlug,
             @RequestParam(required = false) ProjectStatus status,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.ok(
-                "Projects loaded", contentService.listProjects(domainSlug, status, pageable)));
+                "Projects loaded", contentService.listProjects(true, domainSlug, status, q, pageable)));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "List all projects including unpublished submissions (Admin)")
+    public ResponseEntity<ApiResponse<PagedResponse<ProjectDto>>> listAdmin(
+            @RequestParam(required = false) String domainSlug,
+            @RequestParam(required = false) ProjectStatus status,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Admin projects loaded", contentService.listProjects(false, domainSlug, status, q, pageable)));
     }
 
     @GetMapping("/{id}")
@@ -47,12 +60,35 @@ public class ProjectController {
 
     @PostMapping
     @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE') or hasAnyRole('STUDENT','MEMBER')")
-    @Operation(summary = "Submit a project")
+    @Operation(summary = "Submit or create a project")
     public ResponseEntity<ApiResponse<ProjectDto>> create(
             @AuthenticationPrincipal CustomUserDetails principal,
             @Valid @RequestBody ProjectRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Project submitted", contentService.createProject(principal.getUserId(), request)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "Update a project (Admin)")
+    public ResponseEntity<ApiResponse<ProjectDto>> update(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody ProjectRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Project updated", contentService.updateProject(principal.getUserId(), id, request)));
+    }
+
+    @PatchMapping("/{id}/publish")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "Publish or unpublish a project (Admin)")
+    public ResponseEntity<ApiResponse<ProjectDto>> setPublished(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id,
+            @RequestParam boolean published) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                published ? "Project published" : "Project unpublished",
+                contentService.setProjectPublished(principal.getUserId(), id, published)));
     }
 
     @DeleteMapping("/{id}")

@@ -36,6 +36,8 @@ import edu.mru.quantanova.repository.LearningResourceRepository;
 import edu.mru.quantanova.repository.ProjectRepository;
 import edu.mru.quantanova.repository.TechnologyDomainRepository;
 import edu.mru.quantanova.repository.UserRepository;
+import edu.mru.quantanova.security.RolePermissions;
+import edu.mru.quantanova.security.RolePermissions.Permission;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -57,6 +59,7 @@ public class ContentService {
     private final UserRepository userRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
+    private final StorageService storageService;
 
     public ContentService(
             TechnologyDomainRepository domainRepository,
@@ -69,7 +72,8 @@ public class ContentService {
             EventRepository eventRepository,
             UserRepository userRepository,
             DomainMapper mapper,
-            AuditService auditService) {
+            AuditService auditService,
+            StorageService storageService) {
         this.domainRepository = domainRepository;
         this.projectRepository = projectRepository;
         this.committeeRepository = committeeRepository;
@@ -81,6 +85,7 @@ public class ContentService {
         this.userRepository = userRepository;
         this.mapper = mapper;
         this.auditService = auditService;
+        this.storageService = storageService;
     }
 
     // --- Domains ---
@@ -93,15 +98,14 @@ public class ContentService {
 
     // --- Projects ---
     @Transactional(readOnly = true)
-    public PagedResponse<ProjectDto> listProjects(String domainSlug, ProjectStatus status, Pageable pageable) {
-        Page<Project> page;
-        if (domainSlug != null && !domainSlug.isBlank()) {
-            page = projectRepository.findByDomainSlug(domainSlug, pageable);
-        } else if (status != null) {
-            page = projectRepository.findByStatus(status, pageable);
-        } else {
-            page = projectRepository.findAll(pageable);
-        }
+    public PagedResponse<ProjectDto> listProjects(
+            boolean publishedOnly, String domainSlug, ProjectStatus status, String q, Pageable pageable) {
+        Page<Project> page = projectRepository.searchProjects(
+                publishedOnly,
+                domainSlug != null ? domainSlug.trim() : null,
+                status,
+                q != null ? q.trim() : null,
+                pageable);
         return PagedResponse.from(page.map(mapper::toProjectDto));
     }
 
@@ -114,32 +118,80 @@ public class ContentService {
 
     @Transactional
     public ProjectDto createProject(Long actorId, ProjectRequest request) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User actor = loadActor(actorId);
         TechnologyDomain domain = domainRepository.findById(request.domainId())
                 .orElseThrow(() -> new ResourceNotFoundException("Domain not found"));
+        boolean isManager = RolePermissions.hasPermission(actor.getRole(), Permission.TECHNICAL_CONTENT_MANAGE);
+
         Project p = new Project();
         p.setDomain(domain);
-        p.setTitle(request.title().trim());
-        p.setSummary(request.summary().trim());
-        p.setDetails(request.details().trim());
-        p.setStatus(request.status() != null ? request.status() : ProjectStatus.IN_PROGRESS);
-        p.setLeadNames(request.leadNames().trim());
-        p.setRepoUrl(request.repoUrl());
-        p.setImageUrl(request.imageUrl());
-        p.setFeatured(request.featured());
+        applyProjectFields(p, request);
+        // Student/Member submissions enter as PROPOSED and unpublished until reviewed
+        if (!isManager) {
+            p.setStatus(ProjectStatus.PROPOSED);
+            p.setFeatured(false);
+            p.setPublished(false);
+        } else {
+            p.setPublished(request.published() == null || request.published());
+        }
         Project saved = projectRepository.save(p);
         auditService.record(actor, "PROJECT_CREATED", "projects", saved.getId().toString(), null);
         return mapper.toProjectDto(saved);
     }
 
     @Transactional
-    public void deleteProject(Long actorId, Long projectId) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
-        if (!projectRepository.existsById(projectId)) {
-            throw new ResourceNotFoundException("Project not found");
+    public ProjectDto updateProject(Long actorId, Long projectId, ProjectRequest request) {
+        User actor = loadActor(actorId);
+        Project p = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        TechnologyDomain domain = domainRepository.findById(request.domainId())
+                .orElseThrow(() -> new ResourceNotFoundException("Domain not found"));
+        p.setDomain(domain);
+        applyProjectFields(p, request);
+        if (request.published() != null) {
+            p.setPublished(request.published());
         }
-        projectRepository.deleteById(projectId);
+        Project saved = projectRepository.save(p);
+        auditService.record(actor, "PROJECT_UPDATED", "projects", saved.getId().toString(), null);
+        return mapper.toProjectDto(saved);
+    }
+
+    @Transactional
+    public ProjectDto setProjectPublished(Long actorId, Long projectId, boolean published) {
+        User actor = loadActor(actorId);
+        Project p = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        p.setPublished(published);
+        if (published && p.getStatus() == ProjectStatus.PROPOSED) {
+            p.setStatus(ProjectStatus.PUBLISHED);
+        }
+        Project saved = projectRepository.save(p);
+        auditService.record(actor, published ? "PROJECT_PUBLISHED" : "PROJECT_UNPUBLISHED",
+                "projects", saved.getId().toString(), null);
+        return mapper.toProjectDto(saved);
+    }
+
+    @Transactional
+    public void deleteProject(Long actorId, Long projectId) {
+        User actor = loadActor(actorId);
+        Project p = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        storageService.deleteIfStoredLocally(p.getImageUrl());
+        projectRepository.delete(p);
         auditService.record(actor, "PROJECT_DELETED", "projects", projectId.toString(), null);
+    }
+
+    private static void applyProjectFields(Project p, ProjectRequest request) {
+        p.setTitle(request.title().trim());
+        p.setSummary(request.summary().trim());
+        p.setDetails(request.details().trim());
+        p.setStatus(request.status() != null ? request.status() : ProjectStatus.IN_PROGRESS);
+        p.setLeadNames(request.leadNames().trim());
+        p.setTags(request.tags() != null ? request.tags().trim() : null);
+        p.setRepoUrl(request.repoUrl());
+        p.setDocumentationUrl(request.documentationUrl());
+        p.setImageUrl(request.imageUrl());
+        p.setFeatured(request.featured());
     }
 
     // --- Committee ---
@@ -153,47 +205,120 @@ public class ContentService {
 
     @Transactional
     public CommitteeMemberDto createCommitteeMember(Long actorId, CommitteeRequest request) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User actor = loadActor(actorId);
         CommitteeMember cm = new CommitteeMember();
-        if (request.userId() != null) {
-            cm.setUser(userRepository.findById(request.userId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Linked user not found")));
-        }
-        cm.setFullName(request.fullName().trim());
-        cm.setDesignation(request.designation().trim());
-        cm.setDomainFocus(request.domainFocus());
-        cm.setDepartment(request.department());
-        cm.setPhotoUrl(request.photoUrl());
-        cm.setLinkedinUrl(request.linkedinUrl());
-        cm.setDisplayOrder(request.displayOrder());
-        cm.setActive(request.active());
+        applyCommitteeFields(cm, request);
         CommitteeMember saved = committeeRepository.save(cm);
         auditService.record(actor, "COMMITTEE_CREATED", "committee_members", saved.getId().toString(), null);
         return mapper.toCommitteeDto(saved);
     }
 
+    @Transactional
+    public CommitteeMemberDto updateCommitteeMember(Long actorId, Long id, CommitteeRequest request) {
+        User actor = loadActor(actorId);
+        CommitteeMember cm = committeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Committee member not found"));
+        applyCommitteeFields(cm, request);
+        CommitteeMember saved = committeeRepository.save(cm);
+        auditService.record(actor, "COMMITTEE_UPDATED", "committee_members", saved.getId().toString(), null);
+        return mapper.toCommitteeDto(saved);
+    }
+
+    @Transactional
+    public void deleteCommitteeMember(Long actorId, Long id) {
+        User actor = loadActor(actorId);
+        CommitteeMember cm = committeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Committee member not found"));
+        storageService.deleteIfStoredLocally(cm.getPhotoUrl());
+        committeeRepository.delete(cm);
+        auditService.record(actor, "COMMITTEE_DELETED", "committee_members", id.toString(), null);
+    }
+
+    private void applyCommitteeFields(CommitteeMember cm, CommitteeRequest request) {
+        if (request.userId() != null) {
+            cm.setUser(userRepository.findById(request.userId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Linked user not found")));
+        } else {
+            cm.setUser(null);
+        }
+        cm.setFullName(request.fullName().trim());
+        cm.setDesignation(request.designation().trim());
+        cm.setDomainFocus(request.domainFocus());
+        cm.setDepartment(request.department());
+        cm.setBiography(request.biography());
+        cm.setTermYear(request.termYear());
+        cm.setPhotoUrl(request.photoUrl());
+        cm.setLinkedinUrl(request.linkedinUrl());
+        cm.setDisplayOrder(request.displayOrder());
+        cm.setActive(request.active());
+    }
+
     // --- Achievements ---
     @Transactional(readOnly = true)
-    public PagedResponse<AchievementDto> listAchievements(String category, Pageable pageable) {
-        Page<Achievement> page = (category != null && !category.isBlank())
-                ? achievementRepository.findByCategoryIgnoreCase(category, pageable)
-                : achievementRepository.findAll(pageable);
+    public PagedResponse<AchievementDto> listAchievements(
+            boolean publishedOnly, String category, String q, Pageable pageable) {
+        Page<Achievement> page = achievementRepository.searchAchievements(
+                publishedOnly,
+                category != null ? category.trim() : null,
+                q != null ? q.trim() : null,
+                pageable);
         return PagedResponse.from(page.map(mapper::toAchievementDto));
     }
 
     @Transactional
     public AchievementDto createAchievement(Long actorId, AchievementRequest request) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User actor = loadActor(actorId);
         Achievement a = new Achievement();
+        applyAchievementFields(a, request);
+        a.setPublished(request.published() == null || request.published());
+        Achievement saved = achievementRepository.save(a);
+        auditService.record(actor, "ACHIEVEMENT_CREATED", "achievements", saved.getId().toString(), null);
+        return mapper.toAchievementDto(saved);
+    }
+
+    @Transactional
+    public AchievementDto updateAchievement(Long actorId, Long id, AchievementRequest request) {
+        User actor = loadActor(actorId);
+        Achievement a = achievementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Achievement not found"));
+        applyAchievementFields(a, request);
+        if (request.published() != null) {
+            a.setPublished(request.published());
+        }
+        Achievement saved = achievementRepository.save(a);
+        auditService.record(actor, "ACHIEVEMENT_UPDATED", "achievements", saved.getId().toString(), null);
+        return mapper.toAchievementDto(saved);
+    }
+
+    @Transactional
+    public AchievementDto setAchievementPublished(Long actorId, Long id, boolean published) {
+        User actor = loadActor(actorId);
+        Achievement a = achievementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Achievement not found"));
+        a.setPublished(published);
+        Achievement saved = achievementRepository.save(a);
+        auditService.record(actor, published ? "ACHIEVEMENT_PUBLISHED" : "ACHIEVEMENT_UNPUBLISHED",
+                "achievements", saved.getId().toString(), null);
+        return mapper.toAchievementDto(saved);
+    }
+
+    @Transactional
+    public void deleteAchievement(Long actorId, Long id) {
+        User actor = loadActor(actorId);
+        if (!achievementRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Achievement not found");
+        }
+        achievementRepository.deleteById(id);
+        auditService.record(actor, "ACHIEVEMENT_DELETED", "achievements", id.toString(), null);
+    }
+
+    private static void applyAchievementFields(Achievement a, AchievementRequest request) {
         a.setTitle(request.title().trim());
         a.setCategory(request.category().trim());
         a.setDescription(request.description().trim());
         a.setAchievedDate(request.achievedDate());
         a.setRecipients(request.recipients().trim());
         a.setProofUrl(request.proofUrl());
-        Achievement saved = achievementRepository.save(a);
-        auditService.record(actor, "ACHIEVEMENT_CREATED", "achievements", saved.getId().toString(), null);
-        return mapper.toAchievementDto(saved);
     }
 
     // --- Announcements ---
@@ -204,14 +329,22 @@ public class ContentService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<AnnouncementDto> listAllAnnouncements() {
+        return announcementRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(mapper::toAnnouncementDto)
+                .toList();
+    }
+
     @Transactional
     public AnnouncementDto createAnnouncement(Long actorId, AnnouncementRequest request) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User actor = loadActor(actorId);
         Announcement a = new Announcement();
         a.setTitle(request.title().trim());
         a.setContent(request.content().trim());
         a.setPriority(request.priority() != null ? request.priority() : AnnouncementPriority.NORMAL);
         a.setPublished(request.published());
+        a.setArchived(Boolean.TRUE.equals(request.archived()));
         a.setExpiresAt(request.expiresAt());
         a.setCreatedBy(actor);
         Announcement saved = announcementRepository.save(a);
@@ -219,56 +352,179 @@ public class ContentService {
         return mapper.toAnnouncementDto(saved);
     }
 
+    @Transactional
+    public AnnouncementDto updateAnnouncement(Long actorId, Long id, AnnouncementRequest request) {
+        User actor = loadActor(actorId);
+        Announcement a = announcementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Announcement not found"));
+        a.setTitle(request.title().trim());
+        a.setContent(request.content().trim());
+        a.setPriority(request.priority() != null ? request.priority() : AnnouncementPriority.NORMAL);
+        a.setPublished(request.published());
+        if (request.archived() != null) {
+            a.setArchived(request.archived());
+        }
+        a.setExpiresAt(request.expiresAt());
+        Announcement saved = announcementRepository.save(a);
+        auditService.record(actor, "ANNOUNCEMENT_UPDATED", "announcements", saved.getId().toString(), null);
+        return mapper.toAnnouncementDto(saved);
+    }
+
+    @Transactional
+    public AnnouncementDto setAnnouncementState(Long actorId, Long id, Boolean published, Boolean archived) {
+        User actor = loadActor(actorId);
+        Announcement a = announcementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Announcement not found"));
+        if (published != null) a.setPublished(published);
+        if (archived != null) {
+            a.setArchived(archived);
+            if (archived) a.setPublished(false);
+        }
+        Announcement saved = announcementRepository.save(a);
+        auditService.record(actor, "ANNOUNCEMENT_STATE_UPDATED", "announcements", saved.getId().toString(), null);
+        return mapper.toAnnouncementDto(saved);
+    }
+
+    @Transactional
+    public void deleteAnnouncement(Long actorId, Long id) {
+        User actor = loadActor(actorId);
+        if (!announcementRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Announcement not found");
+        }
+        announcementRepository.deleteById(id);
+        auditService.record(actor, "ANNOUNCEMENT_DELETED", "announcements", id.toString(), null);
+    }
+
     // --- Gallery ---
     @Transactional(readOnly = true)
-    public PagedResponse<GalleryItemDto> listGallery(String category, Pageable pageable) {
-        Page<GalleryItem> page = (category != null && !category.isBlank())
-                ? galleryRepository.findByCategoryIgnoreCase(category, pageable)
-                : galleryRepository.findAll(pageable);
+    public PagedResponse<GalleryItemDto> listGallery(String category, String albumName, String mediaType, Pageable pageable) {
+        Page<GalleryItem> page = galleryRepository.searchGallery(
+                category != null ? category.trim() : null,
+                albumName != null ? albumName.trim() : null,
+                mediaType != null ? mediaType.trim() : null,
+                pageable);
         return PagedResponse.from(page.map(mapper::toGalleryDto));
     }
 
     @Transactional
     public GalleryItemDto createGalleryItem(Long actorId, GalleryRequest request) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User actor = loadActor(actorId);
         GalleryItem item = new GalleryItem();
-        item.setTitle(request.title().trim());
-        item.setCategory(request.category().trim());
-        item.setImageUrl(request.imageUrl().trim());
-        item.setCaption(request.caption());
-        if (request.eventId() != null) {
-            Event evt = eventRepository.findById(request.eventId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
-            item.setEvent(evt);
-        }
+        applyGalleryFields(item, request);
         GalleryItem saved = galleryRepository.save(item);
         auditService.record(actor, "GALLERY_CREATED", "gallery", saved.getId().toString(), null);
         return mapper.toGalleryDto(saved);
     }
 
+    @Transactional
+    public GalleryItemDto updateGalleryItem(Long actorId, Long id, GalleryRequest request) {
+        User actor = loadActor(actorId);
+        GalleryItem item = galleryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Gallery item not found"));
+        applyGalleryFields(item, request);
+        GalleryItem saved = galleryRepository.save(item);
+        auditService.record(actor, "GALLERY_UPDATED", "gallery", saved.getId().toString(), null);
+        return mapper.toGalleryDto(saved);
+    }
+
+    @Transactional
+    public void deleteGalleryItem(Long actorId, Long id) {
+        User actor = loadActor(actorId);
+        GalleryItem item = galleryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Gallery item not found"));
+        storageService.deleteIfStoredLocally(item.getImageUrl());
+        storageService.deleteIfStoredLocally(item.getFilePath());
+        galleryRepository.delete(item);
+        auditService.record(actor, "GALLERY_DELETED", "gallery", id.toString(), null);
+    }
+
+    private void applyGalleryFields(GalleryItem item, GalleryRequest request) {
+        item.setTitle(request.title().trim());
+        item.setCategory(request.category().trim());
+        String mt = request.mediaType() != null && !request.mediaType().isBlank()
+                ? request.mediaType().trim().toUpperCase()
+                : "IMAGE";
+        item.setMediaType(mt);
+        item.setAlbumName(request.albumName());
+        item.setImageUrl(request.imageUrl().trim());
+        item.setFilePath(request.filePath());
+        item.setCaption(request.caption());
+        if (request.eventId() != null) {
+            Event evt = eventRepository.findById(request.eventId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+            item.setEvent(evt);
+        } else {
+            item.setEvent(null);
+        }
+    }
+
     // --- Resources ---
     @Transactional(readOnly = true)
-    public PagedResponse<ResourceDto> listResources(String domainSlug, boolean includeMembersOnly, Pageable pageable) {
-        Page<LearningResource> page;
-        if (domainSlug != null && !domainSlug.isBlank()) {
-            page = includeMembersOnly
-                    ? resourceRepository.findByDomainSlug(domainSlug, pageable)
-                    : resourceRepository.findByDomainSlugAndMembersOnlyFalse(domainSlug, pageable);
-        } else {
-            page = includeMembersOnly
-                    ? resourceRepository.findAll(pageable)
-                    : resourceRepository.findByMembersOnlyFalse(pageable);
-        }
+    public PagedResponse<ResourceDto> listResources(
+            boolean publishedOnly, String domainSlug, boolean includeMembersOnly, String q, Pageable pageable) {
+        Page<LearningResource> page = resourceRepository.searchResources(
+                publishedOnly,
+                includeMembersOnly,
+                domainSlug != null ? domainSlug.trim() : null,
+                q != null ? q.trim() : null,
+                pageable);
         return PagedResponse.from(page.map(mapper::toResourceDto));
     }
 
     @Transactional
     public ResourceDto createResource(Long actorId, ResourceRequest request) {
-        User actor = userRepository.findById(actorId).orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        User actor = loadActor(actorId);
         TechnologyDomain domain = domainRepository.findById(request.domainId())
                 .orElseThrow(() -> new ResourceNotFoundException("Domain not found"));
         LearningResource r = new LearningResource();
         r.setDomain(domain);
+        applyResourceFields(r, request);
+        r.setPublished(request.published() == null || request.published());
+        LearningResource saved = resourceRepository.save(r);
+        auditService.record(actor, "RESOURCE_CREATED", "resources", saved.getId().toString(), null);
+        return mapper.toResourceDto(saved);
+    }
+
+    @Transactional
+    public ResourceDto updateResource(Long actorId, Long id, ResourceRequest request) {
+        User actor = loadActor(actorId);
+        LearningResource r = resourceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+        TechnologyDomain domain = domainRepository.findById(request.domainId())
+                .orElseThrow(() -> new ResourceNotFoundException("Domain not found"));
+        r.setDomain(domain);
+        applyResourceFields(r, request);
+        if (request.published() != null) {
+            r.setPublished(request.published());
+        }
+        LearningResource saved = resourceRepository.save(r);
+        auditService.record(actor, "RESOURCE_UPDATED", "resources", saved.getId().toString(), null);
+        return mapper.toResourceDto(saved);
+    }
+
+    @Transactional
+    public ResourceDto setResourcePublished(Long actorId, Long id, boolean published) {
+        User actor = loadActor(actorId);
+        LearningResource r = resourceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+        r.setPublished(published);
+        LearningResource saved = resourceRepository.save(r);
+        auditService.record(actor, published ? "RESOURCE_PUBLISHED" : "RESOURCE_UNPUBLISHED",
+                "resources", saved.getId().toString(), null);
+        return mapper.toResourceDto(saved);
+    }
+
+    @Transactional
+    public void deleteResource(Long actorId, Long id) {
+        User actor = loadActor(actorId);
+        LearningResource r = resourceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+        storageService.deleteIfStoredLocally(r.getFilePath());
+        resourceRepository.delete(r);
+        auditService.record(actor, "RESOURCE_DELETED", "resources", id.toString(), null);
+    }
+
+    private static void applyResourceFields(LearningResource r, ResourceRequest request) {
         r.setTitle(request.title().trim());
         r.setResourceType(request.resourceType());
         r.setDifficultyLevel(request.difficultyLevel());
@@ -276,8 +532,10 @@ public class ContentService {
         r.setResourceUrl(request.resourceUrl());
         r.setFilePath(request.filePath());
         r.setMembersOnly(request.membersOnly());
-        LearningResource saved = resourceRepository.save(r);
-        auditService.record(actor, "RESOURCE_CREATED", "resources", saved.getId().toString(), null);
-        return mapper.toResourceDto(saved);
+    }
+
+    private User loadActor(Long actorId) {
+        return userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
     }
 }
