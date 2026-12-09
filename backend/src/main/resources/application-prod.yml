@@ -1,12 +1,54 @@
+# Production profile for MRU-QuantaNova Spring Boot API.
+# Activate with: SPRING_PROFILES_ACTIVE=prod
+# All secrets and deployment-specific origins MUST be supplied via environment variables.
+
 spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/quantanova_db?useSSL=true&requireSSL=true&serverTimezone=Asia/Kolkata}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:15}
+      minimum-idle: ${DB_POOL_MIN:3}
+      connection-timeout: 20000
   jpa:
     show-sql: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    validate-on-migrate: true
+
+server:
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    min-response-size: 1024
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
 
 app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
   cookie:
-    secure: true
+    secure: ${COOKIE_SECURE:true}
+  membership:
+    fee-enabled: ${MEMBERSHIP_FEE_ENABLED:false}
+  admin:
+    bootstrap:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
 
 logging:
+  file:
+    name: ${LOG_FILE_PATH:./logs/quantanova-prod.log}
   level:
-    edu.mru.quantanova: INFO
+    root: WARN
     org.springframework.security: WARN
+    org.flywaydb: INFO
+    edu.mru.quantanova: INFO

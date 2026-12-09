@@ -1,4 +1,4 @@
-import { Award } from 'lucide-react';
+import { Award, ExternalLink, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  Input,
   LoadingState,
   SectionHeading,
 } from '../../components/ui';
@@ -28,6 +29,20 @@ const ACHIEVEMENT_CATEGORIES = [
   'Project Achievements',
 ];
 
+function matchAchievementCategory(itemCategory, selected) {
+  if (selected === 'All') return true;
+  const norm = (itemCategory || '').toLowerCase();
+  const target = selected.toLowerCase();
+  if (norm === target) return true;
+  if (target === 'competition winners') return norm.includes('competition') || norm.includes('hackathon');
+  if (target === 'certifications') return norm.includes('certif');
+  if (target === 'recognitions') return norm.includes('recogni') || norm.includes('award');
+  if (target === 'student success stories') return norm.includes('story') || norm.includes('student');
+  if (target === 'project achievements') return norm.includes('project');
+  if (target === 'club accomplishments') return norm.includes('club') || norm.includes('accomplish');
+  return false;
+}
+
 export function AchievementsPage() {
   usePageMeta({
     title: 'Achievements',
@@ -37,6 +52,7 @@ export function AchievementsPage() {
 
   const [state, setState] = useState({ items: [], source: 'api', loading: true });
   const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -49,10 +65,28 @@ export function AchievementsPage() {
     };
   }, []);
 
+  const normalized = useMemo(
+    () =>
+      state.items.map((item) => ({
+        ...item,
+        dateDisplay:
+          item.dateDisplay || (item.achievedDate ? new Date(item.achievedDate).toLocaleDateString() : 'Milestone'),
+      })),
+    [state.items],
+  );
+
   const filtered = useMemo(() => {
-    if (category === 'All') return state.items;
-    return state.items.filter((item) => item.category === category);
-  }, [state.items, category]);
+    const q = query.trim().toLowerCase();
+    return normalized.filter((item) => {
+      if (!matchAchievementCategory(item.category, category)) return false;
+      if (!q) return true;
+      const haystack = [item.title, item.description, item.recipients, item.category]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [normalized, category, query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -67,20 +101,32 @@ export function AchievementsPage() {
 
       <SampleBanner
         source={state.source}
-        label="Showing clearly labelled [Sample] achievement entries until verified records are published in the database."
+        label="Backend achievements endpoint is unavailable; showing clearly labelled [Sample] milestone entries."
       />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter achievements by category">
-        {ACHIEVEMENT_CATEGORIES.map((cat) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={category === cat ? 'primary' : 'secondary'}
-            onClick={() => setCategory(cat)}
-          >
-            {cat}
-          </Button>
-        ))}
+      <div className="space-y-4">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search achievements, recipients, or categories..."
+            className="pl-9"
+            aria-label="Search achievements"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter achievements by category">
+          {ACHIEVEMENT_CATEGORIES.map((cat) => (
+            <Button
+              key={cat}
+              size="sm"
+              variant={category === cat ? 'primary' : 'secondary'}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {state.loading ? (
@@ -88,10 +134,17 @@ export function AchievementsPage() {
       ) : !filtered.length ? (
         <EmptyState
           icon={Award}
-          title="No Achievements in Category"
-          description="Try selecting another achievement category."
+          title="No Achievements Found"
+          description="Try selecting another achievement category or clearing your search."
           action={
-            <Button variant="outline" size="sm" onClick={() => setCategory('All')}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCategory('All');
+                setQuery('');
+              }}
+            >
               View All Achievements
             </Button>
           }
@@ -99,7 +152,7 @@ export function AchievementsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((item) => (
-            <Card key={item.id} interactive>
+            <Card key={item.id} interactive className="flex flex-col justify-between">
               <CardHeader>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <Badge variant="gold">{item.category}</Badge>
@@ -108,8 +161,19 @@ export function AchievementsPage() {
                 <CardTitle className="text-base">{item.title}</CardTitle>
                 <CardDescription>{item.description}</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-2">
                 <p className="text-xs font-mono text-[#D8BD83]">{item.recipients}</p>
+                {item.proofUrl && (
+                  <a
+                    href={item.proofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    Verification Link
+                  </a>
+                )}
               </CardContent>
             </Card>
           ))}

@@ -1,50 +1,66 @@
+import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import { LoadingState } from '../components/ui';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
-import { DesignSystemPage } from '../pages/DesignSystemPage';
-import { SectionShellPage } from '../pages/SectionShellPage';
-import { AdminAchievementsPage } from '../pages/admin/AdminAchievementsPage';
-import { AdminAnnouncementsPage } from '../pages/admin/AdminAnnouncementsPage';
-import { AdminApplicationsPage } from '../pages/admin/AdminApplicationsPage';
-import { AdminAuditLogsPage } from '../pages/admin/AdminAuditLogsPage';
-import { AdminCommitteePage } from '../pages/admin/AdminCommitteePage';
-import { AdminContactPage } from '../pages/admin/AdminContactPage';
-import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
-import { AdminGalleryPage } from '../pages/admin/AdminGalleryPage';
-import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
-import { AdminOverviewPage } from '../pages/admin/AdminOverviewPage';
-import { AdminProjectsPage } from '../pages/admin/AdminProjectsPage';
-import { AdminResourcesPage } from '../pages/admin/AdminResourcesPage';
-import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
-import { AdminTeamsPage } from '../pages/admin/AdminTeamsPage';
-import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
-import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
-import { LoginPage } from '../pages/auth/LoginPage';
-import { RegisterPage } from '../pages/auth/RegisterPage';
-import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
-import { PortalEventsPage } from '../pages/portal/PortalEventsPage';
-import { PortalMembershipPage } from '../pages/portal/PortalMembershipPage';
-import { PortalOverviewPage } from '../pages/portal/PortalOverviewPage';
-import { PortalProfilePage } from '../pages/portal/PortalProfilePage';
-import { PortalTeamsPage } from '../pages/portal/PortalTeamsPage';
-import { AboutPage } from '../pages/public/AboutPage';
-import { AchievementsPage } from '../pages/public/AchievementsPage';
-import { CollaborationsPage } from '../pages/public/CollaborationsPage';
-import { ContactPage } from '../pages/public/ContactPage';
-import { DomainsPage } from '../pages/public/DomainsPage';
-import { EventsPage } from '../pages/public/EventsPage';
-import { GalleryPage } from '../pages/public/GalleryPage';
 import { HomePage } from '../pages/public/HomePage';
-import { MembershipPage } from '../pages/public/MembershipPage';
-import { ProjectsPage } from '../pages/public/ProjectsPage';
-import { ResourcesPage } from '../pages/public/ResourcesPage';
-import { TeamPage } from '../pages/public/TeamPage';
 import { ProtectedRoute } from './ProtectedRoute';
+
+const lazyPage = (importer, exportName) =>
+  lazy(() => importer().then((mod) => ({ default: mod[exportName] })));
+
+const DesignSystemPage = lazyPage(() => import('../pages/DesignSystemPage'), 'DesignSystemPage');
+const SectionShellPage = lazyPage(() => import('../pages/SectionShellPage'), 'SectionShellPage');
+const AboutPage = lazyPage(() => import('../pages/public/AboutPage'), 'AboutPage');
+const AchievementsPage = lazyPage(() => import('../pages/public/AchievementsPage'), 'AchievementsPage');
+const CollaborationsPage = lazyPage(() => import('../pages/public/CollaborationsPage'), 'CollaborationsPage');
+const ContactPage = lazyPage(() => import('../pages/public/ContactPage'), 'ContactPage');
+const DomainsPage = lazyPage(() => import('../pages/public/DomainsPage'), 'DomainsPage');
+const EventsPage = lazyPage(() => import('../pages/public/EventsPage'), 'EventsPage');
+const GalleryPage = lazyPage(() => import('../pages/public/GalleryPage'), 'GalleryPage');
+const MembershipPage = lazyPage(() => import('../pages/public/MembershipPage'), 'MembershipPage');
+const ProjectsPage = lazyPage(() => import('../pages/public/ProjectsPage'), 'ProjectsPage');
+const ResourcesPage = lazyPage(() => import('../pages/public/ResourcesPage'), 'ResourcesPage');
+const TeamPage = lazyPage(() => import('../pages/public/TeamPage'), 'TeamPage');
+
+const ForgotPasswordPage = lazyPage(() => import('../pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
+const LoginPage = lazyPage(() => import('../pages/auth/LoginPage'), 'LoginPage');
+const RegisterPage = lazyPage(() => import('../pages/auth/RegisterPage'), 'RegisterPage');
+const ResetPasswordPage = lazyPage(() => import('../pages/auth/ResetPasswordPage'), 'ResetPasswordPage');
+
+const PortalEventsPage = lazyPage(() => import('../pages/portal/PortalEventsPage'), 'PortalEventsPage');
+const PortalMembershipPage = lazyPage(() => import('../pages/portal/PortalMembershipPage'), 'PortalMembershipPage');
+const PortalOverviewPage = lazyPage(() => import('../pages/portal/PortalOverviewPage'), 'PortalOverviewPage');
+const PortalProfilePage = lazyPage(() => import('../pages/portal/PortalProfilePage'), 'PortalProfilePage');
+const PortalTeamsPage = lazyPage(() => import('../pages/portal/PortalTeamsPage'), 'PortalTeamsPage');
+
+const AdminAchievementsPage = lazyPage(() => import('../pages/admin/AdminAchievementsPage'), 'AdminAchievementsPage');
+const AdminAnnouncementsPage = lazyPage(() => import('../pages/admin/AdminAnnouncementsPage'), 'AdminAnnouncementsPage');
+const AdminApplicationsPage = lazyPage(() => import('../pages/admin/AdminApplicationsPage'), 'AdminApplicationsPage');
+const AdminAuditLogsPage = lazyPage(() => import('../pages/admin/AdminAuditLogsPage'), 'AdminAuditLogsPage');
+const AdminCommitteePage = lazyPage(() => import('../pages/admin/AdminCommitteePage'), 'AdminCommitteePage');
+const AdminContactPage = lazyPage(() => import('../pages/admin/AdminContactPage'), 'AdminContactPage');
+const AdminEventsPage = lazyPage(() => import('../pages/admin/AdminEventsPage'), 'AdminEventsPage');
+const AdminGalleryPage = lazyPage(() => import('../pages/admin/AdminGalleryPage'), 'AdminGalleryPage');
+const AdminMembersPage = lazyPage(() => import('../pages/admin/AdminMembersPage'), 'AdminMembersPage');
+const AdminOverviewPage = lazyPage(() => import('../pages/admin/AdminOverviewPage'), 'AdminOverviewPage');
+const AdminProjectsPage = lazyPage(() => import('../pages/admin/AdminProjectsPage'), 'AdminProjectsPage');
+const AdminResourcesPage = lazyPage(() => import('../pages/admin/AdminResourcesPage'), 'AdminResourcesPage');
+const AdminSettingsPage = lazyPage(() => import('../pages/admin/AdminSettingsPage'), 'AdminSettingsPage');
+const AdminTeamsPage = lazyPage(() => import('../pages/admin/AdminTeamsPage'), 'AdminTeamsPage');
+const AdminUsersPage = lazyPage(() => import('../pages/admin/AdminUsersPage'), 'AdminUsersPage');
 
 export function AppRoutes() {
   return (
-    <Routes>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-16">
+          <LoadingState message="Loading module..." />
+        </div>
+      }
+    >
+      <Routes>
       {/* 12 Official Public Website Sections */}
       <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
       <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
@@ -296,6 +312,7 @@ export function AppRoutes() {
           </PublicLayout>
         }
       />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

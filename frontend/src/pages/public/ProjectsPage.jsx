@@ -1,4 +1,4 @@
-import { FileText, FlaskConical, FolderGit2 } from 'lucide-react';
+import { ExternalLink, FileText, FlaskConical, FolderGit2, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SampleBanner } from '../../components/common/SampleBanner';
@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  Input,
   LoadingState,
   Modal,
   SectionHeading,
@@ -31,6 +32,21 @@ const PROJECT_CATEGORIES = [
   'Project Documentation',
 ];
 
+function inferCategory(item) {
+  if (item.category) return item.category;
+  const tags = (item.tags || '').toLowerCase();
+  if (tags.includes('publication') || tags.includes('paper')) return 'Research Publications';
+  if (tags.includes('doc') || tags.includes('playbook')) return 'Project Documentation';
+  if (tags.includes('collab') || tags.includes('team')) return 'Collaborative Projects';
+  if (item.status === 'IN_PROGRESS' || item.status === 'PROPOSED') return 'Research Initiatives';
+  if (item.status === 'COMPLETED') return 'Innovation Showcases';
+  return 'Student Projects';
+}
+
+function isExternalUrl(value) {
+  return Boolean(value && /^(https?:\/\/|\/api\/)/i.test(value));
+}
+
 export function ProjectsPage() {
   usePageMeta({
     title: 'Projects & Research',
@@ -40,6 +56,7 @@ export function ProjectsPage() {
 
   const [state, setState] = useState({ items: [], source: 'api', loading: true });
   const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
 
   useEffect(() => {
@@ -53,10 +70,30 @@ export function ProjectsPage() {
     };
   }, []);
 
+  const normalized = useMemo(
+    () =>
+      state.items.map((item) => ({
+        ...item,
+        domain: item.domain || item.domainName || 'Emerging Tech',
+        leads: item.leads || item.leadNames || 'Student Research Squad',
+        category: inferCategory(item),
+      })),
+    [state.items],
+  );
+
   const filtered = useMemo(() => {
-    if (category === 'All') return state.items;
-    return state.items.filter((item) => item.category === category);
-  }, [state.items, category]);
+    const q = query.trim().toLowerCase();
+    return normalized.filter((item) => {
+      const matchesCat = category === 'All' || item.category === category;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      const haystack = [item.title, item.summary, item.details, item.domain, item.leads, item.tags]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [normalized, category, query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -71,20 +108,32 @@ export function ProjectsPage() {
 
       <SampleBanner
         source={state.source}
-        label="Showing clearly labelled [Sample] projects and research templates until live project records are published."
+        label="Backend projects endpoint is unavailable; showing clearly labelled [Sample] project templates."
       />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects by type">
-        {PROJECT_CATEGORIES.map((cat) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={category === cat ? 'primary' : 'secondary'}
-            onClick={() => setCategory(cat)}
-          >
-            {cat}
-          </Button>
-        ))}
+      <div className="space-y-4">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search projects by title, domain, tags, or leads..."
+            className="pl-9"
+            aria-label="Search projects"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects by type">
+          {PROJECT_CATEGORIES.map((cat) => (
+            <Button
+              key={cat}
+              size="sm"
+              variant={category === cat ? 'primary' : 'secondary'}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {state.loading ? (
@@ -92,46 +141,68 @@ export function ProjectsPage() {
       ) : !filtered.length ? (
         <EmptyState
           icon={FolderGit2}
-          title="No Projects in This Category"
-          description="Select another project category to explore active and sample research initiatives."
+          title="No Projects Found"
+          description="No published projects matched your selected category or search query."
           action={
-            <Button variant="outline" size="sm" onClick={() => setCategory('All')}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCategory('All');
+                setQuery('');
+              }}
+            >
               Show All Projects
             </Button>
           }
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((project) => (
-            <Card key={project.id} interactive className="flex flex-col justify-between">
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <Badge variant="gold">{project.domain}</Badge>
-                  <Badge variant="outline">{project.status}</Badge>
-                </div>
-                <CardTitle className="text-base">{project.title}</CardTitle>
-                <CardDescription>{project.summary}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs text-[#A3A3A3]">
-                  <span className="text-[#D8BD83]">Category:</span> {project.category}
-                </p>
-                <p className="text-xs font-mono text-[#B89A5A] mt-1">{project.leads}</p>
-              </CardContent>
-              <CardFooter>
-                <Link
-                  to={project.documentationUrl || '/resources'}
-                  className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Documentation
-                </Link>
-                <Button variant="outline" size="sm" onClick={() => setSelectedProject(project)}>
-                  Inspect
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+          {filtered.map((project) => {
+            const docTarget = project.documentationUrl || '/resources';
+            return (
+              <Card key={project.id} interactive className="flex flex-col justify-between">
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <Badge variant="gold">{project.domain}</Badge>
+                    <Badge variant="outline">{project.status}</Badge>
+                  </div>
+                  <CardTitle className="text-base">{project.title}</CardTitle>
+                  <CardDescription>{project.summary}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-[#A3A3A3]">
+                    <span className="text-[#D8BD83]">Category:</span> {project.category}
+                  </p>
+                  <p className="text-xs font-mono text-[#B89A5A] mt-1">{project.leads}</p>
+                </CardContent>
+                <CardFooter>
+                  {isExternalUrl(docTarget) ? (
+                    <a
+                      href={docTarget}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      Documentation
+                    </a>
+                  ) : (
+                    <Link
+                      to={docTarget}
+                      className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
+                    >
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      Documentation
+                    </Link>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => setSelectedProject(project)}>
+                    Inspect
+                  </Button>
+                </CardFooter>
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -152,8 +223,37 @@ export function ProjectsPage() {
               <FlaskConical className="h-4 w-4" aria-hidden="true" />
               <span>Status: {selectedProject.status}</span>
             </div>
-            <p className="text-[#F5F5F5] leading-relaxed">{selectedProject.summary}</p>
+            <p className="text-[#F5F5F5] leading-relaxed">{selectedProject.details || selectedProject.summary}</p>
             <p className="text-xs font-mono text-[#B89A5A]">Leads: {selectedProject.leads}</p>
+            {selectedProject.tags && (
+              <p className="text-xs text-[#A3A3A3]">
+                <span className="text-[#D8BD83]">Tags:</span> {selectedProject.tags}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3 pt-1">
+              {isExternalUrl(selectedProject.repoUrl) && (
+                <a
+                  href={selectedProject.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  Repository
+                </a>
+              )}
+              {isExternalUrl(selectedProject.documentationUrl) && (
+                <a
+                  href={selectedProject.documentationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                >
+                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                  Documentation
+                </a>
+              )}
+            </div>
           </div>
         )}
       </Modal>

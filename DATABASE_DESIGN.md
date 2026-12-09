@@ -333,3 +333,9 @@ erDiagram
 
 - **Referential Integrity:** `ON DELETE RESTRICT` is applied to `users`, `events`, `membership_applications`, and `audit_logs` to prevent orphaned records or lost compliance trails. Cancellation/deactivation uses status transitions (`is_active=false`, `status=CANCELLED`).
 - **Concurrency:** Registration and team join services lock the parent `events` / `teams` row with `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) inside `@Transactional` boundaries so capacity (e.g., 50–60 seats) and team limits (e.g., 6–7 members) are strictly enforced.
+
+## 5. Backup, Recovery & Migration Strategy
+
+- **Automated Logical Backups:** Run `database/scripts/backup_db.ps1` (`mysqldump --single-transaction --routines --triggers --databases quantanova_db`) into timestamped `.sql` archives stored off-host or on encrypted local storage.
+- **Restoration Safety:** `database/scripts/restore_db.ps1` requires an explicit `-TargetDatabase` and `-ConfirmRestore` flag to guard against accidental overwrite of a live production schema. **Never run restoration tests against a live production database without explicit approval; test restores against a staging/isolated database instance.**
+- **Retention & Recovery:** Maintain daily automated snapshots for 14 days and weekly pre-migration snapshots prior to deploying new `V*__*.sql` Flyway scripts. Recovery procedure: (1) put API in maintenance mode, (2) restore latest verified dump into an isolated database, (3) verify Flyway schema history (`flyway_schema_history`) and row counts, and (4) swap datasource pointer / restart backend with `spring.flyway.validate-on-migrate=true`.

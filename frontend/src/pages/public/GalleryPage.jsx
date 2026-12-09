@@ -1,4 +1,4 @@
-import { Image as ImageIcon, PlayCircle } from 'lucide-react';
+import { ExternalLink, Image as ImageIcon, PlayCircle, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import { MediaFrame } from '../../components/quantum';
@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  Input,
   LoadingState,
   Modal,
   SectionHeading,
@@ -21,6 +22,14 @@ import { publicService } from '../../services/publicService';
 
 const GALLERY_CATEGORIES = ['All', 'Events', 'Workshops', 'Team', 'Competitions', 'Videos'];
 
+function isVideoMedia(item) {
+  return item?.category === 'Videos' || String(item?.mediaType || '').toUpperCase() === 'VIDEO';
+}
+
+function isDirectVideoFile(url) {
+  return Boolean(url && /\.(mp4|webm|ogg)(\?.*)?$/i.test(url));
+}
+
 export function GalleryPage() {
   usePageMeta({
     title: 'Gallery',
@@ -30,6 +39,7 @@ export function GalleryPage() {
 
   const [state, setState] = useState({ items: [], source: 'api', loading: true });
   const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
   const [activeMedia, setActiveMedia] = useState(null);
 
   useEffect(() => {
@@ -44,9 +54,21 @@ export function GalleryPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (category === 'All') return state.items;
-    return state.items.filter((item) => item.category === category);
-  }, [state.items, category]);
+    const q = query.trim().toLowerCase();
+    return state.items.filter((item) => {
+      const matchesCategory =
+        category === 'All' ||
+        item.category === category ||
+        (category === 'Videos' && isVideoMedia(item));
+      if (!matchesCategory) return false;
+      if (!q) return true;
+      const haystack = [item.title, item.category, item.albumName, item.caption]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [state.items, category, query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -61,20 +83,32 @@ export function GalleryPage() {
 
       <SampleBanner
         source={state.source}
-        label="No fabricated photographs are used; displaying clearly labelled [Sample] media placeholders until official club uploads are added."
+        label="No fabricated photographs are used; displaying clearly labelled [Sample] media placeholders while the gallery service is unavailable."
       />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter gallery by category">
-        {GALLERY_CATEGORIES.map((cat) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={category === cat ? 'primary' : 'secondary'}
-            onClick={() => setCategory(cat)}
-          >
-            {cat}
-          </Button>
-        ))}
+      <div className="space-y-4">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search albums, titles, or captions..."
+            className="pl-9"
+            aria-label="Search gallery"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter gallery by category">
+          {GALLERY_CATEGORIES.map((cat) => (
+            <Button
+              key={cat}
+              size="sm"
+              variant={category === cat ? 'primary' : 'secondary'}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {state.loading ? (
@@ -82,43 +116,55 @@ export function GalleryPage() {
       ) : !filtered.length ? (
         <EmptyState
           icon={ImageIcon}
-          title="No Media in This Category"
-          description="Select another category to view gallery entries."
+          title="No Media Found"
+          description="No gallery entries matched the selected category or search query."
           action={
-            <Button variant="outline" size="sm" onClick={() => setCategory('All')}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCategory('All');
+                setQuery('');
+              }}
+            >
               Show All Media
             </Button>
           }
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((item) => (
-            <Card key={item.id} interactive className="overflow-hidden flex flex-col justify-between">
-              <div>
-                <MediaFrame
-                  src={item.imageUrl}
-                  alt={item.title}
-                  ratio="16/9"
-                  placeholderLabel={`${item.category} · ${item.mediaType || 'Media'}`}
-                />
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <Badge variant="gold">{item.category}</Badge>
-                    {item.category === 'Videos' && (
-                      <PlayCircle className="h-4 w-4 text-[#D8BD83]" aria-hidden="true" />
-                    )}
-                  </div>
-                  <CardTitle className="text-base">{item.title}</CardTitle>
-                </CardHeader>
-              </div>
-              <CardContent className="space-y-3">
-                <p className="text-xs text-[#A3A3A3]">{item.caption}</p>
-                <Button variant="outline" size="sm" onClick={() => setActiveMedia(item)}>
-                  Open Preview
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+          {filtered.map((item) => {
+            const mediaSrc = item.filePath || item.imageUrl;
+            const videoItem = isVideoMedia(item);
+            return (
+              <Card key={item.id} interactive className="overflow-hidden flex flex-col justify-between">
+                <div>
+                  <MediaFrame
+                    src={videoItem ? undefined : mediaSrc}
+                    alt={item.title}
+                    ratio="16/9"
+                    placeholderLabel={`${item.category} · ${item.mediaType || 'Media'}`}
+                  />
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant="gold">{item.category}</Badge>
+                        {item.albumName && <Badge variant="outline">{item.albumName}</Badge>}
+                      </div>
+                      {videoItem && <PlayCircle className="h-4 w-4 text-[#D8BD83]" aria-hidden="true" />}
+                    </div>
+                    <CardTitle className="text-base">{item.title}</CardTitle>
+                  </CardHeader>
+                </div>
+                <CardContent className="space-y-3">
+                  <p className="text-xs text-[#A3A3A3]">{item.caption}</p>
+                  <Button variant="outline" size="sm" onClick={() => setActiveMedia(item)}>
+                    Open Preview
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -126,7 +172,11 @@ export function GalleryPage() {
         isOpen={Boolean(activeMedia)}
         onClose={() => setActiveMedia(null)}
         title={activeMedia?.title || ''}
-        description={activeMedia ? `${activeMedia.category} · ${activeMedia.mediaType || 'Media'}` : ''}
+        description={
+          activeMedia
+            ? `${activeMedia.category} · ${activeMedia.albumName || activeMedia.mediaType || 'Media'}`
+            : ''
+        }
         size="lg"
         footer={
           <Button variant="primary" size="sm" onClick={() => setActiveMedia(null)}>
@@ -136,13 +186,32 @@ export function GalleryPage() {
       >
         {activeMedia && (
           <div className="space-y-4">
-            <MediaFrame
-              src={activeMedia.imageUrl}
-              alt={activeMedia.title}
-              ratio="16/9"
-              placeholderLabel={`${activeMedia.category} · ${activeMedia.mediaType || 'Preview'}`}
-            />
+            {isVideoMedia(activeMedia) && isDirectVideoFile(activeMedia.filePath || activeMedia.imageUrl) ? (
+              <video
+                src={activeMedia.filePath || activeMedia.imageUrl}
+                controls
+                className="w-full rounded-xl border border-[#252525] bg-[#101010] aspect-video"
+              />
+            ) : (
+              <MediaFrame
+                src={isVideoMedia(activeMedia) ? undefined : activeMedia.filePath || activeMedia.imageUrl}
+                alt={activeMedia.title}
+                ratio="16/9"
+                placeholderLabel={`${activeMedia.category} · ${activeMedia.mediaType || 'Preview'}`}
+              />
+            )}
             <p className="text-sm text-[#A3A3A3]">{activeMedia.caption}</p>
+            {(activeMedia.filePath || activeMedia.imageUrl) && !activeMedia.isSample && (
+              <a
+                href={activeMedia.filePath || activeMedia.imageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                Open Original Media
+              </a>
+            )}
           </div>
         )}
       </Modal>

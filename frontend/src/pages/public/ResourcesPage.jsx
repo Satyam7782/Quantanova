@@ -1,4 +1,4 @@
-import { BookOpen, ExternalLink, GraduationCap } from 'lucide-react';
+import { BookOpen, Download, ExternalLink, GraduationCap, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  Input,
   LoadingState,
   SectionHeading,
 } from '../../components/ui';
@@ -25,7 +26,17 @@ const RESOURCE_TYPES = [
   'Tutorials',
   'Research Papers',
   'Technical Documentation',
+  'Video Lectures',
 ];
+
+const RESOURCE_TYPE_LABELS = {
+  GUIDE: 'Tutorials',
+  ARTICLE: 'Research Papers',
+  DOCUMENT: 'Technical Documentation',
+  REPOSITORY: 'Quantum Resources',
+  DATASET: 'Quantum Resources',
+  VIDEO: 'Video Lectures',
+};
 
 export function ResourcesPage() {
   usePageMeta({
@@ -36,6 +47,7 @@ export function ResourcesPage() {
 
   const [state, setState] = useState({ items: [], source: 'api', loading: true });
   const [resourceType, setResourceType] = useState('All');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -48,10 +60,30 @@ export function ResourcesPage() {
     };
   }, []);
 
+  const normalized = useMemo(
+    () =>
+      state.items.map((r) => ({
+        ...r,
+        domain: r.domain || r.domainName || 'Emerging Tech',
+        difficulty: r.difficulty || r.difficultyLevel || 'BEGINNER',
+        type: r.type || RESOURCE_TYPE_LABELS[r.resourceType] || r.resourceType || 'Tutorials',
+      })),
+    [state.items],
+  );
+
   const filtered = useMemo(() => {
-    if (resourceType === 'All') return state.items;
-    return state.items.filter((r) => r.type === resourceType);
-  }, [state.items, resourceType]);
+    const q = query.trim().toLowerCase();
+    return normalized.filter((r) => {
+      const matchesType = resourceType === 'All' || r.type === resourceType;
+      if (!matchesType) return false;
+      if (!q) return true;
+      const haystack = [r.title, r.description, r.domain, r.type, r.difficulty]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [normalized, resourceType, query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-14">
@@ -99,20 +131,32 @@ export function ResourcesPage() {
 
         <SampleBanner
           source={state.source}
-          label="Showing clearly labelled [Sample] study materials until the Phase 4–5 resources API is connected."
+          label="Backend resources endpoint is unavailable; showing clearly labelled [Sample] study materials."
         />
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter resources by type">
-          {RESOURCE_TYPES.map((type) => (
-            <Button
-              key={type}
-              size="sm"
-              variant={resourceType === type ? 'primary' : 'secondary'}
-              onClick={() => setResourceType(type)}
-            >
-              {type}
-            </Button>
-          ))}
+        <div className="space-y-4">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tutorials, papers, guides, or domain..."
+              className="pl-9"
+              aria-label="Search learning resources"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter resources by type">
+            {RESOURCE_TYPES.map((type) => (
+              <Button
+                key={type}
+                size="sm"
+                variant={resourceType === type ? 'primary' : 'secondary'}
+                onClick={() => setResourceType(type)}
+              >
+                {type}
+              </Button>
+            ))}
+          </div>
         </div>
 
         {state.loading ? (
@@ -121,9 +165,16 @@ export function ResourcesPage() {
           <EmptyState
             icon={BookOpen}
             title="No Resources Found"
-            description="No resources match the selected filter."
+            description="No resources match the selected filter or search query."
             action={
-              <Button variant="outline" size="sm" onClick={() => setResourceType('All')}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setResourceType('All');
+                  setQuery('');
+                }}
+              >
                 Show All Resources
               </Button>
             }
@@ -131,7 +182,7 @@ export function ResourcesPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filtered.map((item) => (
-              <Card key={item.id} interactive>
+              <Card key={item.id} interactive className="flex flex-col justify-between">
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <Badge variant="gold">{item.domain}</Badge>
@@ -140,8 +191,32 @@ export function ResourcesPage() {
                   <CardTitle className="text-base">{item.title}</CardTitle>
                   <CardDescription>{item.description}</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs font-mono text-[#B89A5A]">{item.type}</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {item.filePath && (
+                      <a
+                        href={item.filePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        Download File
+                      </a>
+                    )}
+                    {item.resourceUrl && (
+                      <a
+                        href={item.resourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        Open Resource
+                      </a>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             ))}

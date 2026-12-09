@@ -17,14 +17,14 @@ flowchart LR
 
 ## 2. Frontend Architecture (`frontend/src/`)
 
-- **layouts/** — `PublicLayout` (navbar + 12-section navigation + footer), `PortalLayout` (student sidebar), `AdminLayout` (permission-filtered admin sidebar).
-- **routes/** — `AppRoutes`, `ProtectedRoute` (role-aware route guards).
+- **layouts/** — `PublicLayout` (navbar + 12-section navigation + footer), `StudentLayout` (student sidebar), `AdminLayout` (permission-filtered admin sidebar).
+- **routes/** — `AppRoutes` (route-level `React.lazy()` + `Suspense` code splitting eliminating >500 kB JS chunks), `ProtectedRoute` (role-aware route guards).
 - **pages/** — Separated cleanly into `public/`, `auth/`, `portal/`, and `admin/`.
-- **components/** — `common/` (UI primitives: buttons, cards, modals, badges, loading/empty/error states) and `quantum/` (restrained orbital/lattice SVG accents).
-- **services/** — `apiClient.js` (centralized fetch wrapper with automatic token refresh & normalized error handling) plus domain service modules (`authService`, `eventService`, `membershipService`, etc.).
-- **contexts/** — `AuthContext`, `ConfigContext` (reads public feature flags from backend), `ToastContext`.
-- **hooks/** — `useAuth`, `useAsync`, `useDocumentTitle`.
-- **utils/** & **styles/** — Formatters, validators, Tailwind CSS design tokens.
+- **components/** — `ui/` (UI primitives: buttons, cards, modals, badges, loading/empty/error states, confirm dialogs, file uploads), `common/` (`SampleBanner`, skip link), and `quantum/` (restrained orbital/lattice SVG accents respecting `prefers-reduced-motion`).
+- **services/** — `apiClient.js` (centralized fetch wrapper with automatic token refresh & normalized error handling) plus domain service modules (`authService`, `publicService`, `studentService`, `adminService`).
+- **contexts/** — `AuthContext` (in-memory JWT access tokens + `HttpOnly` refresh lifecycle), `ToastContext`.
+- **hooks/** — `useAuth`, `usePageMeta`, `useToast`.
+- **utils/** & **styles/** — Formatters, validators, RBAC helpers (`permissions.js`), Tailwind CSS design tokens.
 
 ## 3. Backend Architecture (`backend/src/main/java/edu/mru/quantanova/`)
 

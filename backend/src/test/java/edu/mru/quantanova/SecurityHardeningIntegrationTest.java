@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -235,6 +236,27 @@ class SecurityHardeningIntegrationTest {
         // Reset setting back to blank
         domainRule.setSettingValue("");
         settingRepository.saveAndFlush(domainRule);
+    }
+
+    @Test
+    void setsRequiredHttpSecurityHardeningHeaders() throws Exception {
+        mockMvc.perform(get("/api/v1/health"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=()"));
+    }
+
+    @Test
+    void returns400InvalidPayloadInsteadOf500ForInvalidEnumJson() throws Exception {
+        User admin = createUser("sec.payloadadmin@mru.edu.in", "MRU5009", Role.SUPER_ADMIN);
+        mockMvc.perform(post("/api/v1/resources")
+                        .with(user(new CustomUserDetails(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"domainId\":1,\"title\":\"Test\",\"resourceType\":\"UNKNOWN_TYPE\",\"difficultyLevel\":\"BEGINNER\",\"description\":\"Desc\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PAYLOAD"));
     }
 
     private User createUser(String email, String studentId, Role role) {

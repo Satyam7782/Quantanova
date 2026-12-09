@@ -44,9 +44,10 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(document.title).toMatch(titleRegex);
   });
 
-  it('filters domains on DomainsPage and displays all 5 required subsections', () => {
+  it('filters domains on DomainsPage and displays all 5 required subsections', async () => {
     renderRoute('/domains');
-    fireEvent.click(screen.getByRole('button', { name: 'Quantum Computing' }));
+    const qcButton = await screen.findByRole('button', { name: 'Quantum Computing' });
+    fireEvent.click(qcButton);
     expect(screen.getByText(/Qubits, quantum gates, superposition/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Applications' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Learning Opportunities' })).toBeInTheDocument();
@@ -54,9 +55,9 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(screen.getByRole('heading', { name: 'Learning Resources' })).toBeInTheDocument();
   });
 
-  it('displays provisional INR 500 fee notice on MembershipPage', () => {
+  it('displays provisional INR 500 fee notice on MembershipPage', async () => {
     renderRoute('/membership');
-    expect(screen.getByText(/Provisional — Subject to Official University Approval/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Provisional — Subject to Official University Approval/i)).toBeInTheDocument();
     expect(screen.getByText(/₹500 \/ year/i)).toBeInTheDocument();
   });
 
@@ -97,7 +98,41 @@ describe('Phase 3 Public Website (12 Sections)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Send Message/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Backend Delivery Not Connected/i)).toBeInTheDocument();
+      expect(screen.getByText(/Unable to Deliver Message/i)).toBeInTheDocument();
     });
+  });
+
+  it('normalizes live backend ProjectDto and supports keyword search on ProjectsPage', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      json: async () => ({
+        success: true,
+        data: [
+          {
+            id: 11,
+            domainName: 'Quantum Computing',
+            title: 'Live QAOA Route Optimizer',
+            summary: 'Live database project evaluating variational routing circuits.',
+            details: 'Detailed protocol and reproducible benchmark scripts.',
+            status: 'IN_PROGRESS',
+            leadNames: 'Quantum Student Cohort',
+            tags: 'qiskit,research',
+            documentationUrl: 'https://example.org/qaoa-docs',
+          },
+        ],
+      }),
+    });
+
+    renderRoute('/projects');
+    expect(await screen.findByText('Live QAOA Route Optimizer')).toBeInTheDocument();
+    expect(screen.getByText('Quantum Student Cohort')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Search projects/i), { target: { value: 'nonexistent' } });
+    expect(screen.getByText(/No Projects Found/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Search projects/i), { target: { value: 'QAOA' } });
+    expect(screen.getByText('Live QAOA Route Optimizer')).toBeInTheDocument();
   });
 });

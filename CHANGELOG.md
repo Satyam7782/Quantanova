@@ -2,6 +2,13 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.8.0-phase8] - 2026-12-09
+### Added, Fixed & Verified
+- **Full-Stack Integration & Search:** Wired `publicService.getPublicConfig()` `siteSettings` into `HomePage` and `ContactPage`, normalized live backend DTOs across all 12 public pages (including `TeamPage` inactive committee archives), added keyword search on `DomainsPage`, `ProjectsPage`, `ResourcesPage`, `AchievementsPage`, and `GalleryPage`, and removed obsolete phase copy.
+- **Bug & Error Handling Fixes:** Fixed `ResourceType` enum values in `AdminResourcesPage.jsx` / `ResourcesPage.jsx` (`GUIDE`, `ARTICLE`, `DOCUMENT`, `REPOSITORY`, `DATASET`, `VIDEO`) and mapped `HttpMessageNotReadableException` to `400 INVALID_PAYLOAD` in `GlobalExceptionHandler`.
+- **Performance & Security:** Converted routes in `AppRoutes.jsx` to `React.lazy()` + `Suspense` (entry JS reduced from `513.73 kB` to `288.96 kB`), added `Referrer-Policy` & `Permissions-Policy` HTTP headers in `SecurityConfig`, and added `application-prod.yml` + `database/scripts/restore_db.ps1`.
+- **Documentation & Verification:** Completed `TESTING.md`, `DEPLOYMENT.md`, and updated all root Markdown docs. Verified `26/26` backend tests (`mvn.cmd package`), `43/43` frontend tests (`vitest`), `vite build`, and live MySQL 8.0.46 browser E2E QA (`users_left = 0` cleanup verified).
+
 ## [0.7.0-phase7] - 2026-12-09
 ### Added & Changed
 - **Database & Storage:** Added Flyway `V5__phase7_admin_content_and_storage.sql` and `StorageService` / `LocalDiskStorageService` + `UploadController` (`/api/v1/uploads/**`) with magic-byte inspection and per-folder RBAC enforcement.

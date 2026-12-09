@@ -1,8 +1,8 @@
 # API ARCHITECTURE & REFERENCE — MRU–QuantaNova
 
 **Base URL:** `/api/v1`  
-**Interactive OpenAPI / Swagger UI:** `/swagger-ui.html` (verified live `200 OK` on MySQL-backed runtime)  
-**OpenAPI Spec JSON:** `/v3/api-docs` (verified live `200 OK` on MySQL-backed runtime)  
+**Interactive OpenAPI / Swagger UI:** `/swagger-ui.html` (verified live `200 OK` on `dev` MySQL runtime; disabled when `SPRING_PROFILES_ACTIVE=prod`)  
+**OpenAPI Spec JSON:** `/v3/api-docs` (verified live `200 OK` on `dev` MySQL runtime; disabled when `SPRING_PROFILES_ACTIVE=prod`)  
 **Format:** `application/json` (UTF-8), ISO-8601 UTC timestamps
 
 ## 1. Response & Error Envelopes
@@ -10,7 +10,7 @@
 - **Success (`ApiResponse<T>`):** `{ "success": true, "message": "...", "data": ..., "timestamp": "..." }`
 - **Paginated List (`PagedResponse<T>`):** `{ "content": [...], "page": 0, "size": 20, "totalElements": 0, "totalPages": 0, "last": true }`
 - **Error (`ApiError`):** `{ "success": false, "code": "VALIDATION_ERROR", "message": "...", "fieldErrors": {...}, "correlationId": "uuid", "timestamp": "..." }`
-- **Common Error Codes:** `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `ACCESS_DENIED` (403), `NOT_FOUND` (404), `CONFLICT` / `DATA_CONFLICT` (409), `EVENT_FULL` / `TEAM_SIZE_EXCEEDED` / `DEADLINE_PASSED` / `INVALID_TRANSITION` (422), `RATE_LIMITED` (429).
+- **Common Error Codes:** `VALIDATION_ERROR` / `INVALID_PAYLOAD` (400), `UNAUTHORIZED` (401), `ACCESS_DENIED` (403), `NOT_FOUND` (404), `CONFLICT` / `DATA_CONFLICT` (409), `EVENT_FULL` / `TEAM_SIZE_EXCEEDED` / `DEADLINE_PASSED` / `INVALID_TRANSITION` (422), `RATE_LIMITED` (429).
 
 ## 2. Implemented Endpoint Groups
 

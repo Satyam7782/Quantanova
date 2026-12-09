@@ -22,11 +22,12 @@ import { useToast } from '../../hooks/useToast';
 import { adminService } from '../../services/adminService';
 
 const RESOURCE_TYPES = [
-  { value: 'GUIDE', label: 'Beginner Guide' },
-  { value: 'TUTORIAL', label: 'Hands-On Tutorial' },
-  { value: 'PAPER', label: 'Research Paper' },
+  { value: 'GUIDE', label: 'Beginner Guide / Tutorial' },
+  { value: 'ARTICLE', label: 'Article / Research Paper' },
+  { value: 'DOCUMENT', label: 'Technical Documentation (PDF)' },
+  { value: 'REPOSITORY', label: 'Code Repository' },
+  { value: 'DATASET', label: 'Dataset' },
   { value: 'VIDEO', label: 'Recorded Lecture / Video' },
-  { value: 'LINK', label: 'External Platform Link' },
 ];
 
 const DIFFICULTY_LEVELS = [

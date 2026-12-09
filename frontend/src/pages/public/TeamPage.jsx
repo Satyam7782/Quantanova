@@ -29,7 +29,7 @@ export function TeamPage() {
 
   useEffect(() => {
     let mounted = true;
-    publicService.getCommittee([]).then((res) => {
+    publicService.getCommitteeArchive().then((res) => {
       if (!mounted) return;
       setLiveState({ items: res.items, source: res.source, loading: false });
     });
@@ -37,6 +37,9 @@ export function TeamPage() {
       mounted = false;
     };
   }, []);
+
+  const activeMembers = liveState.items.filter((m) => m.active !== false);
+  const archivedMembers = liveState.items.filter((m) => m.active === false);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">
@@ -74,22 +77,50 @@ export function TeamPage() {
       {liveState.loading ? (
         <LoadingState message="Checking committee directory..." />
       ) : viewMode === 'archives' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {TEAM_STRUCTURE.archives.map((arc) => (
-            <Card key={arc.cycle}>
-              <CardHeader>
-                <Badge variant="gold" className="w-fit mb-2">
-                  {arc.status}
-                </Badge>
-                <CardTitle>{arc.cycle}</CardTitle>
-                <CardDescription>{arc.notes}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      ) : liveState.source === 'api' && liveState.items.length > 0 ? (
+        archivedMembers.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {archivedMembers.map((member) => (
+              <Card key={member.id} interactive>
+                <MediaFrame
+                  src={member.photoUrl}
+                  alt={member.fullName}
+                  ratio="4/3"
+                  placeholderLabel={member.termYear || 'Archived Committee'}
+                />
+                <CardHeader>
+                  <div className="flex flex-wrap gap-1.5 mb-1">
+                    <Badge variant="gold">{member.designation}</Badge>
+                    {member.termYear && <Badge variant="outline">{member.termYear}</Badge>}
+                  </div>
+                  <CardTitle className="text-base">{member.fullName}</CardTitle>
+                  <CardDescription>{member.domainFocus || member.department}</CardDescription>
+                </CardHeader>
+                {member.biography && (
+                  <CardContent>
+                    <p className="text-xs text-[#A3A3A3]">{member.biography}</p>
+                  </CardContent>
+                )}
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {TEAM_STRUCTURE.archives.map((arc) => (
+              <Card key={arc.cycle}>
+                <CardHeader>
+                  <Badge variant="gold" className="w-fit mb-2">
+                    {arc.status}
+                  </Badge>
+                  <CardTitle>{arc.cycle}</CardTitle>
+                  <CardDescription>{arc.notes}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        )
+      ) : liveState.source === 'api' && activeMembers.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {liveState.items.map((member) => (
+          {activeMembers.map((member) => (
             <Card key={member.id} interactive>
               <MediaFrame
                 src={member.photoUrl}

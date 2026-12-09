@@ -35,6 +35,7 @@ export function HomePage() {
   const [eventsState, setEventsState] = useState({ items: [], source: 'api', loading: true });
   const [projectsState, setProjectsState] = useState({ items: [], source: 'api', loading: true });
   const [achievementsState, setAchievementsState] = useState({ items: [], source: 'api', loading: true });
+  const [siteSettings, setSiteSettings] = useState({});
 
   useEffect(() => {
     let mounted = true;
@@ -42,11 +43,15 @@ export function HomePage() {
       publicService.getEvents(SAMPLE_EVENTS),
       publicService.getProjects(SAMPLE_PROJECTS),
       publicService.getAchievements(SAMPLE_ACHIEVEMENTS),
-    ]).then(([evtRes, projRes, achRes]) => {
+      publicService.getPublicConfig().catch(() => null),
+    ]).then(([evtRes, projRes, achRes, configRes]) => {
       if (!mounted) return;
       setEventsState({ items: evtRes.items, source: evtRes.source, loading: false });
       setProjectsState({ items: projRes.items, source: projRes.source, loading: false });
       setAchievementsState({ items: achRes.items, source: achRes.source, loading: false });
+      if (configRes?.data?.siteSettings) {
+        setSiteSettings(configRes.data.siteSettings);
+      }
     });
     return () => {
       mounted = false;
@@ -61,8 +66,37 @@ export function HomePage() {
     }))
     .filter((e) => (e.timeline || (e.eventStatus === 'COMPLETED' ? 'PAST' : 'UPCOMING')) === 'UPCOMING')
     .slice(0, 3);
-  const featuredProjects = projectsState.items.slice(0, 3);
-  const achievementsPreview = achievementsState.items.slice(0, 3);
+  const featuredProjects = projectsState.items.slice(0, 3).map((p) => ({
+    ...p,
+    domain: p.domain || p.domainName || 'Emerging Tech',
+    leads: p.leads || p.leadNames || 'Student Research Squad',
+  }));
+  const achievementsPreview = achievementsState.items.slice(0, 3).map((a) => ({
+    ...a,
+    dateDisplay: a.dateDisplay || (a.achievedDate ? new Date(a.achievedDate).toLocaleDateString() : 'Milestone'),
+  }));
+  const channels = [
+    {
+      label: 'LinkedIn',
+      href: siteSettings.socialLinkedinUrl,
+      fallback: '/contact?channel=linkedin',
+    },
+    {
+      label: 'GitHub',
+      href: siteSettings.socialGithubUrl,
+      fallback: '/contact?channel=github',
+    },
+    {
+      label: 'Instagram',
+      href: siteSettings.socialInstagramUrl,
+      fallback: '/contact?channel=instagram',
+    },
+    ...SOCIAL_PLACEHOLDERS.filter((s) => s.label === 'X / Twitter' || s.label === 'YouTube').map((s) => ({
+      label: s.label,
+      href: '',
+      fallback: s.to,
+    })),
+  ];
 
   return (
     <div>
@@ -72,6 +106,14 @@ export function HomePage() {
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8 py-16 sm:py-24">
           <div className="lg:col-span-7 space-y-6">
             <Badge variant="gold">{CLUB_IDENTITY.institution}</Badge>
+            {siteSettings.homepageAnnouncementBanner && (
+              <div
+                role="status"
+                className="rounded-lg border border-[#B89A5A]/35 bg-[#161616] px-3.5 py-2 text-xs text-[#D8BD83]"
+              >
+                {siteSettings.homepageAnnouncementBanner}
+              </div>
+            )}
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#F5F5F5] uppercase">
               {CLUB_IDENTITY.name}
             </h1>
@@ -196,7 +238,7 @@ export function HomePage() {
 
         <SampleBanner
           source={eventsState.source}
-          label="Displaying clearly labelled [Sample] event previews until the Phase 4–5 events API is connected."
+          label="Backend events endpoint is currently unreachable; displaying clearly labelled [Sample] event previews."
         />
 
         {eventsState.loading ? (
@@ -327,17 +369,26 @@ export function HomePage() {
           <div>
             <h3 className="font-display text-sm font-semibold text-[#F5F5F5]">Official Club Channels</h3>
             <p className="text-xs text-[#A3A3A3] mt-0.5">
-              Placeholder links until official Malla Reddy University social handles are finalized.
+              Connect through verified club URLs configured in settings or submit an inquiry on Contact Us.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {SOCIAL_PLACEHOLDERS.map((social) => (
-              <Link key={social.label} to={social.to}>
-                <Badge variant="outline" className="hover:border-[#B89A5A] hover:text-[#D8BD83] transition-colors">
-                  {social.label}
-                </Badge>
-              </Link>
-            ))}
+            {channels.map((social) => {
+              const isExternal = social.href && /^https?:\/\//i.test(social.href);
+              return isExternal ? (
+                <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer">
+                  <Badge variant="gold" className="hover:opacity-90 transition-opacity">
+                    {social.label}
+                  </Badge>
+                </a>
+              ) : (
+                <Link key={social.label} to={social.fallback}>
+                  <Badge variant="outline" className="hover:border-[#B89A5A] hover:text-[#D8BD83] transition-colors">
+                    {social.label}
+                  </Badge>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>

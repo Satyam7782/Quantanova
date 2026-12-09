@@ -24,9 +24,11 @@ async function fetchWithSampleFallback(path, sampleItems) {
 }
 
 export const publicService = {
+  getDomains: (sampleItems) => fetchWithSampleFallback('/domains', sampleItems),
   getEvents: (sampleItems) => fetchWithSampleFallback('/events', sampleItems),
   getProjects: (sampleItems) => fetchWithSampleFallback('/projects', sampleItems),
   getCommittee: (sampleItems) => fetchWithSampleFallback('/committee', sampleItems),
+  getCommitteeArchive: () => fetchWithSampleFallback('/committee?includeInactive=true', []),
   getAchievements: (sampleItems) => fetchWithSampleFallback('/achievements', sampleItems),
   getResources: (sampleItems) => fetchWithSampleFallback('/resources', sampleItems),
   getGallery: (sampleItems) => fetchWithSampleFallback('/gallery', sampleItems),

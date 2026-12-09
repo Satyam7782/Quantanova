@@ -36,9 +36,11 @@ Permissions are enforced on the backend via Spring Security `@PreAuthorize` expr
 
 ## 4. Network, Input & Upload Security
 
-- **CORS Policy:** Strictly allowlists configured `CORS_ALLOWED_ORIGINS` (default `http://localhost:5173` in dev); `allowCredentials = true` for refresh cookies.
+- **CORS Policy:** Strictly allowlists configured `CORS_ALLOWED_ORIGINS` (default `http://localhost:5173` in dev; required explicitly in `application-prod.yml`); `allowCredentials = true` for refresh cookies.
+- **HTTP Hardening Headers:** `SecurityConfig` configures `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 - **SQL Injection Prevention:** Exclusively parameterized Spring Data JPA / Hibernate queries; zero string-concatenated SQL.
 - **Rate Limiting:** Bucket4j filter protects `/api/v1/auth/**` and `/api/v1/contact`.
-- **Secure File Uploads:** Allowlist (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection, max size enforcement (`5 MB`), randomized UUID filenames stored outside executable paths.
-- **Sanitized Errors:** `@RestControllerAdvice` strips internal stack traces, SQL states, and framework internals from client responses while logging correlation IDs server-side.
+- **Secure File Uploads:** Allowlist (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`), magic-byte inspection, max size enforcement (`MAX_FILE_SIZE_MB=20`, per-category limits on posters/gallery/documents), randomized UUID filenames stored outside executable paths.
+- **Sanitized Errors:** `@RestControllerAdvice` translates malformed JSON / invalid enum values cleanly to `400 INVALID_PAYLOAD` and strips internal stack traces, SQL states, and framework internals from client responses while logging correlation IDs server-side.
+- **Production Profile Guardrails:** `application-prod.yml` disables Swagger/OpenAPI (`SPRINGDOC_ENABLED=false`), sets `COOKIE_SECURE=true`, enforces TLS database parameters by default, and disables `BootstrapAdminRunner`.
 - **Secrets Management:** `.env` files are git-ignored; all secrets are injected via environment variables.

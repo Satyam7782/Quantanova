@@ -1,6 +1,5 @@
-import { BookOpen, Compass, Cpu, FlaskConical, Layers } from 'lucide-react';
+import { BookOpen, Compass, Cpu, FlaskConical, Layers, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Badge,
   Breadcrumbs,
@@ -10,6 +9,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  EmptyState,
+  Input,
   SectionHeading,
 } from '../../components/ui';
 import { DOMAIN_DETAILS } from '../../data/publicContent';
@@ -23,10 +24,23 @@ export function DomainsPage() {
   });
 
   const [selectedSlug, setSelectedSlug] = useState('all');
-  const visibleDomains =
-    selectedSlug === 'all'
-      ? DOMAIN_DETAILS
-      : DOMAIN_DETAILS.filter((domain) => domain.slug === selectedSlug);
+  const [query, setQuery] = useState('');
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleDomains = DOMAIN_DETAILS.filter((domain) => {
+    const matchesSlug = selectedSlug === 'all' || domain.slug === selectedSlug;
+    if (!matchesSlug) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [
+      domain.name,
+      domain.tagline,
+      domain.introduction,
+      ...domain.applications,
+      ...domain.activities,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">
@@ -39,28 +53,51 @@ export function DomainsPage() {
         />
       </div>
 
-      {/* Domain Filter Pills */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter technology domains">
-        <Button
-          size="sm"
-          variant={selectedSlug === 'all' ? 'primary' : 'secondary'}
-          onClick={() => setSelectedSlug('all')}
-        >
-          All Domains ({DOMAIN_DETAILS.length})
-        </Button>
-        {DOMAIN_DETAILS.map((domain) => (
+      {/* Domain Search & Filter Pills */}
+      <div className="space-y-4">
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search domains, technologies, or activities..."
+            className="pl-9"
+            aria-label="Search technology domains"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter technology domains">
           <Button
-            key={domain.slug}
             size="sm"
-            variant={selectedSlug === domain.slug ? 'primary' : 'secondary'}
-            onClick={() => setSelectedSlug(domain.slug)}
+            variant={selectedSlug === 'all' ? 'primary' : 'secondary'}
+            onClick={() => setSelectedSlug('all')}
           >
-            {domain.name}
+            All Domains ({DOMAIN_DETAILS.length})
           </Button>
-        ))}
+          {DOMAIN_DETAILS.map((domain) => (
+            <Button
+              key={domain.slug}
+              size="sm"
+              variant={selectedSlug === domain.slug ? 'primary' : 'secondary'}
+              onClick={() => setSelectedSlug(domain.slug)}
+            >
+              {domain.name}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {/* Detailed Domain Cards */}
+      {visibleDomains.length === 0 ? (
+        <EmptyState
+          title="No Matching Domains"
+          description="No technology domain matched your search filter."
+          actionLabel="Reset Search"
+          onAction={() => {
+            setSelectedSlug('all');
+            setQuery('');
+          }}
+        />
+      ) : (
       <div className="space-y-8">
         {visibleDomains.map((domain, index) => (
           <Card key={domain.slug} id={domain.slug} className="overflow-hidden">
@@ -132,6 +169,7 @@ export function DomainsPage() {
           </Card>
         ))}
       </div>
+      )}
 
       <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
