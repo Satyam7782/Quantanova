@@ -6,6 +6,7 @@ import edu.mru.quantanova.dto.membership.MembershipDtos.MembershipApplicationDto
 import edu.mru.quantanova.dto.membership.MembershipDtos.ReviewApplicationRequest;
 import edu.mru.quantanova.dto.membership.MembershipDtos.SubmitApplicationRequest;
 import edu.mru.quantanova.entity.enums.ApplicationStatus;
+import edu.mru.quantanova.entity.enums.MembershipCategory;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.service.MembershipService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -59,13 +60,15 @@ public class MembershipApplicationController {
 
     @GetMapping
     @PreAuthorize("@perm.has(authentication, 'APPLICATIONS_REVIEW') or @perm.has(authentication, 'MEMBERS_READ')")
-    @Operation(summary = "List all membership applications (Admin)")
+    @Operation(summary = "List and filter membership applications (Admin)")
     public ResponseEntity<ApiResponse<PagedResponse<MembershipApplicationDto>>> listAll(
             @RequestParam(required = false) ApplicationStatus status,
+            @RequestParam(required = false) MembershipCategory category,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.ok(
                 "Applications loaded",
-                membershipService.listApplications(status, pageable)));
+                membershipService.listApplications(status, category, q, pageable)));
     }
 
     @PatchMapping("/{id}/review")

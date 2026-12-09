@@ -35,7 +35,7 @@ export function LoginPage() {
   const [authError, setAuthError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const redirectTo = location.state?.from?.pathname || '/portal';
+  const fromPath = location.state?.from?.pathname || '';
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -50,10 +50,13 @@ export function LoginPage() {
     try {
       const user = await login({ email: email.trim(), password });
       addToast({ title: 'Signed In', message: `Welcome back, ${user?.fullName || 'Member'}.`, tone: 'success' });
-      const target =
-        user?.role && !['STUDENT', 'MEMBER'].includes(user.role) && redirectTo === '/portal'
-          ? '/admin'
-          : redirectTo;
+      const isAdminUser = Boolean(user?.role && !['STUDENT', 'MEMBER'].includes(user.role));
+      let target = isAdminUser ? '/admin' : '/portal';
+      if (fromPath.startsWith('/admin') && isAdminUser) {
+        target = fromPath;
+      } else if (fromPath.startsWith('/portal') && !isAdminUser) {
+        target = fromPath;
+      }
       navigate(target, { replace: true });
     } catch (err) {
       setAuthError(err?.message || 'Unable to sign in with those credentials.');

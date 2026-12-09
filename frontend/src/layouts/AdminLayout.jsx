@@ -10,6 +10,7 @@ import {
   Image,
   Inbox,
   KeyRound,
+  LogOut,
   Megaphone,
   Menu,
   Network,
@@ -19,10 +20,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useContext, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
+import { AuthContext } from '../contexts/AuthContext';
 import { ADMIN_NAV_GROUPS, CLUB_IDENTITY } from '../utils/constants';
 
 const ADMIN_ICONS = {
@@ -46,9 +48,19 @@ const ADMIN_ICONS = {
 export function AdminLayout({
   children,
   breadcrumbs = [{ label: 'Admin Console' }],
-  roleLabel = 'RBAC Preview',
+  roleLabel,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const auth = useContext(AuthContext);
+  const navigate = useNavigate();
+  const displayRole = roleLabel || auth?.user?.role || 'Admin Console';
+
+  async function handleLogout() {
+    if (auth?.logout) {
+      navigate('/login', { replace: true });
+      await auth.logout();
+    }
+  }
 
   const renderGroups = (onNavigate) => (
     <nav aria-label="Admin navigation" className="space-y-5">
@@ -137,7 +149,7 @@ export function AdminLayout({
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <header className="flex items-center justify-between gap-4 border-b border-[#252525] bg-[#101010] px-4 sm:px-6 py-3.5">
           <div className="flex items-center gap-3">
             <button
@@ -150,7 +162,19 @@ export function AdminLayout({
             </button>
             <Breadcrumbs items={breadcrumbs} />
           </div>
-          <Badge variant="outline">{roleLabel}</Badge>
+          <div className="flex items-center gap-2.5">
+            <Badge variant="gold">{displayRole}</Badge>
+            {auth?.user && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#252525] px-2.5 py-1 text-xs text-[#A3A3A3] hover:border-[#B89A5A] hover:text-[#F5F5F5] transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>

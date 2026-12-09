@@ -147,9 +147,11 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public String exportMembersCsv() {
-        List<Member> members = memberRepository.findAll();
-        StringBuilder sb = new StringBuilder("MembershipCode,FullName,StudentID,Email,Department,Category,Status,JoinedDate\n");
+    public String exportMembersCsv(MemberStatus status) {
+        List<Member> members = status != null
+                ? memberRepository.searchMembers(status, null, null, Pageable.unpaged()).getContent()
+                : memberRepository.findAll();
+        StringBuilder sb = new StringBuilder("MembershipCode,FullName,StudentID,Email,Department,Category,Status,JoinedDate,ValidUntil\n");
         for (Member m : members) {
             sb.append(csvCell(m.getMembershipCode())).append(',')
               .append(csvCell(m.getUser().getFullName())).append(',')
@@ -158,7 +160,8 @@ public class AdminService {
               .append(csvCell(m.getUser().getDepartment())).append(',')
               .append(m.getCategory().name()).append(',')
               .append(m.getStatus().name()).append(',')
-              .append(m.getJoinedDate()).append('\n');
+              .append(m.getJoinedDate()).append(',')
+              .append(m.getValidUntil() != null ? m.getValidUntil() : "").append('\n');
         }
         return sb.toString();
     }

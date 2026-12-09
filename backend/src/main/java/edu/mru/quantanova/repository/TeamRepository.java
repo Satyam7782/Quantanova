@@ -17,4 +17,8 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Team t WHERE t.teamCode = :teamCode")
     Optional<Team> findByTeamCodeForUpdate(@Param("teamCode") String teamCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Team t WHERE t.id = :id")
+    Optional<Team> findByIdForUpdate(@Param("id") Long id);
 }

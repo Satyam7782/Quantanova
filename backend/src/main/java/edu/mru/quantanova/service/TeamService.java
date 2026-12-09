@@ -1,13 +1,17 @@
 package edu.mru.quantanova.service;
 
+import edu.mru.quantanova.dto.event.EventDtos.AddTeamMemberRequest;
 import edu.mru.quantanova.dto.event.EventDtos.CreateTeamRequest;
 import edu.mru.quantanova.dto.event.EventDtos.JoinTeamRequest;
 import edu.mru.quantanova.dto.event.EventDtos.TeamDto;
+import edu.mru.quantanova.dto.event.EventDtos.UpdateTeamStatusRequest;
+import org.springframework.security.access.AccessDeniedException;
 import edu.mru.quantanova.entity.Event;
 import edu.mru.quantanova.entity.EventRegistration;
 import edu.mru.quantanova.entity.Team;
 import edu.mru.quantanova.entity.TeamMember;
 import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.AttendanceStatus;
 import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
 import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.entity.enums.RegistrationType;
@@ -159,6 +163,72 @@ public class TeamService {
                 .toList();
     }
 
+    @Transactional
+    public TeamDto addMemberByIdentifier(Long actorId, boolean isAdmin, Long teamId, AddTeamMemberRequest request) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        Team team = teamRepository.findByIdForUpdate(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
+        if (!isAdmin && !team.getLeaderUser().getId().equals(actorId)) {
+            throw new AccessDeniedException("Only team leaders or administrators can add teammates");
+        }
+        if (team.getStatus() == TeamStatus.CANCELLED) {
+            throw new BusinessRuleException("TEAM_CANCELLED", "This team has been cancelled");
+        }
+
+        Event event = eventRepository.findByIdForUpdate(team.getEvent().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        eventService.validateOpenForRegistration(event);
+
+        String identifier = request.identifier().trim();
+        User target = userRepository.findByEmailIgnoreCase(identifier)
+                .or(() -> userRepository.findByStudentIdIgnoreCase(identifier))
+                .orElseThrow(() -> new ResourceNotFoundException("No student account found for identifier: " + identifier));
+
+        if (teamMemberRepository.existsByTeamIdAndUserId(team.getId(), target.getId())) {
+            throw new DuplicateResourceException("Student is already a member of this team");
+        }
+        ensureNotAlreadyRegistered(event.getId(), target.getId());
+
+        long currentTeamSize = teamMemberRepository.countByTeamId(team.getId());
+        if (currentTeamSize >= event.getMaxTeamSize()) {
+            throw new BusinessRuleException(
+                    "TEAM_SIZE_EXCEEDED",
+                    "Team has reached the maximum size of " + event.getMaxTeamSize() + " participants");
+        }
+
+        ensureCapacityAvailable(event);
+
+        TeamMember tm = new TeamMember();
+        tm.setTeam(team);
+        tm.setUser(target);
+        tm.setMemberRole(TeamMemberRole.MEMBER);
+        teamMemberRepository.save(tm);
+
+        if (currentTeamSize + 1 >= event.getMinTeamSize() && team.getStatus() == TeamStatus.FORMING) {
+            team.setStatus(TeamStatus.CONFIRMED);
+            teamRepository.save(team);
+        }
+
+        registerTeamParticipant(event, target, team);
+        auditService.record(actor, "TEAM_MEMBER_ADDED", "teams", team.getId().toString(),
+                "{\"addedUserId\":" + target.getId() + "}");
+        return mapper.toTeamDto(team, teamMemberRepository.findByTeamId(team.getId()));
+    }
+
+    @Transactional
+    public TeamDto updateTeamStatus(Long actorId, Long teamId, UpdateTeamStatusRequest request) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        Team team = teamRepository.findByIdForUpdate(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team not found"));
+        team.setStatus(request.status());
+        Team saved = teamRepository.save(team);
+        auditService.record(actor, "TEAM_STATUS_UPDATED", "teams", saved.getId().toString(),
+                "{\"status\":\"" + request.status().name() + "\"}");
+        return mapper.toTeamDto(saved, teamMemberRepository.findByTeamId(saved.getId()));
+    }
+
     private void ensureNotAlreadyRegistered(Long eventId, Long userId) {
         registrationRepository.findByEventIdAndUserId(eventId, userId).ifPresent(existing -> {
             if (existing.getStatus() == EventRegistrationStatus.REGISTERED) {
@@ -185,6 +255,7 @@ public class TeamService {
         reg.setTeam(team);
         reg.setRegistrationType(RegistrationType.TEAM);
         reg.setStatus(EventRegistrationStatus.REGISTERED);
+        reg.setAttendanceStatus(AttendanceStatus.PENDING);
         reg.setCancelledAt(null);
         registrationRepository.save(reg);
 

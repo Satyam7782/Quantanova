@@ -38,6 +38,9 @@ public class Event extends BaseAuditEntity {
     @Column(name = "event_datetime", nullable = false)
     private Instant eventDatetime;
 
+    @Column(name = "event_end_datetime")
+    private Instant eventEndDatetime;
+
     @Column(name = "venue", nullable = false, length = 200)
     private String venue;
 
@@ -88,6 +91,8 @@ public class Event extends BaseAuditEntity {
     public void setPosterUrl(String posterUrl) { this.posterUrl = posterUrl; }
     public Instant getEventDatetime() { return eventDatetime; }
     public void setEventDatetime(Instant eventDatetime) { this.eventDatetime = eventDatetime; }
+    public Instant getEventEndDatetime() { return eventEndDatetime; }
+    public void setEventEndDatetime(Instant eventEndDatetime) { this.eventEndDatetime = eventEndDatetime; }
     public String getVenue() { return venue; }
     public void setVenue(String venue) { this.venue = venue; }
     public String getEligibility() { return eligibility; }

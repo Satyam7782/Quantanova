@@ -20,7 +20,9 @@ public record MembershipDtos() {
             @NotBlank @Size(max = 30) String academicYear,
             @NotBlank @Size(max = 100) String contactInfo,
             @NotBlank @Size(max = 2000) String areasOfInterest,
-            @NotBlank @Size(max = 2000) String skillsExperience,
+            @Size(max = 2000) String skills,
+            @Size(max = 2000) String experience,
+            @Size(max = 2000) String skillsExperience,
             @NotNull MembershipCategory membershipCategory
     ) {}
 
@@ -39,9 +41,12 @@ public record MembershipDtos() {
             String academicYear,
             String contactInfo,
             String areasOfInterest,
+            String skills,
+            String experience,
             String skillsExperience,
             MembershipCategory membershipCategory,
             ApplicationStatus status,
+            String reviewedByName,
             String reviewNotes,
             Instant reviewedAt,
             Instant createdAt
@@ -61,6 +66,19 @@ public record MembershipDtos() {
             boolean feePaid,
             LocalDate joinedDate,
             LocalDate validUntil
+    ) {}
+
+    public record MemberProfileDto(
+            MemberDto member,
+            String academicYear,
+            String phone,
+            String contactInfo,
+            String areasOfInterest,
+            String skills,
+            String experience,
+            String skillsExperience,
+            Instant reviewedAt,
+            String reviewNotes
     ) {}
 
     public record UpdateMemberStatusRequest(@NotNull MemberStatus status) {}

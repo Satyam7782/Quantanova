@@ -1,6 +1,8 @@
 package edu.mru.quantanova.controller;
 
 import edu.mru.quantanova.dto.ApiResponse;
+import edu.mru.quantanova.dto.event.EventDtos.BulkAttendanceRequest;
+import edu.mru.quantanova.dto.event.EventDtos.EventAttendanceReportDto;
 import edu.mru.quantanova.dto.event.EventDtos.EventRegistrationDto;
 import edu.mru.quantanova.dto.event.EventDtos.UpdateAttendanceRequest;
 import edu.mru.quantanova.security.CustomUserDetails;
@@ -77,5 +79,26 @@ public class EventRegistrationController {
         return ResponseEntity.ok(ApiResponse.ok(
                 "Attendance updated",
                 eventService.updateAttendance(principal.getUserId(), id, request)));
+    }
+
+    @PatchMapping("/event/{eventId}/attendance/bulk")
+    @PreAuthorize("@perm.has(authentication, 'ATTENDANCE_EXPORT')")
+    @Operation(summary = "Bulk mark participant attendance for an event (Admin)")
+    public ResponseEntity<ApiResponse<List<EventRegistrationDto>>> markAttendanceBulk(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long eventId,
+            @Valid @RequestBody BulkAttendanceRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Bulk attendance updated",
+                eventService.updateAttendanceBulk(principal.getUserId(), eventId, request)));
+    }
+
+    @GetMapping("/event/{eventId}/report")
+    @PreAuthorize("@perm.has(authentication, 'EVENTS_MANAGE') or @perm.has(authentication, 'ATTENDANCE_EXPORT')")
+    @Operation(summary = "Get attendance summary report for an event (Admin)")
+    public ResponseEntity<ApiResponse<EventAttendanceReportDto>> attendanceReport(@PathVariable Long eventId) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Attendance report loaded",
+                eventService.getAttendanceReport(eventId)));
     }
 }

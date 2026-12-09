@@ -1,23 +1,30 @@
 package edu.mru.quantanova.service;
 
 import edu.mru.quantanova.dto.PagedResponse;
+import edu.mru.quantanova.dto.event.EventDtos.BulkAttendanceRequest;
+import edu.mru.quantanova.dto.event.EventDtos.EventAttendanceReportDto;
 import edu.mru.quantanova.dto.event.EventDtos.EventDto;
 import edu.mru.quantanova.dto.event.EventDtos.EventRegistrationDto;
 import edu.mru.quantanova.dto.event.EventDtos.EventRequest;
 import edu.mru.quantanova.dto.event.EventDtos.UpdateAttendanceRequest;
 import edu.mru.quantanova.entity.Event;
 import edu.mru.quantanova.entity.EventRegistration;
+import edu.mru.quantanova.entity.Team;
 import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.AttendanceStatus;
 import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
 import edu.mru.quantanova.entity.enums.EventStatus;
 import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.entity.enums.RegistrationType;
+import edu.mru.quantanova.entity.enums.TeamStatus;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.DuplicateResourceException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.mapper.DomainMapper;
 import edu.mru.quantanova.repository.EventRegistrationRepository;
 import edu.mru.quantanova.repository.EventRepository;
+import edu.mru.quantanova.repository.TeamMemberRepository;
+import edu.mru.quantanova.repository.TeamRepository;
 import edu.mru.quantanova.repository.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -34,6 +41,8 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final EventRegistrationRepository registrationRepository;
+    private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
@@ -41,21 +50,30 @@ public class EventService {
     public EventService(
             EventRepository eventRepository,
             EventRegistrationRepository registrationRepository,
+            TeamRepository teamRepository,
+            TeamMemberRepository teamMemberRepository,
             UserRepository userRepository,
             DomainMapper mapper,
             AuditService auditService) {
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
+        this.teamRepository = teamRepository;
+        this.teamMemberRepository = teamMemberRepository;
         this.userRepository = userRepository;
         this.mapper = mapper;
         this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
-    public PagedResponse<EventDto> listEvents(EventStatus status, Pageable pageable) {
-        Page<Event> page = status != null
-                ? eventRepository.findByEventStatus(status, pageable)
-                : eventRepository.findByEventStatusNot(EventStatus.DRAFT, pageable);
+    public PagedResponse<EventDto> listEvents(
+            boolean includeDrafts,
+            EventStatus status,
+            RegistrationStatus regStatus,
+            Boolean teamOnly,
+            String q,
+            Pageable pageable) {
+        String cleanQuery = q != null ? q.trim() : null;
+        Page<Event> page = eventRepository.searchEvents(includeDrafts, status, regStatus, teamOnly, cleanQuery, pageable);
         return PagedResponse.from(page.map(e -> mapper.toEventDto(
                 e, registrationRepository.countByEventIdAndStatus(e.getId(), EventRegistrationStatus.REGISTERED))));
     }
@@ -108,8 +126,15 @@ public class EventService {
         }
 
         applyEventFields(event, request, slug);
+        long count = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
+        if (event.getRegistrationStatus() == RegistrationStatus.OPEN && count >= event.getSeatLimit()) {
+            event.setRegistrationStatus(RegistrationStatus.FULL);
+        } else if (event.getRegistrationStatus() == RegistrationStatus.FULL
+                && count < event.getSeatLimit()
+                && Instant.now().isBefore(event.getRegistrationDeadline())) {
+            event.setRegistrationStatus(RegistrationStatus.OPEN);
+        }
         Event saved = eventRepository.save(event);
-        long count = registrationRepository.countByEventIdAndStatus(saved.getId(), EventRegistrationStatus.REGISTERED);
         auditService.record(actor, "EVENT_UPDATED", "events", saved.getId().toString(), null);
         return mapper.toEventDto(saved, count);
     }
@@ -153,6 +178,7 @@ public class EventService {
         reg.setTeam(null);
         reg.setRegistrationType(RegistrationType.INDIVIDUAL);
         reg.setStatus(EventRegistrationStatus.REGISTERED);
+        reg.setAttendanceStatus(AttendanceStatus.PENDING);
         reg.setCancelledAt(null);
 
         EventRegistration saved = registrationRepository.save(reg);
@@ -190,9 +216,24 @@ public class EventService {
             }
         }
 
+        Team cancelledFromTeam = reg.getTeam();
         reg.setStatus(EventRegistrationStatus.CANCELLED);
         reg.setCancelledAt(Instant.now());
+        if (cancelledFromTeam != null) {
+            reg.setTeam(null);
+        }
         EventRegistration saved = registrationRepository.save(reg);
+
+        if (cancelledFromTeam != null) {
+            teamMemberRepository.deleteByTeamIdAndUserId(cancelledFromTeam.getId(), reg.getUser().getId());
+            long remainingMembers = teamMemberRepository.countByTeamId(cancelledFromTeam.getId());
+            if (remainingMembers <= 0) {
+                cancelledFromTeam.setStatus(TeamStatus.CANCELLED);
+            } else if (remainingMembers < event.getMinTeamSize() && cancelledFromTeam.getStatus() == TeamStatus.CONFIRMED) {
+                cancelledFromTeam.setStatus(TeamStatus.FORMING);
+            }
+            teamRepository.save(cancelledFromTeam);
+        }
 
         if (event.getRegistrationStatus() == RegistrationStatus.FULL
                 && Instant.now().isBefore(event.getRegistrationDeadline())) {
@@ -234,6 +275,62 @@ public class EventService {
         return mapper.toRegistrationDto(saved);
     }
 
+    @Transactional
+    public List<EventRegistrationDto> updateAttendanceBulk(Long actorId, Long eventId, BulkAttendanceRequest request) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        if (!eventRepository.existsById(eventId)) {
+            throw new ResourceNotFoundException("Event not found");
+        }
+        List<EventRegistration> regs = registrationRepository.findAllById(request.registrationIds());
+        for (EventRegistration reg : regs) {
+            if (!reg.getEvent().getId().equals(eventId)) {
+                throw new BusinessRuleException("EVENT_MISMATCH", "Registration " + reg.getId() + " does not belong to event " + eventId);
+            }
+            reg.setAttendanceStatus(request.attendanceStatus());
+        }
+        List<EventRegistration> saved = registrationRepository.saveAll(regs);
+        auditService.record(actor, "ATTENDANCE_BULK_UPDATED", "events", eventId.toString(),
+                "{\"count\":" + saved.size() + ",\"attendance\":\"" + request.attendanceStatus().name() + "\"}");
+        return saved.stream().map(mapper::toRegistrationDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EventAttendanceReportDto getAttendanceReport(Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        List<EventRegistration> regs = registrationRepository.findByEventIdOrderByRegisteredAtAsc(eventId);
+        long activeCount = 0;
+        long cancelledCount = 0;
+        long presentCount = 0;
+        long absentCount = 0;
+        long pendingCount = 0;
+        for (EventRegistration reg : regs) {
+            if (reg.getStatus() == EventRegistrationStatus.CANCELLED) {
+                cancelledCount++;
+                continue;
+            }
+            activeCount++;
+            switch (reg.getAttendanceStatus()) {
+                case PRESENT -> presentCount++;
+                case ABSENT -> absentCount++;
+                case PENDING -> pendingCount++;
+            }
+        }
+        double rate = activeCount > 0 ? Math.round((presentCount * 1000.0) / activeCount) / 10.0 : 0.0;
+        return new EventAttendanceReportDto(
+                event.getId(),
+                event.getTitle(),
+                event.getSeatLimit(),
+                activeCount,
+                cancelledCount,
+                presentCount,
+                absentCount,
+                pendingCount,
+                rate
+        );
+    }
+
     public void validateOpenForRegistration(Event event) {
         if (event.getEventStatus() != EventStatus.UPCOMING && event.getEventStatus() != EventStatus.ONGOING) {
             throw new BusinessRuleException("EVENT_NOT_ACTIVE", "Event is not open for registration");
@@ -250,6 +347,9 @@ public class EventService {
         if (request.registrationDeadline().isAfter(request.eventDatetime())) {
             throw new BusinessRuleException("INVALID_DEADLINE", "Registration deadline must be before event start time");
         }
+        if (request.eventEndDatetime() != null && !request.eventEndDatetime().isAfter(request.eventDatetime())) {
+            throw new BusinessRuleException("INVALID_EVENT_TIME", "Event end time must be after event start time");
+        }
         if (request.minTeamSize() > request.maxTeamSize()) {
             throw new BusinessRuleException("INVALID_TEAM_SIZE", "Minimum team size cannot exceed maximum team size");
         }
@@ -261,6 +361,7 @@ public class EventService {
         event.setDescription(request.description().trim());
         event.setPosterUrl(request.posterUrl());
         event.setEventDatetime(request.eventDatetime());
+        event.setEventEndDatetime(request.eventEndDatetime());
         event.setVenue(request.venue().trim());
         event.setEligibility(request.eligibility().trim());
         event.setRegistrationDeadline(request.registrationDeadline());

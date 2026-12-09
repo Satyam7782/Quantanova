@@ -2,6 +2,12 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.6.0-phase6] - 2026-12-09
+### Added & Changed
+- **Database & Backend:** Added Flyway `V4__phase6_membership_event_fields.sql` (`events.event_end_datetime`, `membership_applications.skills` & `experience`), search/filtering across applications, members, and events (`/events/admin`), `GET /api/v1/members/{id}`, `POST /api/v1/teams/{id}/members`, `PATCH /api/v1/teams/{id}/status`, team cleanup on registration cancellation, bulk attendance updates, attendance summary reporting (`/report`), and CSV exports.
+- **Frontend Admin & Portal:** Added `AdminOverviewPage`, `AdminApplicationsPage`, `AdminMembersPage`, `AdminEventsPage`, `AdminTeamsPage`, and `adminService.js`; enhanced `PortalMembershipPage`, `PortalEventsPage`, `PortalTeamsPage`, `AdminLayout`, `StudentLayout`, `Modal`, and `LoginPage`.
+- **Verified:** Backend `mvn.cmd -B -o -f backend/pom.xml package` (`22/22` tests passing), frontend `npm.cmd --prefix frontend test` (`37/37` tests passing) & `vite build`, and live MySQL `8.0.46` full-stack browser QA across student and admin workflows.
+
 ## [0.5.0-phase5] - 2026-12-09
 ### Added & Changed
 - **Backend Security & Recovery:** Added Flyway `V3__password_reset_and_email_domain.sql` (`password_reset_tokens` table + `allowed_university_email_domains` system setting), `GET /api/v1/auth/csrf`, `POST /api/v1/auth/reset-password`, CSRF protection (`CookieCsrfTokenRepository`) on `/auth/refresh` and `/auth/logout`, configurable email domain enforcement, `UserSummaryDto.phone` serialization, and `@Transactional(noRollbackFor = UnauthorizedException.class)` login lockout persistence.

@@ -5,6 +5,7 @@ const MODAL_SIZES = {
   sm: 'max-w-md',
   md: 'max-w-lg',
   lg: 'max-w-2xl',
+  xl: 'max-w-4xl',
 };
 
 export function Modal({ isOpen, onClose, title, description, children, footer, size = 'md' }) {
@@ -47,9 +48,9 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${MODAL_SIZES[size] || MODAL_SIZES.md} rounded-xl border border-[#252525] bg-[#161616] shadow-qn-elevated`}
+        className={`w-full ${MODAL_SIZES[size] || MODAL_SIZES.md} max-h-[90vh] flex flex-col rounded-xl border border-[#252525] bg-[#161616] shadow-qn-elevated`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#252525] px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#252525] px-6 py-4 shrink-0">
           <div>
             <h3 id={titleId} className="font-display text-lg font-semibold text-[#F5F5F5]">
               {title}
@@ -66,9 +67,9 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="px-6 py-5 text-sm text-[#F5F5F5]">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-5 text-sm text-[#F5F5F5]">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 border-t border-[#252525] px-6 py-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#252525] px-6 py-4 shrink-0">
             {footer}
           </div>
         )}

@@ -45,28 +45,39 @@ class EventAndTeamServiceTest {
     @Mock private AuditService auditService;
 
     @Test
-    void createEventRejectsDeadlineAfterStart() {
+    void createEventRejectsDeadlineAfterStartOrEndBeforeStart() {
         EventService service = new EventService(
-                eventRepository, registrationRepository, userRepository, new DomainMapper(), auditService);
+                eventRepository, registrationRepository, teamRepository, teamMemberRepository,
+                userRepository, new DomainMapper(), auditService);
 
         User admin = new User();
         ReflectionTestUtils.setField(admin, "id", 1L);
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
 
         Instant now = Instant.now();
-        EventRequest bad = new EventRequest(
+        EventRequest badDeadline = new EventRequest(
                 "Workshop", "workshop", "Desc", null,
-                now.plus(1, ChronoUnit.DAYS), "Hall", "All",
+                now.plus(1, ChronoUnit.DAYS), now.plus(1, ChronoUnit.DAYS).plus(2, ChronoUnit.HOURS), "Hall", "All",
                 now.plus(2, ChronoUnit.DAYS), 60, false, 1, 1, true, 24,
                 RegistrationStatus.OPEN, EventStatus.UPCOMING);
 
-        assertThrows(BusinessRuleException.class, () -> service.createEvent(1L, bad));
+        assertThrows(BusinessRuleException.class, () -> service.createEvent(1L, badDeadline));
+
+        EventRequest badEndTime = new EventRequest(
+                "Workshop 2", "workshop-2", "Desc", null,
+                now.plus(2, ChronoUnit.DAYS), now.plus(2, ChronoUnit.DAYS).minus(1, ChronoUnit.HOURS), "Hall", "All",
+                now.plus(1, ChronoUnit.DAYS), 60, false, 1, 1, true, 24,
+                RegistrationStatus.OPEN, EventStatus.UPCOMING);
+
+        BusinessRuleException timeEx = assertThrows(BusinessRuleException.class, () -> service.createEvent(1L, badEndTime));
+        assertEquals("INVALID_EVENT_TIME", timeEx.getCode());
     }
 
     @Test
     void registerIndividualPreventsDuplicateAndRespectsSeatLimit() {
         EventService service = new EventService(
-                eventRepository, registrationRepository, userRepository, new DomainMapper(), auditService);
+                eventRepository, registrationRepository, teamRepository, teamMemberRepository,
+                userRepository, new DomainMapper(), auditService);
 
         User user = new User();
         ReflectionTestUtils.setField(user, "id", 5L);
@@ -97,7 +108,8 @@ class EventAndTeamServiceTest {
     @Test
     void joinTeamEnforcesMaxTeamSizeRestriction() {
         EventService eventService = new EventService(
-                eventRepository, registrationRepository, userRepository, new DomainMapper(), auditService);
+                eventRepository, registrationRepository, teamRepository, teamMemberRepository,
+                userRepository, new DomainMapper(), auditService);
         TeamService teamService = new TeamService(
                 teamRepository, teamMemberRepository, eventRepository, registrationRepository,
                 userRepository, eventService, new DomainMapper(), auditService);

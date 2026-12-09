@@ -51,9 +51,10 @@ export function PortalMembershipPage() {
     studentId: user?.studentId || '',
     department: user?.department || '',
     academicYear: user?.academicYear || '',
-    contactInfo: '',
+    contactInfo: user?.phone || '',
     areasOfInterest: '',
-    skillsExperience: '',
+    skills: '',
+    experience: '',
     membershipCategory: 'GENERAL',
   });
   const [errors, setErrors] = useState({});
@@ -91,6 +92,7 @@ export function PortalMembershipPage() {
         studentId: prev.studentId || user.studentId || '',
         department: prev.department || user.department || '',
         academicYear: prev.academicYear || user.academicYear || '',
+        contactInfo: prev.contactInfo || user.phone || '',
       }));
     }
   }, [user]);
@@ -107,7 +109,8 @@ export function PortalMembershipPage() {
     if (!form.academicYear.trim()) next.academicYear = 'Academic year is required.';
     if (!form.contactInfo.trim()) next.contactInfo = 'Contact information is required.';
     if (!form.areasOfInterest.trim()) next.areasOfInterest = 'Share at least one area of interest.';
-    if (!form.skillsExperience.trim()) next.skillsExperience = 'Summarize your skills or beginner goals.';
+    if (!form.skills.trim()) next.skills = 'List your core technical or beginner skills.';
+    if (!form.experience.trim()) next.experience = 'Describe your projects, coursework, or beginner goals.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -122,7 +125,9 @@ export function PortalMembershipPage() {
         academicYear: form.academicYear.trim(),
         contactInfo: form.contactInfo.trim(),
         areasOfInterest: form.areasOfInterest.trim(),
-        skillsExperience: form.skillsExperience.trim(),
+        skills: form.skills.trim(),
+        experience: form.experience.trim(),
+        skillsExperience: `Skills: ${form.skills.trim()}\nExperience: ${form.experience.trim()}`,
       });
       addToast({
         title: 'Application Submitted',
@@ -190,10 +195,20 @@ export function PortalMembershipPage() {
               <span className="text-[#F5F5F5]">{membership.joinedDate}</span>
             </div>
             <div>
+              <span className="block text-[#A3A3A3]">Valid Until</span>
+              <span className="text-[#F5F5F5]">{membership.validUntil || '1 Year'}</span>
+            </div>
+            <div>
               <span className="block text-[#A3A3A3]">Fee Requirement</span>
               <span className="text-[#D8BD83]">{membership.feeRequired ? (membership.feePaid ? 'Paid' : 'Pending') : 'Not Required'}</span>
             </div>
           </CardContent>
+          <CardFooter>
+            <span className="text-xs text-[#A3A3A3]">Official MRU–QuantaNova Member Credential</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+              Print Confirmation
+            </Button>
+          </CardFooter>
         </Card>
       )}
 
@@ -216,6 +231,16 @@ export function PortalMembershipPage() {
                 <p className="text-xs text-[#A3A3A3]">
                   Interests: <span className="text-[#F5F5F5]">{app.areasOfInterest}</span>
                 </p>
+                {app.skills && (
+                  <p className="text-xs text-[#A3A3A3]">
+                    Skills: <span className="text-[#F5F5F5]">{app.skills}</span>
+                  </p>
+                )}
+                {app.experience && (
+                  <p className="text-xs text-[#A3A3A3]">
+                    Experience: <span className="text-[#F5F5F5]">{app.experience}</span>
+                  </p>
+                )}
                 {app.reviewNotes && (
                   <p className="text-xs text-[#D8BD83] rounded-lg border border-[#252525] bg-[#101010] p-3">
                     Reviewer Notes: {app.reviewNotes}
@@ -288,12 +313,21 @@ export function PortalMembershipPage() {
                 />
               </FormField>
 
-              <FormField label="Skills & Experience" required error={errors.skillsExperience} className="sm:col-span-2">
+              <FormField label="Skills" required error={errors.skills}>
                 <Textarea
                   rows={3}
-                  value={form.skillsExperience}
-                  onChange={(e) => setForm({ ...form, skillsExperience: e.target.value })}
-                  placeholder="Share languages, tools, projects, or beginner interests..."
+                  value={form.skills}
+                  onChange={(e) => setForm({ ...form, skills: e.target.value })}
+                  placeholder="e.g. Python, C++, Linux, Qiskit, React"
+                />
+              </FormField>
+
+              <FormField label="Experience" required error={errors.experience}>
+                <Textarea
+                  rows={3}
+                  value={form.experience}
+                  onChange={(e) => setForm({ ...form, experience: e.target.value })}
+                  placeholder="Projects, coursework, hackathons, or beginner learning goals"
                 />
               </FormField>
             </CardContent>

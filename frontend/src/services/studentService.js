@@ -16,7 +16,13 @@ export const studentService = {
     }),
   getMyMembership: () => apiRequest('/members/me'),
 
-  getEvents: () => apiRequest('/events?size=50'),
+  getEvents: (params = {}) => {
+    const qs = new URLSearchParams({ size: '50' });
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    return apiRequest(`/events?${qs.toString()}`);
+  },
   getMyRegistrations: () => apiRequest('/event-registrations/me'),
   registerIndividual: (eventId) =>
     apiRequest(`/event-registrations/individual/${eventId}`, {
@@ -37,6 +43,11 @@ export const studentService = {
     apiRequest('/teams/join', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  addTeamMember: (teamId, identifier) =>
+    apiRequest(`/teams/${teamId}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ identifier }),
     }),
 
   getAnnouncements: () => apiRequest('/announcements'),

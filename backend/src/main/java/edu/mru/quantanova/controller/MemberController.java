@@ -3,8 +3,10 @@ package edu.mru.quantanova.controller;
 import edu.mru.quantanova.dto.ApiResponse;
 import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.membership.MembershipDtos.MemberDto;
+import edu.mru.quantanova.dto.membership.MembershipDtos.MemberProfileDto;
 import edu.mru.quantanova.dto.membership.MembershipDtos.UpdateMemberStatusRequest;
 import edu.mru.quantanova.entity.enums.MemberStatus;
+import edu.mru.quantanova.entity.enums.MembershipCategory;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.service.MembershipService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,13 +47,24 @@ public class MemberController {
 
     @GetMapping
     @PreAuthorize("@perm.has(authentication, 'MEMBERS_READ')")
-    @Operation(summary = "List club members (Admin)")
+    @Operation(summary = "List, search, and filter club members (Admin)")
     public ResponseEntity<ApiResponse<PagedResponse<MemberDto>>> listMembers(
             @RequestParam(required = false) MemberStatus status,
+            @RequestParam(required = false) MembershipCategory category,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "joinedDate") Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.ok(
                 "Members loaded",
-                membershipService.listMembers(status, pageable)));
+                membershipService.listMembers(status, category, q, pageable)));
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'MEMBERS_READ')")
+    @Operation(summary = "Get full confirmed member profile (Admin)")
+    public ResponseEntity<ApiResponse<MemberProfileDto>> getProfile(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Member profile loaded",
+                membershipService.getMemberProfile(id)));
     }
 
     @PatchMapping("/{id}/status")

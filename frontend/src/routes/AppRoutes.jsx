@@ -4,6 +4,11 @@ import { PublicLayout } from '../layouts/PublicLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
 import { DesignSystemPage } from '../pages/DesignSystemPage';
 import { SectionShellPage } from '../pages/SectionShellPage';
+import { AdminApplicationsPage } from '../pages/admin/AdminApplicationsPage';
+import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
+import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
+import { AdminOverviewPage } from '../pages/admin/AdminOverviewPage';
+import { AdminTeamsPage } from '../pages/admin/AdminTeamsPage';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
@@ -105,17 +110,67 @@ export function AppRoutes() {
         }
       />
 
-      {/* Protected Admin Console Layout Routes (Full modules in Phase 6) */}
+      {/* Protected Admin Console Routes */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Public', to: '/' }, { label: 'Control Center' }]}>
+              <AdminOverviewPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/applications"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Membership Applications' }]}>
+              <AdminApplicationsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/members"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Members Directory' }]}>
+              <AdminMembersPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/events"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Events & Attendance' }]}>
+              <AdminEventsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/teams"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Event Teams' }]}>
+              <AdminTeamsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/admin/*"
         element={
           <ProtectedRoute requireAdmin>
-            <AdminLayout breadcrumbs={[{ label: 'Public', to: '/' }, { label: 'Admin Console' }]}>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Module Overview' }]}>
               <SectionShellPage
                 eyebrow="Administration System"
-                title="Admin Dashboard"
-                description="Role-scoped operations console for applications, members, events, attendance exports, content, and audit logs."
-                phaseTarget="Phase 6"
+                title="Administration Module"
+                description="Additional content, governance, and audit log screens are scheduled for Phase 7."
+                phaseTarget="Phase 7"
               />
             </AdminLayout>
           </ProtectedRoute>

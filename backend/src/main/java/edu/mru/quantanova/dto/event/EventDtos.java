@@ -10,6 +10,7 @@ import edu.mru.quantanova.entity.enums.TeamStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -23,6 +24,7 @@ public record EventDtos() {
             @NotBlank String description,
             @Size(max = 500) String posterUrl,
             @NotNull Instant eventDatetime,
+            Instant eventEndDatetime,
             @NotBlank @Size(max = 200) String venue,
             @NotBlank @Size(max = 250) String eligibility,
             @NotNull Instant registrationDeadline,
@@ -43,6 +45,7 @@ public record EventDtos() {
             String description,
             String posterUrl,
             Instant eventDatetime,
+            Instant eventEndDatetime,
             String venue,
             String eligibility,
             Instant registrationDeadline,
@@ -107,4 +110,27 @@ public record EventDtos() {
     ) {}
 
     public record UpdateAttendanceRequest(@NotNull AttendanceStatus attendanceStatus) {}
+
+    public record BulkAttendanceRequest(
+            @NotEmpty List<Long> registrationIds,
+            @NotNull AttendanceStatus attendanceStatus
+    ) {}
+
+    public record EventAttendanceReportDto(
+            Long eventId,
+            String eventTitle,
+            int seatLimit,
+            long activeRegisteredCount,
+            long cancelledCount,
+            long presentCount,
+            long absentCount,
+            long pendingCount,
+            double attendanceRatePercent
+    ) {}
+
+    public record AddTeamMemberRequest(
+            @NotBlank @Size(min = 3, max = 160) String identifier
+    ) {}
+
+    public record UpdateTeamStatusRequest(@NotNull TeamStatus status) {}
 }

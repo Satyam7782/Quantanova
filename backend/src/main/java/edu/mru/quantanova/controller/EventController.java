@@ -5,6 +5,7 @@ import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.event.EventDtos.EventDto;
 import edu.mru.quantanova.dto.event.EventDtos.EventRequest;
 import edu.mru.quantanova.entity.enums.EventStatus;
+import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.service.AdminService;
 import edu.mru.quantanova.service.EventService;
@@ -35,11 +36,28 @@ public class EventController {
     }
 
     @GetMapping
-    @Operation(summary = "List club events (paginated)")
+    @Operation(summary = "List public club events with search & filters (paginated)")
     public ResponseEntity<ApiResponse<PagedResponse<EventDto>>> list(
             @RequestParam(required = false) EventStatus status,
+            @RequestParam(required = false) RegistrationStatus registrationStatus,
+            @RequestParam(required = false) Boolean teamOnly,
+            @RequestParam(required = false) String q,
             @PageableDefault(size = 20, sort = "eventDatetime") Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.ok("Events loaded", eventService.listEvents(status, pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Events loaded", eventService.listEvents(false, status, registrationStatus, teamOnly, q, pageable)));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("@perm.has(authentication, 'EVENTS_MANAGE') or @perm.has(authentication, 'ATTENDANCE_EXPORT')")
+    @Operation(summary = "List all events including drafts for administration")
+    public ResponseEntity<ApiResponse<PagedResponse<EventDto>>> listAllForAdmin(
+            @RequestParam(required = false) EventStatus status,
+            @RequestParam(required = false) RegistrationStatus registrationStatus,
+            @RequestParam(required = false) Boolean teamOnly,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 20, sort = "eventDatetime") Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Admin events loaded", eventService.listEvents(true, status, registrationStatus, teamOnly, q, pageable)));
     }
 
     @GetMapping("/{slug}")

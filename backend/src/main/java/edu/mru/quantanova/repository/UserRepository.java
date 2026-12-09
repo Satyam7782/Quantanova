@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
+    Optional<User> findByStudentIdIgnoreCase(String studentId);
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByStudentIdIgnoreCase(String studentId);
     long countByRole(Role role);

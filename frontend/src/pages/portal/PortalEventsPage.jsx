@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Users } from 'lucide-react';
+import { Calendar, MapPin, Search, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   Badge,
@@ -11,9 +11,11 @@ import {
   CardTitle,
   EmptyState,
   ErrorState,
+  Input,
   LoadingState,
   Modal,
   SectionHeading,
+  Select,
 } from '../../components/ui';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
@@ -32,13 +34,16 @@ export function PortalEventsPage() {
   const [registrations, setRegistrations] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [searchInput, setSearchInput] = useState('');
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
   async function loadEvents() {
     setLoading(true);
     setError('');
     try {
       const [evtRes, regRes] = await Promise.all([
-        studentService.getEvents(),
+        studentService.getEvents({ status: statusFilter, q: query }),
         studentService.getMyRegistrations(),
       ]);
       setEvents(evtRes?.data?.content || []);
@@ -52,7 +57,7 @@ export function PortalEventsPage() {
 
   useEffect(() => {
     loadEvents();
-  }, []);
+  }, [statusFilter, query]);
 
   async function handleRegister(eventId) {
     setBusyId(eventId);
@@ -105,6 +110,38 @@ export function PortalEventsPage() {
           </Button>
         </div>
 
+        <form
+          className="grid grid-cols-1 md:grid-cols-3 gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setQuery(searchInput.trim());
+          }}
+        >
+          <div className="md:col-span-2 flex gap-2">
+            <Input
+              aria-label="Search portal events"
+              placeholder="Search events by title or venue..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            <Button type="submit" variant="outline" size="sm" leftIcon={Search}>
+              Search
+            </Button>
+          </div>
+          <Select
+            aria-label="Filter events by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            placeholder={null}
+            options={[
+              { value: '', label: 'All Events' },
+              { value: 'UPCOMING', label: 'Upcoming' },
+              { value: 'ONGOING', label: 'Ongoing' },
+              { value: 'COMPLETED', label: 'Completed' },
+            ]}
+          />
+        </form>
+
         {!events.length ? (
           <EmptyState
             title="No Published Events Yet"
@@ -129,7 +166,12 @@ export function PortalEventsPage() {
                   <CardContent className="space-y-2 text-xs text-[#A3A3A3]">
                     <p className="flex items-center gap-2">
                       <Calendar className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
-                      <span>{new Date(evt.eventDatetime).toLocaleString()}</span>
+                      <span>
+                        {new Date(evt.eventDatetime).toLocaleString()}
+                        {evt.eventEndDatetime
+                          ? ` – ${new Date(evt.eventEndDatetime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                          : ''}
+                      </span>
                     </p>
                     <p className="flex items-center gap-2">
                       <MapPin className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
@@ -150,7 +192,7 @@ export function PortalEventsPage() {
                     {myReg ? (
                       <Badge variant="champagne">Registered</Badge>
                     ) : evt.allowTeamRegistration ? (
-                      <Button to="/portal/teams" variant="outline" size="sm">
+                      <Button to={`/portal/teams?eventId=${evt.id}`} variant="outline" size="sm">
                         Register via Team
                       </Button>
                     ) : (

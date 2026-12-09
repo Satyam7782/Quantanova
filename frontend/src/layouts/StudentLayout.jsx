@@ -25,8 +25,8 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
   const navigate = useNavigate();
 
   async function handleLogout() {
-    await logout();
     navigate('/login', { replace: true });
+    await logout();
   }
 
   const renderLinks = (onNavigate) => (

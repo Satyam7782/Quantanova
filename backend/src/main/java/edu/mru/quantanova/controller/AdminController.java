@@ -7,6 +7,7 @@ import edu.mru.quantanova.dto.admin.AdminDtos.AuditLogDto;
 import edu.mru.quantanova.dto.admin.AdminDtos.PublicConfigDto;
 import edu.mru.quantanova.dto.admin.AdminDtos.SystemSettingDto;
 import edu.mru.quantanova.dto.admin.AdminDtos.UpdateSettingRequest;
+import edu.mru.quantanova.entity.enums.MemberStatus;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.service.AdminService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -74,10 +75,10 @@ public class AdminController {
     @GetMapping(value = "/export/members", produces = "text/csv")
     @PreAuthorize("@perm.has(authentication, 'MEMBERS_READ')")
     @Operation(summary = "Export confirmed members directory as CSV")
-    public ResponseEntity<String> exportMembers() {
+    public ResponseEntity<String> exportMembers(@RequestParam(required = false) MemberStatus status) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=quantanova-members.csv")
                 .contentType(MediaType.parseMediaType("text/csv"))
-                .body(adminService.exportMembersCsv());
+                .body(adminService.exportMembersCsv(status));
     }
 }

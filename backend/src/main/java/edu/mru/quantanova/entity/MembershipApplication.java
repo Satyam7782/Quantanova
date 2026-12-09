@@ -48,6 +48,12 @@ public class MembershipApplication extends BaseAuditEntity {
     @Column(name = "areas_of_interest", nullable = false, columnDefinition = "TEXT")
     private String areasOfInterest;
 
+    @Column(name = "skills", columnDefinition = "TEXT")
+    private String skills;
+
+    @Column(name = "experience", columnDefinition = "TEXT")
+    private String experience;
+
     @Column(name = "skills_experience", nullable = false, columnDefinition = "TEXT")
     private String skillsExperience;
 
@@ -86,6 +92,10 @@ public class MembershipApplication extends BaseAuditEntity {
     public void setContactInfo(String contactInfo) { this.contactInfo = contactInfo; }
     public String getAreasOfInterest() { return areasOfInterest; }
     public void setAreasOfInterest(String areasOfInterest) { this.areasOfInterest = areasOfInterest; }
+    public String getSkills() { return skills; }
+    public void setSkills(String skills) { this.skills = skills; }
+    public String getExperience() { return experience; }
+    public void setExperience(String experience) { this.experience = experience; }
     public String getSkillsExperience() { return skillsExperience; }
     public void setSkillsExperience(String skillsExperience) { this.skillsExperience = skillsExperience; }
     public MembershipCategory getMembershipCategory() { return membershipCategory; }

@@ -2,6 +2,7 @@ package edu.mru.quantanova.service;
 
 import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.membership.MembershipDtos.MemberDto;
+import edu.mru.quantanova.dto.membership.MembershipDtos.MemberProfileDto;
 import edu.mru.quantanova.dto.membership.MembershipDtos.MembershipApplicationDto;
 import edu.mru.quantanova.dto.membership.MembershipDtos.ReviewApplicationRequest;
 import edu.mru.quantanova.dto.membership.MembershipDtos.SubmitApplicationRequest;
@@ -11,6 +12,7 @@ import edu.mru.quantanova.entity.MembershipApplication;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.ApplicationStatus;
 import edu.mru.quantanova.entity.enums.MemberStatus;
+import edu.mru.quantanova.entity.enums.MembershipCategory;
 import edu.mru.quantanova.entity.enums.Role;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.DuplicateResourceException;
@@ -68,6 +70,15 @@ public class MembershipService {
                     throw new DuplicateResourceException("You already have an active membership application in review");
                 });
 
+        String skills = request.skills() != null && !request.skills().isBlank() ? request.skills().trim() : null;
+        String experience = request.experience() != null && !request.experience().isBlank() ? request.experience().trim() : null;
+        String combinedSkillsExp = request.skillsExperience() != null && !request.skillsExperience().isBlank()
+                ? request.skillsExperience().trim()
+                : buildCombinedSkillsExperience(skills, experience);
+        if (combinedSkillsExp.isBlank()) {
+            throw new BusinessRuleException("SKILLS_REQUIRED", "Skills or experience details are required");
+        }
+
         MembershipApplication app = new MembershipApplication();
         app.setUser(user);
         app.setFullName(request.fullName().trim());
@@ -77,7 +88,9 @@ public class MembershipService {
         app.setAcademicYear(request.academicYear().trim());
         app.setContactInfo(request.contactInfo().trim());
         app.setAreasOfInterest(request.areasOfInterest().trim());
-        app.setSkillsExperience(request.skillsExperience().trim());
+        app.setSkills(skills);
+        app.setExperience(experience);
+        app.setSkillsExperience(combinedSkillsExp);
         app.setMembershipCategory(request.membershipCategory());
         app.setStatus(ApplicationStatus.PENDING);
 
@@ -95,10 +108,14 @@ public class MembershipService {
     }
 
     @Transactional(readOnly = true)
-    public PagedResponse<MembershipApplicationDto> listApplications(ApplicationStatus status, Pageable pageable) {
-        Page<MembershipApplicationDto> page = (status != null
-                ? applicationRepository.findByStatus(status, pageable)
-                : applicationRepository.findAll(pageable))
+    public PagedResponse<MembershipApplicationDto> listApplications(
+            ApplicationStatus status,
+            MembershipCategory category,
+            String q,
+            Pageable pageable) {
+        String cleanQuery = q != null ? q.trim() : null;
+        Page<MembershipApplicationDto> page = applicationRepository
+                .searchApplications(status, category, cleanQuery, pageable)
                 .map(mapper::toApplicationDto);
         return PagedResponse.from(page);
     }
@@ -159,12 +176,43 @@ public class MembershipService {
     }
 
     @Transactional(readOnly = true)
-    public PagedResponse<MemberDto> listMembers(MemberStatus status, Pageable pageable) {
-        Page<MemberDto> page = (status != null
-                ? memberRepository.findByStatus(status, pageable)
-                : memberRepository.findAll(pageable))
+    public PagedResponse<MemberDto> listMembers(
+            MemberStatus status,
+            MembershipCategory category,
+            String q,
+            Pageable pageable) {
+        String cleanQuery = q != null ? q.trim() : null;
+        Page<MemberDto> page = memberRepository
+                .searchMembers(status, category, cleanQuery, pageable)
                 .map(mapper::toMemberDto);
         return PagedResponse.from(page);
+    }
+
+    @Transactional(readOnly = true)
+    public MemberProfileDto getMemberProfile(Long memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        MembershipApplication app = member.getApplication();
+        User u = member.getUser();
+        return new MemberProfileDto(
+                mapper.toMemberDto(member),
+                u.getAcademicYear(),
+                u.getPhone(),
+                app.getContactInfo(),
+                app.getAreasOfInterest(),
+                app.getSkills(),
+                app.getExperience(),
+                app.getSkillsExperience(),
+                app.getReviewedAt(),
+                app.getReviewNotes()
+        );
+    }
+
+    private static String buildCombinedSkillsExperience(String skills, String experience) {
+        if (skills == null && experience == null) return "";
+        if (experience == null) return "Skills: " + skills;
+        if (skills == null) return "Experience: " + experience;
+        return "Skills: " + skills + "\nExperience: " + experience;
     }
 
     @Transactional

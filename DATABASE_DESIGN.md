@@ -54,6 +54,8 @@ erDiagram
         varchar academic_year
         varchar contact_info
         text areas_of_interest
+        text skills
+        text experience
         text skills_experience
         enum membership_category
         enum status
@@ -86,6 +88,7 @@ erDiagram
         text description
         varchar poster_url
         datetime event_datetime
+        datetime event_end_datetime
         varchar venue
         varchar eligibility
         datetime registration_deadline

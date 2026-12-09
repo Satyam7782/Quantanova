@@ -19,11 +19,11 @@
 | **Health** | `/api/v1/health` | `GET /` (Public runtime health + `membershipFeeEnabled` flag) |
 | **Auth** | `/api/v1/auth` | `GET /csrf` (Public CSRF cookie bootstrap), `POST /register` (Public, `STUDENT` only, configurable email domain validation), `POST /login` (Public + rate-limited + 5-fail lockout), `POST /refresh` (Public, `HttpOnly` cookie + `X-XSRF-TOKEN`), `POST /logout` (Cookie revocation + `X-XSRF-TOKEN`), `POST /recovery-request` (Public, 15-min SHA-256 token), `POST /reset-password` (Public, single-use token verification), `GET /me` (Auth), `POST /change-password` (Auth) |
 | **Users** | `/api/v1/users` | `GET /me`, `PUT /me` (Auth); `GET /` (`USERS_MANAGE` \| `MEMBERS_READ`); `PATCH /{id}/role` (`USERS_MANAGE` / `SUPER_ADMIN` only) |
-| **Membership Applications** | `/api/v1/membership-applications` | `POST /`, `GET /me` (Auth); `GET /` (`APPLICATIONS_REVIEW` \| `MEMBERS_READ`); `PATCH /{id}/review` (`APPLICATIONS_REVIEW`) |
-| **Members** | `/api/v1/members` | `GET /me` (Auth); `GET /` (`MEMBERS_READ`); `PATCH /{id}/status` (`MEMBERS_MANAGE`) |
-| **Events** | `/api/v1/events` | `GET /`, `GET /{slug}` (Public); `POST /`, `PUT /{id}`, `DELETE /{id}` (`EVENTS_MANAGE`); `GET /{id}/export` (`ATTENDANCE_EXPORT`, `text/csv`) |
-| **Event Registrations** | `/api/v1/event-registrations` | `POST /individual/{eventId}`, `GET /me`, `POST /{id}/cancel` (Auth); `GET /event/{eventId}` (`EVENTS_MANAGE` \| `ATTENDANCE_EXPORT`); `PATCH /{id}/attendance` (`ATTENDANCE_EXPORT`) |
-| **Teams** | `/api/v1/teams` | `POST /`, `POST /join`, `GET /me` (Auth); `GET /event/{eventId}` (`TEAMS_MANAGE` \| `EVENTS_MANAGE`) |
+| **Membership Applications** | `/api/v1/membership-applications` | `POST /` (accepts separated `skills`, `experience`, `skillsExperience`), `GET /me` (Auth); `GET /` (`status`, `category`, `q` search + pagination; `APPLICATIONS_REVIEW` \| `MEMBERS_READ`); `PATCH /{id}/review` (`APPLICATIONS_REVIEW`) |
+| **Members** | `/api/v1/members` | `GET /me` (Auth); `GET /` (`status`, `category`, `q` search + pagination; `MEMBERS_READ`); `GET /{id}` (`MemberProfileDto`, `MEMBERS_READ`); `PATCH /{id}/status` (`MEMBERS_MANAGE`) |
+| **Events** | `/api/v1/events` | `GET /` (`status`, `registrationStatus`, `teamOnly`, `q` search, excludes drafts), `GET /{slug}` (Public); `GET /admin` (includes drafts, `EVENTS_MANAGE` \| `ATTENDANCE_EXPORT`); `POST /`, `PUT /{id}`, `DELETE /{id}` (`EVENTS_MANAGE`, includes `eventEndDatetime`); `GET /{id}/export` (`ATTENDANCE_EXPORT`, `text/csv`) |
+| **Event Registrations** | `/api/v1/event-registrations` | `POST /individual/{eventId}`, `GET /me`, `POST /{id}/cancel` (Auth, cleans team rosters when leaving); `GET /event/{eventId}`, `GET /event/{eventId}/report` (`EVENTS_MANAGE` \| `ATTENDANCE_EXPORT`); `PATCH /{id}/attendance`, `PATCH /event/{eventId}/attendance/bulk` (`ATTENDANCE_EXPORT`) |
+| **Teams** | `/api/v1/teams` | `POST /`, `POST /join`, `GET /me` (Auth); `POST /{id}/members` (Leader or `TEAMS_MANAGE`); `GET /event/{eventId}` (`TEAMS_MANAGE` \| `EVENTS_MANAGE`); `PATCH /{id}/status` (`TEAMS_MANAGE`) |
 | **Domains** | `/api/v1/domains` | `GET /` (Public) |
 | **Projects** | `/api/v1/projects` | `GET /`, `GET /{id}` (Public); `POST /` (`TECHNICAL_CONTENT_MANAGE` \| `STUDENT` \| `MEMBER`); `DELETE /{id}` (`TECHNICAL_CONTENT_MANAGE`) |
 | **Committee** | `/api/v1/committee` | `GET /` (Public); `POST /` (`COMMITTEE_MANAGE`) |
@@ -32,4 +32,4 @@
 | **Gallery** | `/api/v1/gallery` | `GET /` (Public); `POST /` (`GALLERY_MANAGE`) |
 | **Resources** | `/api/v1/resources` | `GET /` (Public filters `membersOnly=false`; authenticated members/admins see all); `POST /` (`TECHNICAL_CONTENT_MANAGE`) |
 | **Contact** | `/api/v1/contact` | `POST /` (Public, rate-limited); `GET /`, `PATCH /{id}/status` (`CONTACT_MANAGE`) |
-| **Admin** | `/api/v1/admin` | `GET /public-config` (Public); `GET /dashboard` (Any Admin); `GET /settings` (`SETTINGS_MANAGE` \| `PRESIDENT`); `PUT /settings/{key}` (`SETTINGS_MANAGE`); `GET /audit-logs` (`AUDIT_LOGS_READ`); `GET /export/members` (`MEMBERS_READ`, `text/csv`) |
+| **Admin** | `/api/v1/admin` | `GET /public-config` (Public); `GET /dashboard` (Any Admin); `GET /settings` (`SETTINGS_MANAGE` \| `PRESIDENT`); `PUT /settings/{key}` (`SETTINGS_MANAGE`); `GET /audit-logs` (`AUDIT_LOGS_READ`); `GET /export/members` (optional `status` filter; `MEMBERS_READ`, `text/csv`) |

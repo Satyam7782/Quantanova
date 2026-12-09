@@ -1,5 +1,6 @@
-import { Copy, Plus, Users } from 'lucide-react';
+import { Copy, Plus, UserPlus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Badge,
   Button,
@@ -17,6 +18,7 @@ import {
   SectionHeading,
   Select,
 } from '../../components/ui';
+import { useAuth } from '../../hooks/useAuth';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { studentService } from '../../services/studentService';
@@ -27,15 +29,20 @@ export function PortalTeamsPage() {
     description: 'Create or join 6–7 member teams for MRU–QuantaNova team events.',
   });
 
+  const { user } = useAuth();
   const { addToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const initialEventId = searchParams.get('eventId') || '';
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [teams, setTeams] = useState([]);
   const [teamEvents, setTeamEvents] = useState([]);
 
-  const [selectedEventId, setSelectedEventId] = useState('');
+  const [selectedEventId, setSelectedEventId] = useState(initialEventId);
   const [teamName, setTeamName] = useState('');
   const [joinCode, setJoinCode] = useState('');
+  const [inviteInputs, setInviteInputs] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   async function loadTeams() {
@@ -98,6 +105,25 @@ export function PortalTeamsPage() {
       await loadTeams();
     } catch (err) {
       addToast({ title: 'Join Failed', message: err?.message || 'Unable to join team.', tone: 'warning' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleAddMember(teamId) {
+    const identifier = (inviteInputs[teamId] || '').trim();
+    if (!identifier) {
+      addToast({ title: 'Validation', message: 'Enter teammate Student ID or University Email.', tone: 'warning' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await studentService.addTeamMember(teamId, identifier);
+      addToast({ title: 'Teammate Added', message: 'Participant added and registered under your team.', tone: 'success' });
+      setInviteInputs((prev) => ({ ...prev, [teamId]: '' }));
+      await loadTeams();
+    } catch (err) {
+      addToast({ title: 'Add Member Failed', message: err?.message || 'Unable to add teammate.', tone: 'warning' });
     } finally {
       setSubmitting(false);
     }
@@ -225,6 +251,33 @@ export function PortalTeamsPage() {
                       </li>
                     ))}
                   </ul>
+
+                  <p className="text-[11px] text-[#A3A3A3]">
+                    {team.memberCount >= team.minTeamSize
+                      ? `Minimum requirement met (${team.minTeamSize}–${team.maxTeamSize} participants).`
+                      : `Requires at least ${team.minTeamSize - team.memberCount} more member(s) to confirm team (${team.minTeamSize}–${team.maxTeamSize}).`}
+                  </p>
+
+                  {user?.id === team.leaderUserId && team.memberCount < team.maxTeamSize && team.status !== 'CANCELLED' && (
+                    <div className="pt-2 border-t border-[#252525] flex gap-2">
+                      <Input
+                        aria-label={`Add teammate to ${team.teamName}`}
+                        placeholder="Student ID or Email"
+                        value={inviteInputs[team.id] || ''}
+                        onChange={(e) => setInviteInputs((prev) => ({ ...prev, [team.id]: e.target.value }))}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        loading={submitting}
+                        leftIcon={UserPlus}
+                        onClick={() => handleAddMember(team.id)}
+                      >
+                        Add
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

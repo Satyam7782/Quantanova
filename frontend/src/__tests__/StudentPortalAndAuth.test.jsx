@@ -163,7 +163,8 @@ describe('Phase 5 Authentication & Student Portal', () => {
 
     fireEvent.change(screen.getByLabelText(/Contact Information/i), { target: { value: '+91-9999999999' } });
     fireEvent.change(screen.getByLabelText(/Areas of Interest/i), { target: { value: 'Quantum Computing' } });
-    fireEvent.change(screen.getByLabelText(/Skills & Experience/i), { target: { value: 'Python and Qiskit basics' } });
+    fireEvent.change(screen.getByLabelText(/^Skills/i), { target: { value: 'Python and Qiskit' } });
+    fireEvent.change(screen.getByLabelText(/^Experience/i), { target: { value: 'Beginner labs' } });
 
     fireEvent.click(screen.getByRole('button', { name: /Submit Application/i }));
 
