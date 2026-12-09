@@ -1,11 +1,13 @@
 package edu.mru.quantanova.exception;
 
 import edu.mru.quantanova.dto.ApiError;
+import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -25,23 +27,52 @@ public class GlobalExceptionHandler {
         for (FieldError err : ex.getBindingResult().getFieldErrors()) {
             fieldErrors.put(err.getField(), err.getDefaultMessage());
         }
-        String correlationId = UUID.randomUUID().toString();
         return ResponseEntity.badRequest()
-                .body(ApiError.of("VALIDATION_ERROR", "Request validation failed", fieldErrors, correlationId));
+                .body(ApiError.of("VALIDATION_ERROR", "Request validation failed", fieldErrors, UUID.randomUUID().toString()));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("VALIDATION_ERROR", ex.getMessage(), null, UUID.randomUUID().toString()));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
-        String correlationId = UUID.randomUUID().toString();
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiError.of("NOT_FOUND", ex.getMessage(), null, correlationId));
+                .body(ApiError.of("NOT_FOUND", ex.getMessage(), null, UUID.randomUUID().toString()));
+    }
+
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ApiError> handleDuplicate(DuplicateResourceException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("CONFLICT", ex.getMessage(), null, UUID.randomUUID().toString()));
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ApiError> handleBusinessRule(BusinessRuleException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiError.of(ex.getCode(), ex.getMessage(), null, UUID.randomUUID().toString()));
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiError> handleUnauthorized(UnauthorizedException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiError.of("UNAUTHORIZED", ex.getMessage(), null, UUID.randomUUID().toString()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
-        String correlationId = UUID.randomUUID().toString();
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiError.of("ACCESS_DENIED", "You do not have permission to perform this action", null, correlationId));
+                .body(ApiError.of("ACCESS_DENIED", "You do not have permission to perform this action", null, UUID.randomUUID().toString()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String correlationId = UUID.randomUUID().toString();
+        log.warn("Data integrity violation [correlationId={}]", correlationId);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("DATA_CONFLICT", "Operation conflicts with existing records", null, correlationId));
     }
 
     @ExceptionHandler(Exception.class)

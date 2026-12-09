@@ -1,0 +1,67 @@
+package edu.mru.quantanova.controller;
+
+import edu.mru.quantanova.dto.ApiResponse;
+import edu.mru.quantanova.dto.PagedResponse;
+import edu.mru.quantanova.dto.content.ContentDtos.ProjectDto;
+import edu.mru.quantanova.dto.content.ContentDtos.ProjectRequest;
+import edu.mru.quantanova.entity.enums.ProjectStatus;
+import edu.mru.quantanova.security.CustomUserDetails;
+import edu.mru.quantanova.service.ContentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/projects")
+@Tag(name = "Projects", description = "Student projects and research showcases")
+public class ProjectController {
+
+    private final ContentService contentService;
+
+    public ProjectController(ContentService contentService) {
+        this.contentService = contentService;
+    }
+
+    @GetMapping
+    @Operation(summary = "List projects with optional domain or status filter")
+    public ResponseEntity<ApiResponse<PagedResponse<ProjectDto>>> list(
+            @RequestParam(required = false) String domainSlug,
+            @RequestParam(required = false) ProjectStatus status,
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Projects loaded", contentService.listProjects(domainSlug, status, pageable)));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get project details by ID")
+    public ResponseEntity<ApiResponse<ProjectDto>> get(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok("Project loaded", contentService.getProject(id)));
+    }
+
+    @PostMapping
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE') or hasAnyRole('STUDENT','MEMBER')")
+    @Operation(summary = "Submit a project")
+    public ResponseEntity<ApiResponse<ProjectDto>> create(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @Valid @RequestBody ProjectRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("Project submitted", contentService.createProject(principal.getUserId(), request)));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("@perm.has(authentication, 'TECHNICAL_CONTENT_MANAGE')")
+    @Operation(summary = "Delete a project (Admin)")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long id) {
+        contentService.deleteProject(principal.getUserId(), id);
+        return ResponseEntity.ok(ApiResponse.ok("Project deleted", null));
+    }
+}

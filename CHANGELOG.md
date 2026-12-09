@@ -2,33 +2,26 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.4.0-phase4] - 2026-12-09
+### Added
+- Implemented complete Java 21 + Spring Boot 3.4 REST backend across 18 JPA entities, 18 repositories, DTOs, `DomainMapper`, and 17 REST controllers under `/api/v1/*`.
+- Integrated Spring Security 6, BCrypt(12), JWT access tokens + SHA-256 `HttpOnly` refresh token rotation, 5-attempt account lockout, IP rate limiting (`RateLimitingFilter`), `@PreAuthorize` RBAC `PermissionGuard`, `AuditService`, and `BootstrapAdminRunner`.
+- Integrated `springdoc-openapi` Swagger UI (`/swagger-ui.html`, `/v3/api-docs`).
+- Implemented membership approval -> member provisioning (`feeRequired=false`), pessimistic-locked event capacity & team size (6–7) enforcement, cancellation cutoff rules, and CSV exports.
+- Added JUnit 5, Mockito, `@DataJpaTest`, and `@SpringBootTest` `MockMvc` test suite (`15/15` passing) plus `database/scripts/init_quantanova_db.sql`.
+
 ## [0.3.0-phase3] - 2026-12-08
 ### Added
-- Built all 12 official MRU–QuantaNova public website pages (`Home`, `About Us`, `Domains`, `Events`, `Our Team`, `Membership`, `Projects & Research`, `Collaborations`, `Resources`, `Gallery`, `Achievements`, `Contact Us`).
-- Added `usePageMeta` SEO metadata hook, `publicService` API client with clearly labelled `[Sample]` preview fallbacks, and honest `/api/v1/contact` submission handling.
-- Added `PublicWebsite.test.jsx` covering all 12 routes, filters, modals, provisional fee notice, team archives, and contact form validation/error states (`29/29` total frontend tests passing).
-
-### Fixed
-- Added direct `to` router link rendering to `Button` so CTA buttons do not nest `<button>` inside `<a>`.
-- Removed overlaid double `<select>` arrow in `SelectDropdown.jsx` and cleaned literal backticks on `ContactPage.jsx`.
+- Built all 12 official MRU–QuantaNova public website pages, SEO metadata, API/sample service integration, and RTL test suite (`29/29` passing).
 
 ## [0.2.1-phase2-qa] - 2026-12-08
 ### Fixed & Verified
-- Locked desktop sidebars in `AdminLayout` and `StudentLayout` to `lg:sticky lg:top-0 lg:h-screen` so navigation scrolls cleanly within `768px`-tall laptop viewports without pushing footer links below the fold.
-- Repositioned `ToastViewport` to `top-20` with `pointer-events-none` container and capped stack size at 3 toasts so notifications do not occlude bottom action controls.
-- Completed visual & interactive browser QA across `/`, `/design-system`, `/portal`, and `/admin` at `375×812`, `768×1024`, `1366×768`, and `1920×1080`, plus post-fix Vitest (`12/12`) and Vite production build (`2.33 s`).
+- Locked desktop sidebars in `AdminLayout` and `StudentLayout`, repositioned `ToastViewport` to `top-20`, and verified across 4 viewports.
 
 ## [0.2.0-phase2] - 2026-12-08
 ### Added
-- Strict Black/Charcoal/Gold CSS design tokens, Tailwind theme tokens, `Manrope` + `Inter` typography, and `prefers-reduced-motion` safeguards.
-- Complete reusable UI component library (`frontend/src/components/ui/`) and accessible toast notification system (`ToastContext` / `useToast`).
-- Restrained quantum and scientific visual components (`QuantumOrbital`, `ScientificLinePattern`, `ParticleLattice`, `TechnicalDiagram`, `MediaFrame`).
-- Distinct responsive layouts (`PublicLayout` with `Navbar`/`Footer`, `StudentLayout`, `AdminLayout`) and interactive `/design-system` specimen route.
-- Design documentation (`docs/DESIGN_SYSTEM.md`) and React Testing Library component/layout test suite (`12/12` passing).
+- Implemented strict Black/Charcoal/Gold design system, reusable UI component library, quantum visuals, and three layouts.
 
 ## [0.1.0-phase1] - 2026-12-08
 ### Added
-- Initialized Git repository and modular workspace structure (`frontend/`, `backend/`, `database/`, `docs/`, `assets/`, `scripts/`).
-- Created `.gitignore` and `.env.example` with zero hardcoded credentials.
-- Authored core documentation: `README.md`, `PROJECT_REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_DOCUMENTATION.md`, `SECURITY.md`, `DEVELOPMENT_PROGRESS.md`.
-- Created initial React + Vite + Tailwind CSS frontend foundation and Spring Boot 3.4 + Flyway backend foundation.
+- Initialized Git repository, folder structure, documentation, frontend foundation, and Flyway backend foundation.

@@ -1,48 +1,35 @@
-# API ARCHITECTURE — MRU–QuantaNova
+# API ARCHITECTURE & REFERENCE — MRU–QuantaNova
 
 **Base URL:** `/api/v1`  
-**Format:** `application/json` (UTF-8), ISO-8601 UTC/offset timestamps
+**Interactive OpenAPI / Swagger UI:** `/swagger-ui.html`  
+**OpenAPI Spec JSON:** `/v3/api-docs`  
+**Format:** `application/json` (UTF-8), ISO-8601 UTC timestamps
 
-## 1. Conventions & Envelopes
+## 1. Response & Error Envelopes
 
-- **Naming:** Plural lowercase kebab-case nouns (`/membership-applications`, `/event-registrations`).
-- **Success Response:**
-  ```json
-  {
-    "success": true,
-    "message": "Operation completed",
-    "data": {},
-    "timestamp": "2026-12-08T14:20:00Z"
-  }
-  ```
-- **Error Response (Sanitized — Never Leaks Stack Traces or SQL):**
-  ```json
-  {
-    "success": false,
-    "code": "VALIDATION_ERROR",
-    "message": "Request validation failed",
-    "fieldErrors": { "email": "Must be a valid email address" },
-    "correlationId": "c7a91e4b-...",
-    "timestamp": "2026-12-08T14:20:00Z"
-  }
-  ```
+- **Success (`ApiResponse<T>`):** `{ "success": true, "message": "...", "data": ..., "timestamp": "..." }`
+- **Paginated List (`PagedResponse<T>`):** `{ "content": [...], "page": 0, "size": 20, "totalElements": 0, "totalPages": 0, "last": true }`
+- **Error (`ApiError`):** `{ "success": false, "code": "VALIDATION_ERROR", "message": "...", "fieldErrors": {...}, "correlationId": "uuid", "timestamp": "..." }`
+- **Common Error Codes:** `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `ACCESS_DENIED` (403), `NOT_FOUND` (404), `CONFLICT` / `DATA_CONFLICT` (409), `EVENT_FULL` / `TEAM_SIZE_EXCEEDED` / `DEADLINE_PASSED` / `INVALID_TRANSITION` (422), `RATE_LIMITED` (429).
 
-## 2. Endpoint Groups
+## 2. Implemented Endpoint Groups
 
-| Group | Base Path | Primary Operations & Access |
+| Group | Base Path | Endpoints & Security |
 | :--- | :--- | :--- |
-| **Auth** | `/api/v1/auth` | `POST /register` (Student only), `POST /login`, `POST /refresh`, `POST /logout`, `GET /me` |
-| **Users** | `/api/v1/users` | `GET/PUT /me` (authenticated profile), admin user listing/role assignment (`SUPER_ADMIN`) |
-| **Members** | `/api/v1/members` | `GET /me` (confirmed student membership), admin member directory/status updates |
-| **Membership Applications** | `/api/v1/membership-applications` | `POST /` (apply), `GET /me` (status), `GET /` & `PATCH /{id}/review` (Admin approve/reject) |
-| **Events** | `/api/v1/events` | `GET /` & `GET /{slug}` (Public + live seats), `POST/PUT/DELETE /{id}` (Admin), `GET /{id}/export` (CSV) |
-| **Event Registrations** | `/api/v1/event-registrations` | `POST /individual`, `GET /me`, `POST /{id}/cancel`, `GET /event/{eventId}` & `PATCH /{id}/attendance` (Admin) |
-| **Teams** | `/api/v1/teams` | `POST /` (create team with size limits), `POST /join` (by `teamCode`), `GET /me`, `GET /event/{eventId}` (Admin) |
-| **Committee** | `/api/v1/committee` | `GET /` (Public executive team), `POST/PUT/DELETE` (Admin) |
-| **Projects** | `/api/v1/projects` | `GET /` (Public filterable by domain/status), `POST/PUT/DELETE` (Admin) |
-| **Achievements** | `/api/v1/achievements` | `GET /` (Public), `POST/PUT/DELETE` (Admin) |
-| **Announcements** | `/api/v1/announcements` | `GET /` (Public published notices), `POST/PUT/DELETE` (Admin) |
-| **Gallery** | `/api/v1/gallery` | `GET /` (Public media), `POST/DELETE` (Admin validated image upload) |
-| **Resources** | `/api/v1/resources` | `GET /` (Public/Member-gated learning resources + 11 domains), `POST/PUT/DELETE` (Admin) |
-| **Contact** | `/api/v1/contact` | `POST /` (Public rate-limited submission), `GET /` & `PATCH /{id}/status` (Admin inbox) |
-| **Admin** | `/api/v1/admin` | `GET /dashboard` (real DB metrics), `GET/PUT /settings` (incl. `membershipFeeEnabled`), `GET /audit-logs`, `GET /domains` |
+| **Health** | `/api/v1/health` | `GET /` (Public runtime health + `membershipFeeEnabled` flag) |
+| **Auth** | `/api/v1/auth` | `POST /register` (Public, `STUDENT` only), `POST /login` (Public + rate-limited + 5-fail lockout), `POST /refresh` (Public, `HttpOnly` cookie), `POST /logout`, `POST /recovery-request` (Public), `GET /me` (Auth), `POST /change-password` (Auth) |
+| **Users** | `/api/v1/users` | `GET /me`, `PUT /me` (Auth); `GET /` (`USERS_MANAGE` \| `MEMBERS_READ`); `PATCH /{id}/role` (`USERS_MANAGE` / `SUPER_ADMIN` only) |
+| **Membership Applications** | `/api/v1/membership-applications` | `POST /`, `GET /me` (Auth); `GET /` (`APPLICATIONS_REVIEW` \| `MEMBERS_READ`); `PATCH /{id}/review` (`APPLICATIONS_REVIEW`) |
+| **Members** | `/api/v1/members` | `GET /me` (Auth); `GET /` (`MEMBERS_READ`); `PATCH /{id}/status` (`MEMBERS_MANAGE`) |
+| **Events** | `/api/v1/events` | `GET /`, `GET /{slug}` (Public); `POST /`, `PUT /{id}`, `DELETE /{id}` (`EVENTS_MANAGE`); `GET /{id}/export` (`ATTENDANCE_EXPORT`, `text/csv`) |
+| **Event Registrations** | `/api/v1/event-registrations` | `POST /individual/{eventId}`, `GET /me`, `POST /{id}/cancel` (Auth); `GET /event/{eventId}` (`EVENTS_MANAGE` \| `ATTENDANCE_EXPORT`); `PATCH /{id}/attendance` (`ATTENDANCE_EXPORT`) |
+| **Teams** | `/api/v1/teams` | `POST /`, `POST /join`, `GET /me` (Auth); `GET /event/{eventId}` (`TEAMS_MANAGE` \| `EVENTS_MANAGE`) |
+| **Domains** | `/api/v1/domains` | `GET /` (Public) |
+| **Projects** | `/api/v1/projects` | `GET /`, `GET /{id}` (Public); `POST /` (`TECHNICAL_CONTENT_MANAGE` \| `STUDENT` \| `MEMBER`); `DELETE /{id}` (`TECHNICAL_CONTENT_MANAGE`) |
+| **Committee** | `/api/v1/committee` | `GET /` (Public); `POST /` (`COMMITTEE_MANAGE`) |
+| **Achievements** | `/api/v1/achievements` | `GET /` (Public); `POST /` (`ANNOUNCEMENTS_MANAGE`) |
+| **Announcements** | `/api/v1/announcements` | `GET /` (Public); `POST /` (`ANNOUNCEMENTS_MANAGE`) |
+| **Gallery** | `/api/v1/gallery` | `GET /` (Public); `POST /` (`GALLERY_MANAGE`) |
+| **Resources** | `/api/v1/resources` | `GET /` (Public filters `membersOnly=false`; authenticated members/admins see all); `POST /` (`TECHNICAL_CONTENT_MANAGE`) |
+| **Contact** | `/api/v1/contact` | `POST /` (Public, rate-limited); `GET /`, `PATCH /{id}/status` (`CONTACT_MANAGE`) |
+| **Admin** | `/api/v1/admin` | `GET /public-config` (Public); `GET /dashboard` (Any Admin); `GET /settings` (`SETTINGS_MANAGE` \| `PRESIDENT`); `PUT /settings/{key}` (`SETTINGS_MANAGE`); `GET /audit-logs` (`AUDIT_LOGS_READ`); `GET /export/members` (`MEMBERS_READ`, `text/csv`) |

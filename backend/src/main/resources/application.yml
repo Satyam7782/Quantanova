@@ -45,3 +45,13 @@ app:
   membership:
     fee-enabled: ${MEMBERSHIP_FEE_ENABLED:false}
     fee-amount-inr: ${MEMBERSHIP_FEE_AMOUNT_INR:500}
+  admin:
+    bootstrap:
+      enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+      name: ${ADMIN_BOOTSTRAP_NAME:QuantaNova Super Admin}
+      email: ${ADMIN_BOOTSTRAP_EMAIL:}
+      password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

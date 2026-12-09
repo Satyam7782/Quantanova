@@ -1,0 +1,208 @@
+package edu.mru.quantanova.service;
+
+import edu.mru.quantanova.dto.event.EventDtos.CreateTeamRequest;
+import edu.mru.quantanova.dto.event.EventDtos.JoinTeamRequest;
+import edu.mru.quantanova.dto.event.EventDtos.TeamDto;
+import edu.mru.quantanova.entity.Event;
+import edu.mru.quantanova.entity.EventRegistration;
+import edu.mru.quantanova.entity.Team;
+import edu.mru.quantanova.entity.TeamMember;
+import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
+import edu.mru.quantanova.entity.enums.RegistrationStatus;
+import edu.mru.quantanova.entity.enums.RegistrationType;
+import edu.mru.quantanova.entity.enums.TeamMemberRole;
+import edu.mru.quantanova.entity.enums.TeamStatus;
+import edu.mru.quantanova.exception.BusinessRuleException;
+import edu.mru.quantanova.exception.DuplicateResourceException;
+import edu.mru.quantanova.exception.ResourceNotFoundException;
+import edu.mru.quantanova.mapper.DomainMapper;
+import edu.mru.quantanova.repository.EventRegistrationRepository;
+import edu.mru.quantanova.repository.EventRepository;
+import edu.mru.quantanova.repository.TeamMemberRepository;
+import edu.mru.quantanova.repository.TeamRepository;
+import edu.mru.quantanova.repository.UserRepository;
+import java.security.SecureRandom;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class TeamService {
+
+    private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private final SecureRandom random = new SecureRandom();
+
+    private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
+    private final EventRepository eventRepository;
+    private final EventRegistrationRepository registrationRepository;
+    private final UserRepository userRepository;
+    private final EventService eventService;
+    private final DomainMapper mapper;
+    private final AuditService auditService;
+
+    public TeamService(
+            TeamRepository teamRepository,
+            TeamMemberRepository teamMemberRepository,
+            EventRepository eventRepository,
+            EventRegistrationRepository registrationRepository,
+            UserRepository userRepository,
+            EventService eventService,
+            DomainMapper mapper,
+            AuditService auditService) {
+        this.teamRepository = teamRepository;
+        this.teamMemberRepository = teamMemberRepository;
+        this.eventRepository = eventRepository;
+        this.registrationRepository = registrationRepository;
+        this.userRepository = userRepository;
+        this.eventService = eventService;
+        this.mapper = mapper;
+        this.auditService = auditService;
+    }
+
+    @Transactional
+    public TeamDto createTeam(Long userId, CreateTeamRequest request) {
+        User leader = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Event event = eventRepository.findByIdForUpdate(request.eventId())
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+        if (!event.isAllowTeamRegistration()) {
+            throw new BusinessRuleException("TEAM_NOT_ALLOWED", "This event supports individual registration only");
+        }
+        eventService.validateOpenForRegistration(event);
+
+        if (teamRepository.existsByEventIdAndTeamNameIgnoreCase(event.getId(), request.teamName().trim())) {
+            throw new DuplicateResourceException("A team with this name already exists for this event");
+        }
+
+        ensureNotAlreadyRegistered(event.getId(), userId);
+        ensureCapacityAvailable(event);
+
+        Team team = new Team();
+        team.setEvent(event);
+        team.setTeamName(request.teamName().trim());
+        team.setTeamCode(generateUniqueTeamCode());
+        team.setLeaderUser(leader);
+        team.setStatus(event.getMinTeamSize() <= 1 ? TeamStatus.CONFIRMED : TeamStatus.FORMING);
+        Team savedTeam = teamRepository.save(team);
+
+        TeamMember tm = new TeamMember();
+        tm.setTeam(savedTeam);
+        tm.setUser(leader);
+        tm.setMemberRole(TeamMemberRole.LEADER);
+        teamMemberRepository.save(tm);
+
+        registerTeamParticipant(event, leader, savedTeam);
+        auditService.record(leader, "TEAM_CREATED", "teams", savedTeam.getId().toString(), null);
+        return mapper.toTeamDto(savedTeam, teamMemberRepository.findByTeamId(savedTeam.getId()));
+    }
+
+    @Transactional
+    public TeamDto joinTeam(Long userId, JoinTeamRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Team team = teamRepository.findByTeamCodeForUpdate(request.teamCode().trim().toUpperCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Invalid team invite code"));
+        Event event = eventRepository.findByIdForUpdate(team.getEvent().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+        if (team.getStatus() == TeamStatus.CANCELLED) {
+            throw new BusinessRuleException("TEAM_CANCELLED", "This team has been cancelled");
+        }
+        eventService.validateOpenForRegistration(event);
+
+        if (teamMemberRepository.existsByTeamIdAndUserId(team.getId(), userId)) {
+            throw new DuplicateResourceException("You are already a member of this team");
+        }
+        ensureNotAlreadyRegistered(event.getId(), userId);
+
+        long currentTeamSize = teamMemberRepository.countByTeamId(team.getId());
+        if (currentTeamSize >= event.getMaxTeamSize()) {
+            throw new BusinessRuleException(
+                    "TEAM_SIZE_EXCEEDED",
+                    "Team has reached the maximum size of " + event.getMaxTeamSize() + " participants");
+        }
+
+        ensureCapacityAvailable(event);
+
+        TeamMember tm = new TeamMember();
+        tm.setTeam(team);
+        tm.setUser(user);
+        tm.setMemberRole(TeamMemberRole.MEMBER);
+        teamMemberRepository.save(tm);
+
+        if (currentTeamSize + 1 >= event.getMinTeamSize() && team.getStatus() == TeamStatus.FORMING) {
+            team.setStatus(TeamStatus.CONFIRMED);
+            teamRepository.save(team);
+        }
+
+        registerTeamParticipant(event, user, team);
+        auditService.record(user, "TEAM_JOINED", "teams", team.getId().toString(), null);
+        return mapper.toTeamDto(team, teamMemberRepository.findByTeamId(team.getId()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TeamDto> getMyTeams(Long userId) {
+        return teamMemberRepository.findByUserId(userId)
+                .stream()
+                .map(tm -> mapper.toTeamDto(tm.getTeam(), teamMemberRepository.findByTeamId(tm.getTeam().getId())))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TeamDto> getTeamsByEvent(Long eventId) {
+        return teamRepository.findByEventId(eventId)
+                .stream()
+                .map(t -> mapper.toTeamDto(t, teamMemberRepository.findByTeamId(t.getId())))
+                .toList();
+    }
+
+    private void ensureNotAlreadyRegistered(Long eventId, Long userId) {
+        registrationRepository.findByEventIdAndUserId(eventId, userId).ifPresent(existing -> {
+            if (existing.getStatus() == EventRegistrationStatus.REGISTERED) {
+                throw new DuplicateResourceException("You are already registered for this event");
+            }
+        });
+    }
+
+    private void ensureCapacityAvailable(Event event) {
+        long activeCount = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
+        if (activeCount >= event.getSeatLimit()) {
+            event.setRegistrationStatus(RegistrationStatus.FULL);
+            eventRepository.save(event);
+            throw new BusinessRuleException("EVENT_FULL", "Event seat capacity has been reached");
+        }
+    }
+
+    private void registerTeamParticipant(Event event, User user, Team team) {
+        long activeCount = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
+        EventRegistration reg = registrationRepository.findByEventIdAndUserId(event.getId(), user.getId())
+                .orElseGet(EventRegistration::new);
+        reg.setEvent(event);
+        reg.setUser(user);
+        reg.setTeam(team);
+        reg.setRegistrationType(RegistrationType.TEAM);
+        reg.setStatus(EventRegistrationStatus.REGISTERED);
+        reg.setCancelledAt(null);
+        registrationRepository.save(reg);
+
+        if (activeCount + 1 >= event.getSeatLimit()) {
+            event.setRegistrationStatus(RegistrationStatus.FULL);
+            eventRepository.save(event);
+        }
+    }
+
+    private String generateUniqueTeamCode() {
+        String code;
+        do {
+            StringBuilder sb = new StringBuilder("QN-");
+            for (int i = 0; i < 6; i++) {
+                sb.append(CODE_CHARS.charAt(random.nextInt(CODE_CHARS.length())));
+            }
+            code = sb.toString();
+        } while (teamRepository.findByTeamCode(code).isPresent());
+        return code;
+    }
+}

@@ -1,0 +1,289 @@
+package edu.mru.quantanova.service;
+
+import edu.mru.quantanova.dto.PagedResponse;
+import edu.mru.quantanova.dto.event.EventDtos.EventDto;
+import edu.mru.quantanova.dto.event.EventDtos.EventRegistrationDto;
+import edu.mru.quantanova.dto.event.EventDtos.EventRequest;
+import edu.mru.quantanova.dto.event.EventDtos.UpdateAttendanceRequest;
+import edu.mru.quantanova.entity.Event;
+import edu.mru.quantanova.entity.EventRegistration;
+import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
+import edu.mru.quantanova.entity.enums.EventStatus;
+import edu.mru.quantanova.entity.enums.RegistrationStatus;
+import edu.mru.quantanova.entity.enums.RegistrationType;
+import edu.mru.quantanova.exception.BusinessRuleException;
+import edu.mru.quantanova.exception.DuplicateResourceException;
+import edu.mru.quantanova.exception.ResourceNotFoundException;
+import edu.mru.quantanova.mapper.DomainMapper;
+import edu.mru.quantanova.repository.EventRegistrationRepository;
+import edu.mru.quantanova.repository.EventRepository;
+import edu.mru.quantanova.repository.UserRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class EventService {
+
+    private final EventRepository eventRepository;
+    private final EventRegistrationRepository registrationRepository;
+    private final UserRepository userRepository;
+    private final DomainMapper mapper;
+    private final AuditService auditService;
+
+    public EventService(
+            EventRepository eventRepository,
+            EventRegistrationRepository registrationRepository,
+            UserRepository userRepository,
+            DomainMapper mapper,
+            AuditService auditService) {
+        this.eventRepository = eventRepository;
+        this.registrationRepository = registrationRepository;
+        this.userRepository = userRepository;
+        this.mapper = mapper;
+        this.auditService = auditService;
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<EventDto> listEvents(EventStatus status, Pageable pageable) {
+        Page<Event> page = status != null
+                ? eventRepository.findByEventStatus(status, pageable)
+                : eventRepository.findByEventStatusNot(EventStatus.DRAFT, pageable);
+        return PagedResponse.from(page.map(e -> mapper.toEventDto(
+                e, registrationRepository.countByEventIdAndStatus(e.getId(), EventRegistrationStatus.REGISTERED))));
+    }
+
+    @Transactional(readOnly = true)
+    public EventDto getEventBySlug(String slug) {
+        Event event = eventRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        long count = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
+        return mapper.toEventDto(event, count);
+    }
+
+    @Transactional(readOnly = true)
+    public EventDto getEventById(Long id) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        long count = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
+        return mapper.toEventDto(event, count);
+    }
+
+    @Transactional
+    public EventDto createEvent(Long creatorId, EventRequest request) {
+        User creator = userRepository.findById(creatorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Creator not found"));
+        validateEventRules(request);
+
+        String slug = resolveUniqueSlug(request.slug(), request.title());
+
+        Event event = new Event();
+        applyEventFields(event, request, slug);
+        event.setCreatedBy(creator);
+        Event saved = eventRepository.save(event);
+        auditService.record(creator, "EVENT_CREATED", "events", saved.getId().toString(), null);
+        return mapper.toEventDto(saved, 0L);
+    }
+
+    @Transactional
+    public EventDto updateEvent(Long actorId, Long eventId, EventRequest request) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        validateEventRules(request);
+
+        String slug = (request.slug() != null && !request.slug().isBlank())
+                ? request.slug().trim().toLowerCase(Locale.ROOT)
+                : event.getSlug();
+        if (!slug.equals(event.getSlug()) && eventRepository.existsBySlug(slug)) {
+            throw new DuplicateResourceException("Event slug already exists");
+        }
+
+        applyEventFields(event, request, slug);
+        Event saved = eventRepository.save(event);
+        long count = registrationRepository.countByEventIdAndStatus(saved.getId(), EventRegistrationStatus.REGISTERED);
+        auditService.record(actor, "EVENT_UPDATED", "events", saved.getId().toString(), null);
+        return mapper.toEventDto(saved, count);
+    }
+
+    @Transactional
+    public void cancelOrDeleteEvent(Long actorId, Long eventId) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        event.setEventStatus(EventStatus.CANCELLED);
+        event.setRegistrationStatus(RegistrationStatus.CLOSED);
+        eventRepository.save(event);
+        auditService.record(actor, "EVENT_CANCELLED", "events", event.getId().toString(), null);
+    }
+
+    @Transactional
+    public EventRegistrationDto registerIndividual(Long userId, Long eventId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Event event = eventRepository.findByIdForUpdate(eventId)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+        validateOpenForRegistration(event);
+
+        EventRegistration existing = registrationRepository.findByEventIdAndUserId(eventId, userId).orElse(null);
+        if (existing != null && existing.getStatus() == EventRegistrationStatus.REGISTERED) {
+            throw new DuplicateResourceException("You are already registered for this event");
+        }
+
+        long activeCount = registrationRepository.countByEventIdAndStatus(eventId, EventRegistrationStatus.REGISTERED);
+        if (activeCount >= event.getSeatLimit()) {
+            event.setRegistrationStatus(RegistrationStatus.FULL);
+            eventRepository.save(event);
+            throw new BusinessRuleException("EVENT_FULL", "Event seat capacity has been reached");
+        }
+
+        EventRegistration reg = existing != null ? existing : new EventRegistration();
+        reg.setEvent(event);
+        reg.setUser(user);
+        reg.setTeam(null);
+        reg.setRegistrationType(RegistrationType.INDIVIDUAL);
+        reg.setStatus(EventRegistrationStatus.REGISTERED);
+        reg.setCancelledAt(null);
+
+        EventRegistration saved = registrationRepository.save(reg);
+        if (activeCount + 1 >= event.getSeatLimit()) {
+            event.setRegistrationStatus(RegistrationStatus.FULL);
+            eventRepository.save(event);
+        }
+
+        auditService.record(user, "EVENT_REGISTERED_INDIVIDUAL", "event_registrations", saved.getId().toString(), null);
+        return mapper.toRegistrationDto(saved);
+    }
+
+    @Transactional
+    public EventRegistrationDto cancelRegistration(Long actorId, boolean isAdmin, Long registrationId) {
+        EventRegistration reg = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Registration not found"));
+
+        if (!isAdmin && !reg.getUser().getId().equals(actorId)) {
+            throw new AccessDeniedException("Cannot cancel another user's registration");
+        }
+        if (reg.getStatus() == EventRegistrationStatus.CANCELLED) {
+            throw new BusinessRuleException("ALREADY_CANCELLED", "Registration is already cancelled");
+        }
+
+        Event event = eventRepository.findByIdForUpdate(reg.getEvent().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+        if (!isAdmin) {
+            if (!event.isCancellationAllowed()) {
+                throw new BusinessRuleException("CANCELLATION_DISABLED", "Cancellation is not permitted for this event");
+            }
+            Instant cutoff = event.getEventDatetime().minus(event.getCancellationCutoffHours(), ChronoUnit.HOURS);
+            if (Instant.now().isAfter(cutoff)) {
+                throw new BusinessRuleException("CANCELLATION_CUTOFF_PASSED", "Cancellation window has closed");
+            }
+        }
+
+        reg.setStatus(EventRegistrationStatus.CANCELLED);
+        reg.setCancelledAt(Instant.now());
+        EventRegistration saved = registrationRepository.save(reg);
+
+        if (event.getRegistrationStatus() == RegistrationStatus.FULL
+                && Instant.now().isBefore(event.getRegistrationDeadline())) {
+            event.setRegistrationStatus(RegistrationStatus.OPEN);
+            eventRepository.save(event);
+        }
+        return mapper.toRegistrationDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventRegistrationDto> getMyRegistrations(Long userId) {
+        return registrationRepository.findByUserIdOrderByRegisteredAtDesc(userId)
+                .stream()
+                .map(mapper::toRegistrationDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventRegistrationDto> getEventParticipants(Long eventId) {
+        if (!eventRepository.existsById(eventId)) {
+            throw new ResourceNotFoundException("Event not found");
+        }
+        return registrationRepository.findByEventIdOrderByRegisteredAtAsc(eventId)
+                .stream()
+                .map(mapper::toRegistrationDto)
+                .toList();
+    }
+
+    @Transactional
+    public EventRegistrationDto updateAttendance(Long actorId, Long registrationId, UpdateAttendanceRequest request) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        EventRegistration reg = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Registration not found"));
+        reg.setAttendanceStatus(request.attendanceStatus());
+        EventRegistration saved = registrationRepository.save(reg);
+        auditService.record(actor, "ATTENDANCE_UPDATED", "event_registrations", saved.getId().toString(),
+                "{\"attendance\":\"" + request.attendanceStatus().name() + "\"}");
+        return mapper.toRegistrationDto(saved);
+    }
+
+    public void validateOpenForRegistration(Event event) {
+        if (event.getEventStatus() != EventStatus.UPCOMING && event.getEventStatus() != EventStatus.ONGOING) {
+            throw new BusinessRuleException("EVENT_NOT_ACTIVE", "Event is not open for registration");
+        }
+        if (event.getRegistrationStatus() != RegistrationStatus.OPEN) {
+            throw new BusinessRuleException("REGISTRATION_CLOSED", "Registration is " + event.getRegistrationStatus());
+        }
+        if (Instant.now().isAfter(event.getRegistrationDeadline())) {
+            throw new BusinessRuleException("DEADLINE_PASSED", "Event registration deadline has passed");
+        }
+    }
+
+    private void validateEventRules(EventRequest request) {
+        if (request.registrationDeadline().isAfter(request.eventDatetime())) {
+            throw new BusinessRuleException("INVALID_DEADLINE", "Registration deadline must be before event start time");
+        }
+        if (request.minTeamSize() > request.maxTeamSize()) {
+            throw new BusinessRuleException("INVALID_TEAM_SIZE", "Minimum team size cannot exceed maximum team size");
+        }
+    }
+
+    private void applyEventFields(Event event, EventRequest request, String slug) {
+        event.setTitle(request.title().trim());
+        event.setSlug(slug);
+        event.setDescription(request.description().trim());
+        event.setPosterUrl(request.posterUrl());
+        event.setEventDatetime(request.eventDatetime());
+        event.setVenue(request.venue().trim());
+        event.setEligibility(request.eligibility().trim());
+        event.setRegistrationDeadline(request.registrationDeadline());
+        event.setSeatLimit(request.seatLimit());
+        event.setAllowTeamRegistration(request.allowTeamRegistration());
+        event.setMinTeamSize(request.minTeamSize());
+        event.setMaxTeamSize(request.maxTeamSize());
+        event.setCancellationAllowed(request.cancellationAllowed());
+        event.setCancellationCutoffHours(request.cancellationCutoffHours());
+        event.setRegistrationStatus(request.registrationStatus() != null ? request.registrationStatus() : RegistrationStatus.OPEN);
+        event.setEventStatus(request.eventStatus() != null ? request.eventStatus() : EventStatus.UPCOMING);
+    }
+
+    private String resolveUniqueSlug(String requestedSlug, String title) {
+        String base = (requestedSlug != null && !requestedSlug.isBlank() ? requestedSlug : title)
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("(^-|-$)", "");
+        String candidate = base.isBlank() ? "event" : base;
+        int suffix = 1;
+        while (eventRepository.existsBySlug(candidate)) {
+            candidate = base + "-" + (++suffix);
+        }
+        return candidate;
+    }
+}

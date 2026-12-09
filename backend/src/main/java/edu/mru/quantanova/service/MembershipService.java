@@ -1,0 +1,182 @@
+package edu.mru.quantanova.service;
+
+import edu.mru.quantanova.dto.PagedResponse;
+import edu.mru.quantanova.dto.membership.MembershipDtos.MemberDto;
+import edu.mru.quantanova.dto.membership.MembershipDtos.MembershipApplicationDto;
+import edu.mru.quantanova.dto.membership.MembershipDtos.ReviewApplicationRequest;
+import edu.mru.quantanova.dto.membership.MembershipDtos.SubmitApplicationRequest;
+import edu.mru.quantanova.dto.membership.MembershipDtos.UpdateMemberStatusRequest;
+import edu.mru.quantanova.entity.Member;
+import edu.mru.quantanova.entity.MembershipApplication;
+import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.ApplicationStatus;
+import edu.mru.quantanova.entity.enums.MemberStatus;
+import edu.mru.quantanova.entity.enums.Role;
+import edu.mru.quantanova.exception.BusinessRuleException;
+import edu.mru.quantanova.exception.DuplicateResourceException;
+import edu.mru.quantanova.exception.ResourceNotFoundException;
+import edu.mru.quantanova.mapper.DomainMapper;
+import edu.mru.quantanova.repository.MemberRepository;
+import edu.mru.quantanova.repository.MembershipApplicationRepository;
+import edu.mru.quantanova.repository.SystemSettingRepository;
+import edu.mru.quantanova.repository.UserRepository;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class MembershipService {
+
+    private final MembershipApplicationRepository applicationRepository;
+    private final MemberRepository memberRepository;
+    private final UserRepository userRepository;
+    private final SystemSettingRepository settingRepository;
+    private final DomainMapper mapper;
+    private final AuditService auditService;
+
+    public MembershipService(
+            MembershipApplicationRepository applicationRepository,
+            MemberRepository memberRepository,
+            UserRepository userRepository,
+            SystemSettingRepository settingRepository,
+            DomainMapper mapper,
+            AuditService auditService) {
+        this.applicationRepository = applicationRepository;
+        this.memberRepository = memberRepository;
+        this.userRepository = userRepository;
+        this.settingRepository = settingRepository;
+        this.mapper = mapper;
+        this.auditService = auditService;
+    }
+
+    @Transactional
+    public MembershipApplicationDto submitApplication(Long userId, SubmitApplicationRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (memberRepository.existsByUserId(userId)) {
+            throw new DuplicateResourceException("You are already a confirmed MRU–QuantaNova member");
+        }
+
+        applicationRepository.findFirstByUserIdAndStatusIn(
+                        userId, List.of(ApplicationStatus.PENDING, ApplicationStatus.UNDER_REVIEW))
+                .ifPresent(existing -> {
+                    throw new DuplicateResourceException("You already have an active membership application in review");
+                });
+
+        MembershipApplication app = new MembershipApplication();
+        app.setUser(user);
+        app.setFullName(request.fullName().trim());
+        app.setUniversityEmail(request.universityEmail().trim().toLowerCase());
+        app.setStudentId(request.studentId().trim().toUpperCase());
+        app.setDepartment(request.department().trim());
+        app.setAcademicYear(request.academicYear().trim());
+        app.setContactInfo(request.contactInfo().trim());
+        app.setAreasOfInterest(request.areasOfInterest().trim());
+        app.setSkillsExperience(request.skillsExperience().trim());
+        app.setMembershipCategory(request.membershipCategory());
+        app.setStatus(ApplicationStatus.PENDING);
+
+        MembershipApplication saved = applicationRepository.save(app);
+        auditService.record(user, "MEMBERSHIP_APPLICATION_SUBMITTED", "membership_applications", saved.getId().toString(), null);
+        return mapper.toApplicationDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MembershipApplicationDto> getMyApplications(Long userId) {
+        return applicationRepository.findByUserIdOrderByCreatedAtDesc(userId)
+                .stream()
+                .map(mapper::toApplicationDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<MembershipApplicationDto> listApplications(ApplicationStatus status, Pageable pageable) {
+        Page<MembershipApplicationDto> page = (status != null
+                ? applicationRepository.findByStatus(status, pageable)
+                : applicationRepository.findAll(pageable))
+                .map(mapper::toApplicationDto);
+        return PagedResponse.from(page);
+    }
+
+    @Transactional
+    public MembershipApplicationDto reviewApplication(Long reviewerId, Long applicationId, ReviewApplicationRequest request) {
+        User reviewer = userRepository.findById(reviewerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Reviewer not found"));
+        MembershipApplication app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Membership application not found"));
+
+        if (app.getStatus() == ApplicationStatus.APPROVED || app.getStatus() == ApplicationStatus.REJECTED) {
+            throw new BusinessRuleException("INVALID_TRANSITION", "Finalized applications cannot be re-reviewed");
+        }
+        if (request.decision() == ApplicationStatus.PENDING) {
+            throw new BusinessRuleException("INVALID_TRANSITION", "Cannot transition application back to PENDING");
+        }
+
+        app.setStatus(request.decision());
+        app.setReviewedBy(reviewer);
+        app.setReviewNotes(request.reviewNotes());
+        app.setReviewedAt(Instant.now());
+        MembershipApplication saved = applicationRepository.save(app);
+
+        if (request.decision() == ApplicationStatus.APPROVED && !memberRepository.existsByUserId(app.getUser().getId())) {
+            boolean feeRequired = settingRepository.findById("membership_fee_enabled")
+                    .map(s -> Boolean.parseBoolean(s.getSettingValue()))
+                    .orElse(false);
+
+            Member member = new Member();
+            member.setUser(app.getUser());
+            member.setApplication(saved);
+            member.setMembershipCode(String.format("QN-%d-%04d", LocalDate.now().getYear(), saved.getId()));
+            member.setCategory(saved.getMembershipCategory());
+            member.setStatus(MemberStatus.ACTIVE);
+            member.setFeeRequired(feeRequired);
+            member.setFeePaid(false);
+            member.setJoinedDate(LocalDate.now());
+            member.setValidUntil(LocalDate.now().plusYears(1));
+            memberRepository.save(member);
+
+            if (app.getUser().getRole() == Role.STUDENT) {
+                app.getUser().setRole(Role.MEMBER);
+                userRepository.save(app.getUser());
+            }
+        }
+
+        auditService.record(reviewer, "MEMBERSHIP_APPLICATION_" + request.decision().name(),
+                "membership_applications", saved.getId().toString(), null);
+        return mapper.toApplicationDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public MemberDto getMyMembership(Long userId) {
+        Member member = memberRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Confirmed membership record not found"));
+        return mapper.toMemberDto(member);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<MemberDto> listMembers(MemberStatus status, Pageable pageable) {
+        Page<MemberDto> page = (status != null
+                ? memberRepository.findByStatus(status, pageable)
+                : memberRepository.findAll(pageable))
+                .map(mapper::toMemberDto);
+        return PagedResponse.from(page);
+    }
+
+    @Transactional
+    public MemberDto updateMemberStatus(Long actorId, Long memberId, UpdateMemberStatusRequest request) {
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        member.setStatus(request.status());
+        Member saved = memberRepository.save(member);
+        auditService.record(actor, "MEMBER_STATUS_UPDATED", "members", saved.getId().toString(),
+                "{\"status\":\"" + request.status().name() + "\"}");
+        return mapper.toMemberDto(saved);
+    }
+}
