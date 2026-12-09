@@ -2,6 +2,12 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.4.1-phase4-mysql-prep] - 2026-12-09
+### Changed & Verified
+- Inspected `init_quantanova_db.sql` and Flyway `V1`/`V2` scripts for schema consistency and FK dependency ordering.
+- Configured `application.yml` and `.env.example` for `127.0.0.1:3306` and optional `.env` loading of `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET`.
+- Re-verified `mvn.cmd -B -o -f backend/pom.xml package` (`15/15` tests passing); live MySQL 8.0 verification awaits local credential configuration.
+
 ## [0.4.0-phase4] - 2026-12-09
 ### Added
 - Implemented complete Java 21 + Spring Boot 3.4 REST backend across 18 JPA entities, 18 repositories, DTOs, `DomainMapper`, and 17 REST controllers under `/api/v1/*`.

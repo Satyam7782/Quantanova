@@ -14,16 +14,16 @@
 - **Status:** Completed and Visually QA Verified (`10fee67`)
 
 ## Phase 4 — Spring Boot Backend and MySQL
-- **Status:** Completed (Compiled, Tested against isolated H2 MySQL-mode DB, and Packaged; Live MySQL 8.0 DB connection awaiting host credentials / `init_quantanova_db.sql` execution)
+- **Status:** Pending Live MySQL Verification (Automated H2 MySQL-mode suite passing; live `quantanova_db` verification blocked by unconfigured local credentials)
 - **Completed:**
   - Configured Spring Boot `3.4.1` (Java `21`), Spring Web, Spring Data JPA, Spring Security `6`, MySQL Connector/J, Bean Validation, Flyway, JWT (`jjwt 0.12.6`), and OpenAPI/Swagger (`springdoc-openapi-starter-webmvc-ui 2.8.3`).
   - Implemented all 18 JPA entities (15 core + `TechnologyDomain`, `RefreshToken`, `SystemSetting`), 16 enums, and 18 Spring Data JPA repositories with pessimistic locking (`findByIdForUpdate`, `findByTeamCodeForUpdate`).
   - Implemented DTOs with Bean Validation, `PagedResponse<T>`, `DomainMapper`, `GlobalExceptionHandler`, `RateLimitingFilter`, `JwtTokenProvider`, `JwtAuthenticationFilter`, `PermissionGuard`, `BootstrapAdminRunner`, and `OpenApiConfig`.
   - Implemented transactional services & 17 REST controllers covering Auth, Users, Membership Applications, Members, Events, Event Registrations, Teams, Domains, Projects, Committee, Achievements, Announcements, Gallery, Resources, Contact, Admin, and Health.
-  - Added CSV formula-injection-safe exports for event participants and confirmed members.
-  - Added `database/scripts/init_quantanova_db.sql` and isolated `backend/src/test/resources/application-test.yml`.
+  - Inspected `database/scripts/init_quantanova_db.sql`, `V1__init_schema.sql`, and `V2__seed_domains_and_settings.sql` for duplicate table creation, FK dependency ordering, and migration versioning.
+  - Configured `application.yml` and `.env.example` for `127.0.0.1:3306` MySQL default and externalized `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET` (with optional `.env` file import).
 - **Verification Results:**
-  - `mvn.cmd -B -o -f backend/pom.xml package`: `BUILD SUCCESS` (`15.360 s`); packaged `backend/target/quantanova-backend-0.2.0-SNAPSHOT.jar`.
-  - JUnit 5 / Mockito / `@DataJpaTest` / `@SpringBootTest` + `MockMvc` suite: `15/15` tests passed (`0` failures, `0` errors, `0` skipped) across `RolePermissionsTest`, `AuthAndMembershipServiceTest`, `EventAndTeamServiceTest`, `RepositoryIntegrationTest`, and `ApiEndToEndIntegrationTest` (including `/v3/api-docs` OpenAPI check).
-  - `MySQL80` service confirmed `RUNNING` on `127.0.0.1:3306`; live connection to `quantanova_db` awaits executing `database/scripts/init_quantanova_db.sql` and supplying local `.env` MySQL credentials.
-- **Next (Phase 5):** Verify live `quantanova_db` MySQL connection with your local credentials and proceed to Phase 5 when approved.
+  - `mvn.cmd -B -o -f backend/pom.xml package`: `BUILD SUCCESS` (`19.501 s`); packaged `backend/target/quantanova-backend-0.2.0-SNAPSHOT.jar`.
+  - Isolated H2 MySQL-mode suite (`15/15` passed, `0` failures, `0` errors, `0` skipped): `RolePermissionsTest` (3), `AuthAndMembershipServiceTest` (4), `EventAndTeamServiceTest` (3), `RepositoryIntegrationTest` (2), `ApiEndToEndIntegrationTest` (3, incl. `/api/v1/health` and `/v3/api-docs`).
+  - **Live MySQL 8.0 (`127.0.0.1:3306`, `quantanova_db`) Status:** `MySQL80` service is `RUNNING`, and `.env` / `DB_USERNAME` / `DB_PASSWORD` / `JWT_SECRET` are not yet configured on the host. Tasks 5–11 (live DB existence/privileges, Flyway execution on MySQL, Hibernate validation on MySQL, live API round-trips, restart idempotency) remain unexecuted until local credentials are configured.
+- **Next:** Configure local `.env` (or OS environment variables) and run `database/scripts/init_quantanova_db.sql` in MySQL 8.0 so live MySQL verification (Tasks 5–12) can run before Phase 5.
