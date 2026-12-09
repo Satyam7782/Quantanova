@@ -1,8 +1,8 @@
 # API ARCHITECTURE & REFERENCE — MRU–QuantaNova
 
 **Base URL:** `/api/v1`  
-**Interactive OpenAPI / Swagger UI:** `/swagger-ui.html`  
-**OpenAPI Spec JSON:** `/v3/api-docs`  
+**Interactive OpenAPI / Swagger UI:** `/swagger-ui.html` (verified live `200 OK` on MySQL-backed runtime)  
+**OpenAPI Spec JSON:** `/v3/api-docs` (verified live `200 OK` on MySQL-backed runtime)  
 **Format:** `application/json` (UTF-8), ISO-8601 UTC timestamps
 
 ## 1. Response & Error Envelopes

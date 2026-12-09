@@ -2,6 +2,13 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.4.2-phase4-mysql-verified] - 2026-12-09
+### Verified
+- Initialized `quantanova_db` in MySQL `8.0.46` (`127.0.0.1:3306`) using externalized gitignored `.env` configuration.
+- Verified live Flyway `V1` and `V2` execution, Hibernate `ddl-auto=validate` across all 18 entities, `/api/v1/health`, `/v3/api-docs`, `/swagger-ui/index.html`, `/api/v1/domains` (11 seeded tracks), signup, login, contact submission, membership application, event creation, and event registration against MySQL 8.0.
+- Verified Spring Boot restart idempotency against `quantanova_db` (0 duplicate migrations or seed rows).
+- Re-verified `mvn.cmd -B -o -f backend/pom.xml package` (`15/15` automated tests passing).
+
 ## [0.4.1-phase4-mysql-prep] - 2026-12-09
 ### Changed & Verified
 - Inspected `init_quantanova_db.sql` and Flyway `V1`/`V2` scripts for schema consistency and FK dependency ordering.
