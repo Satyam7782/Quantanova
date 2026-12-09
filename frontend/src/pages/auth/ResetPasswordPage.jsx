@@ -1,0 +1,111 @@
+import { KeyRound } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  ErrorState,
+  FormField,
+  Input,
+} from '../../components/ui';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import { useToast } from '../../hooks/useToast';
+import { authService } from '../../services/authService';
+
+export function ResetPasswordPage() {
+  usePageMeta({
+    title: 'Reset Password',
+    description: 'Complete password reset using an unexpired recovery token.',
+  });
+
+  const [searchParams] = useSearchParams();
+  const { addToast } = useToast();
+  const navigate = useNavigate();
+
+  const [token, setToken] = useState(searchParams.get('token') || '');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setServerError('');
+    const next = {};
+    if (!token.trim()) next.token = 'Recovery token is required.';
+    if (newPassword.length < 8) next.newPassword = 'New password must be at least 8 characters.';
+    if (newPassword !== confirmPassword) next.confirmPassword = 'Passwords do not match.';
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await authService.resetPassword({ token: token.trim(), newPassword });
+      addToast({ title: 'Password Reset', message: 'You may now sign in with your new password.', tone: 'success' });
+      navigate('/login', { replace: true });
+    } catch (err) {
+      setServerError(err?.message || 'Reset token is invalid or expired.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-16">
+      <Card>
+        <form onSubmit={handleSubmit} noValidate>
+          <CardHeader>
+            <Badge variant="gold" className="w-fit mb-2">Token Verification</Badge>
+            <CardTitle className="text-xl">Reset Your Password</CardTitle>
+            <CardDescription>Enter your recovery token and choose a new password.</CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {serverError && <ErrorState title="Reset Failed" message={serverError} />}
+
+            <FormField label="Recovery Token" required error={errors.token}>
+              <Input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Paste recovery token" />
+            </FormField>
+
+            <FormField label="New Password" required error={errors.newPassword}>
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+              />
+            </FormField>
+
+            <FormField label="Confirm New Password" required error={errors.confirmPassword}>
+              <Input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+              />
+            </FormField>
+
+            <div className="text-xs">
+              <Link to="/login" className="text-[#A3A3A3] hover:text-[#F5F5F5]">
+                Back to Sign In
+              </Link>
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex-col items-stretch">
+            <Button type="submit" variant="primary" loading={submitting} rightIcon={KeyRound}>
+              Reset Password
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
+    </div>
+  );
+}

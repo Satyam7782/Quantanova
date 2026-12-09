@@ -5,7 +5,9 @@ import edu.mru.quantanova.dto.auth.AuthDtos.AuthTokenResponse;
 import edu.mru.quantanova.dto.auth.AuthDtos.ChangePasswordRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.LoginRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.PasswordRecoveryRequest;
+import edu.mru.quantanova.dto.auth.AuthDtos.ResetPasswordRequest;
 import edu.mru.quantanova.dto.auth.RegisterRequest;
+import edu.mru.quantanova.entity.PasswordResetToken;
 import edu.mru.quantanova.entity.RefreshToken;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.Role;
@@ -14,6 +16,7 @@ import edu.mru.quantanova.exception.DuplicateResourceException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.exception.UnauthorizedException;
 import edu.mru.quantanova.mapper.UserMapper;
+import edu.mru.quantanova.repository.PasswordResetTokenRepository;
 import edu.mru.quantanova.repository.RefreshTokenRepository;
 import edu.mru.quantanova.repository.SystemSettingRepository;
 import edu.mru.quantanova.repository.UserRepository;
@@ -25,6 +28,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,9 +41,11 @@ public class AuthService {
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final int LOCK_MINUTES = 15;
+    private static final int RESET_TOKEN_MINUTES = 15;
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final SystemSettingRepository settingRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
@@ -52,6 +58,7 @@ public class AuthService {
     public AuthService(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
             SystemSettingRepository settingRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
@@ -59,6 +66,7 @@ public class AuthService {
             AuditService auditService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.settingRepository = settingRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
@@ -78,6 +86,7 @@ public class AuthService {
         }
 
         String normalizedEmail = request.email().trim().toLowerCase();
+        validateUniversityEmailDomain(normalizedEmail);
         String normalizedStudentId = request.studentId().trim().toUpperCase();
 
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
@@ -104,7 +113,7 @@ public class AuthService {
         return issueSession(saved);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public AuthSessionResult login(LoginRequest request) {
         User user = userRepository.findByEmailIgnoreCase(request.email().trim())
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
@@ -195,9 +204,59 @@ public class AuthService {
     @Transactional
     public void requestPasswordRecovery(PasswordRecoveryRequest request) {
         // Zero-budget / no unapproved external email constraint:
-        // Log recovery request internally for verified club-admin reset without revealing account existence.
-        userRepository.findByEmailIgnoreCase(request.email().trim()).ifPresent(user ->
-                auditService.record(user, "PASSWORD_RECOVERY_REQUESTED", "users", user.getId().toString(), null));
+        // Generates a time-limited SHA-256 reset token in password_reset_tokens and logs the audit request
+        // without exposing token values or revealing account existence in the public API response.
+        userRepository.findByEmailIgnoreCase(request.email().trim()).ifPresent(user -> {
+            passwordResetTokenRepository.invalidateAllActiveForUser(user.getId());
+            PasswordResetToken resetToken = new PasswordResetToken();
+            resetToken.setUser(user);
+            resetToken.setTokenHash(sha256Hex(generateSecureToken()));
+            resetToken.setExpiresAt(Instant.now().plus(RESET_TOKEN_MINUTES, ChronoUnit.MINUTES));
+            resetToken.setUsed(false);
+            passwordResetTokenRepository.save(resetToken);
+            auditService.record(user, "PASSWORD_RECOVERY_REQUESTED", "users", user.getId().toString(), null);
+        });
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String hash = sha256Hex(request.token().trim());
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(hash)
+                .orElseThrow(() -> new BusinessRuleException("INVALID_RESET_TOKEN", "Password reset token is invalid or expired"));
+
+        if (resetToken.isUsed() || resetToken.getExpiresAt().isBefore(Instant.now())) {
+            throw new BusinessRuleException("INVALID_RESET_TOKEN", "Password reset token is invalid or expired");
+        }
+
+        User user = resetToken.getUser();
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setFailedLoginAttempts(0);
+        user.setLockedUntil(null);
+        userRepository.save(user);
+
+        resetToken.setUsed(true);
+        passwordResetTokenRepository.save(resetToken);
+        refreshTokenRepository.revokeAllActiveForUser(user.getId());
+        auditService.record(user, "PASSWORD_RESET_COMPLETED", "users", user.getId().toString(), null);
+    }
+
+    private void validateUniversityEmailDomain(String email) {
+        String allowedDomains = settingRepository.findById("allowed_university_email_domains")
+                .map(s -> s.getSettingValue())
+                .orElse("");
+        if (allowedDomains == null || allowedDomains.isBlank()) {
+            return;
+        }
+        int atIdx = email.lastIndexOf('@');
+        String domain = atIdx >= 0 ? email.substring(atIdx + 1).toLowerCase() : "";
+        boolean matches = Arrays.stream(allowedDomains.split(","))
+                .map(String::trim)
+                .map(String::toLowerCase)
+                .filter(d -> !d.isEmpty())
+                .anyMatch(domain::equals);
+        if (!matches) {
+            throw new BusinessRuleException("INVALID_EMAIL_DOMAIN", "Email must belong to an approved university domain");
+        }
     }
 
     private AuthSessionResult issueSession(User user) {

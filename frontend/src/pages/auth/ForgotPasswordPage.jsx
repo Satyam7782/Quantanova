@@ -1,0 +1,103 @@
+import { KeyRound } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  ErrorState,
+  FormField,
+  Input,
+} from '../../components/ui';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import { useToast } from '../../hooks/useToast';
+import { authService } from '../../services/authService';
+
+export function ForgotPasswordPage() {
+  usePageMeta({
+    title: 'Password Recovery',
+    description: 'Request a time-limited password recovery token for your MRU–QuantaNova account.',
+  });
+
+  const { addToast } = useToast();
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [serverError, setServerError] = useState('');
+  const [submittedMsg, setSubmittedMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setServerError('');
+    setSubmittedMsg('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await authService.requestPasswordRecovery({ email: email.trim() });
+      setSubmittedMsg(res?.message || 'Recovery request logged.');
+      addToast({ title: 'Recovery Request Logged', message: 'Check with club administration if email delivery is disabled.', tone: 'info' });
+    } catch (err) {
+      setServerError(err?.message || 'Unable to submit recovery request.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-16">
+      <Card>
+        <form onSubmit={handleSubmit} noValidate>
+          <CardHeader>
+            <Badge variant="gold" className="w-fit mb-2">Account Recovery</Badge>
+            <CardTitle className="text-xl">Request Password Recovery</CardTitle>
+            <CardDescription>
+              Generates a 15-minute expiring recovery token for verified account reset.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {serverError && <ErrorState title="Recovery Failed" message={serverError} />}
+            {submittedMsg && (
+              <div className="rounded-lg border border-[#B89A5A]/50 bg-[#101010] p-3.5 text-xs text-[#D8BD83]">
+                {submittedMsg}
+              </div>
+            )}
+
+            <FormField label="Registered Email" required error={error}>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="student@mru.edu.in"
+              />
+            </FormField>
+
+            <div className="flex items-center justify-between text-xs">
+              <Link to="/reset-password" className="text-[#D8BD83] hover:underline">
+                Already have a reset token?
+              </Link>
+              <Link to="/login" className="text-[#A3A3A3] hover:text-[#F5F5F5]">
+                Back to Sign In
+              </Link>
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex-col items-stretch">
+            <Button type="submit" variant="primary" loading={submitting} rightIcon={KeyRound}>
+              Submit Recovery Request
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
+    </div>
+  );
+}

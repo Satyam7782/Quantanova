@@ -6,6 +6,7 @@ import edu.mru.quantanova.dto.auth.AuthDtos.AuthTokenResponse;
 import edu.mru.quantanova.dto.auth.AuthDtos.ChangePasswordRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.LoginRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.PasswordRecoveryRequest;
+import edu.mru.quantanova.dto.auth.AuthDtos.ResetPasswordRequest;
 import edu.mru.quantanova.dto.auth.RegisterRequest;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.service.AuthService;
@@ -23,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -110,14 +112,31 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Password updated; please sign in again", null));
     }
 
+    @GetMapping("/csrf")
+    @Operation(summary = "Issue CSRF token cookie for cookie-backed auth endpoints")
+    public ResponseEntity<ApiResponse<Void>> csrf(CsrfToken csrfToken) {
+        csrfToken.getToken();
+        return ResponseEntity.ok(ApiResponse.ok("CSRF token initialized", null));
+    }
+
     @PostMapping("/recovery-request")
-    @Operation(summary = "Log a password recovery request for institutional verification")
+    @Operation(summary = "Log a password recovery request and generate expiring reset token")
     public ResponseEntity<ApiResponse<Void>> recoveryRequest(
             @Valid @RequestBody PasswordRecoveryRequest request) {
         authService.requestPasswordRecovery(request);
         return ResponseEntity.ok(ApiResponse.ok(
-                "If an account exists for that email, the recovery request has been logged for club verification.",
+                "If an account exists for that email, a time-limited recovery request has been logged for club verification.",
                 null));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password using an unexpired recovery token")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request,
+            HttpServletResponse response) {
+        authService.resetPassword(request);
+        attachRefreshCookie(response, "", Duration.ZERO);
+        return ResponseEntity.ok(ApiResponse.ok("Password reset complete; please sign in.", null));
     }
 
     private void attachRefreshCookie(HttpServletResponse response, String token, Duration maxAge) {

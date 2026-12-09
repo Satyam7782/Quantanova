@@ -18,6 +18,7 @@ public class UserMapper {
                 user.getStudentId(),
                 user.getDepartment(),
                 user.getAcademicYear(),
+                user.getPhone(),
                 user.getRole(),
                 user.isActive()
         );

@@ -20,6 +20,13 @@ public record AuthDtos() {
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Email String email
     ) {}
 
+    public record ResetPasswordRequest(
+            @jakarta.validation.constraints.NotBlank String token,
+            @jakarta.validation.constraints.NotBlank
+            @jakarta.validation.constraints.Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters")
+            String newPassword
+    ) {}
+
     public record AuthTokenResponse(
             String accessToken,
             long expiresInMs,

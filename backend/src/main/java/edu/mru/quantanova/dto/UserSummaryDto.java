@@ -9,6 +9,7 @@ public record UserSummaryDto(
         String studentId,
         String department,
         String academicYear,
+        String phone,
         Role role,
         boolean active
 ) {}

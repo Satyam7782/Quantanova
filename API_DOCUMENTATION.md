@@ -17,7 +17,7 @@
 | Group | Base Path | Endpoints & Security |
 | :--- | :--- | :--- |
 | **Health** | `/api/v1/health` | `GET /` (Public runtime health + `membershipFeeEnabled` flag) |
-| **Auth** | `/api/v1/auth` | `POST /register` (Public, `STUDENT` only), `POST /login` (Public + rate-limited + 5-fail lockout), `POST /refresh` (Public, `HttpOnly` cookie), `POST /logout`, `POST /recovery-request` (Public), `GET /me` (Auth), `POST /change-password` (Auth) |
+| **Auth** | `/api/v1/auth` | `GET /csrf` (Public CSRF cookie bootstrap), `POST /register` (Public, `STUDENT` only, configurable email domain validation), `POST /login` (Public + rate-limited + 5-fail lockout), `POST /refresh` (Public, `HttpOnly` cookie + `X-XSRF-TOKEN`), `POST /logout` (Cookie revocation + `X-XSRF-TOKEN`), `POST /recovery-request` (Public, 15-min SHA-256 token), `POST /reset-password` (Public, single-use token verification), `GET /me` (Auth), `POST /change-password` (Auth) |
 | **Users** | `/api/v1/users` | `GET /me`, `PUT /me` (Auth); `GET /` (`USERS_MANAGE` \| `MEMBERS_READ`); `PATCH /{id}/role` (`USERS_MANAGE` / `SUPER_ADMIN` only) |
 | **Membership Applications** | `/api/v1/membership-applications` | `POST /`, `GET /me` (Auth); `GET /` (`APPLICATIONS_REVIEW` \| `MEMBERS_READ`); `PATCH /{id}/review` (`APPLICATIONS_REVIEW`) |
 | **Members** | `/api/v1/members` | `GET /me` (Auth); `GET /` (`MEMBERS_READ`); `PATCH /{id}/status` (`MEMBERS_MANAGE`) |

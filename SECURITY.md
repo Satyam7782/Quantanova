@@ -9,8 +9,10 @@
 
 ## 2. Token & Session Lifecycle
 
-- **Access Token:** Short-lived JWT (default `15 minutes` / `900000 ms`) signed using `HS256` with an environment-supplied 256-bit `JWT_SECRET`. Sent via `Authorization: Bearer <token>`.
+- **Access Token:** Short-lived JWT (default `15 minutes` / `900000 ms`) signed using `HS256` with an environment-supplied 256-bit `JWT_SECRET`. Held strictly in React memory (`AuthContext`) and sent via `Authorization: Bearer <token>`; zero tokens persisted in `localStorage` or `sessionStorage`.
 - **Refresh Token:** Cryptographically random opaque token stored as a **SHA-256 hash** in `refresh_tokens`, issued via `HttpOnly`, `SameSite=Strict`, `Secure` (in production) cookie. Each `/auth/refresh` rotates the token and revokes the previous record.
+- **CSRF Protection on Cookie Endpoints:** `CookieCsrfTokenRepository.withHttpOnlyFalse()` + `CsrfTokenRequestAttributeHandler` protects cookie-authenticated `/api/v1/auth/refresh` and `/api/v1/auth/logout` requests via `X-XSRF-TOKEN` (`GET /api/v1/auth/csrf`).
+- **Password Recovery & Institutional Domain Policy:** `POST /api/v1/auth/recovery-request` creates single-use SHA-256-hashed 15-minute `password_reset_tokens` records consumed by `POST /api/v1/auth/reset-password`. Optional institutional email restrictions are governed by the `allowed_university_email_domains` setting in `system_settings` (configurable until official confirmation).
 
 ## 3. Authorization & Six Administrative Roles
 

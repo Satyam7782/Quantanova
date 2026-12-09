@@ -4,21 +4,30 @@ import {
   Calendar,
   IdCard,
   LayoutDashboard,
+  LogOut,
   Menu,
   UserCog,
   Users,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
+import { useAuth } from '../hooks/useAuth';
 import { CLUB_IDENTITY, STUDENT_NAV_ITEMS } from '../utils/constants';
 
 const ICONS = { LayoutDashboard, IdCard, Calendar, Users, UserCog };
 
 export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Portal' }] }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
 
   const renderLinks = (onNavigate) => (
     <nav aria-label="Student portal navigation" className="space-y-1">
@@ -56,8 +65,18 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
             <span className="block text-[11px] text-[#A3A3A3]">Student Portal</span>
           </div>
         </div>
-        <div className="flex-1 p-4">{renderLinks()}</div>
-        <div className="border-t border-[#252525] p-4">
+        <div className="flex-1 overflow-y-auto p-4">{renderLinks()}</div>
+        <div className="border-t border-[#252525] p-4 space-y-2.5">
+          {user && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-2 text-xs text-[#D8BD83] hover:text-[#F5F5F5] transition-colors"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          )}
           <Link
             to="/"
             className="flex items-center gap-2 text-xs text-[#A3A3A3] hover:text-[#D8BD83] transition-colors"
@@ -84,7 +103,20 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
               </button>
             </div>
             <div className="flex-1">{renderLinks(() => setSidebarOpen(false))}</div>
-            <div className="border-t border-[#252525] pt-3">
+            <div className="border-t border-[#252525] pt-3 space-y-2.5">
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    handleLogout();
+                  }}
+                  className="flex w-full items-center gap-2 text-xs text-[#D8BD83] hover:text-[#F5F5F5]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              )}
               <Link
                 to="/"
                 onClick={() => setSidebarOpen(false)}
@@ -111,7 +143,7 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
             </button>
             <Breadcrumbs items={breadcrumbs} />
           </div>
-          <Badge variant="gold">Student Workspace</Badge>
+          <Badge variant="gold">{user?.role || 'Student Workspace'}</Badge>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>

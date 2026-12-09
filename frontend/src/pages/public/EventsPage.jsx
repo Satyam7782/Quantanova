@@ -56,9 +56,25 @@ export function EventsPage() {
     };
   }, []);
 
+  const normalized = useMemo(() => {
+    return state.items.map((evt) => ({
+      ...evt,
+      category: evt.category || (evt.allowTeamRegistration ? 'Hackathon' : 'Workshop'),
+      timeline: evt.timeline || (evt.eventStatus === 'COMPLETED' ? 'PAST' : 'UPCOMING'),
+      dateDisplay: evt.dateDisplay || (evt.eventDatetime ? new Date(evt.eventDatetime).toLocaleString() : 'TBD'),
+      deadlineDisplay:
+        evt.deadlineDisplay || (evt.registrationDeadline ? new Date(evt.registrationDeadline).toLocaleString() : 'TBD'),
+      teamMode:
+        evt.teamMode ||
+        (evt.allowTeamRegistration
+          ? `Team Registration (${evt.minTeamSize}–${evt.maxTeamSize} members)`
+          : `Individual (Max ${evt.seatLimit} seats)`),
+    }));
+  }, [state.items]);
+
   const filtered = useMemo(() => {
-    return state.items.filter((evt) => {
-      const evtTimeline = evt.timeline || evt.eventStatus || 'UPCOMING';
+    return normalized.filter((evt) => {
+      const evtTimeline = evt.timeline || 'UPCOMING';
       const matchesTimeline = timeline === 'ALL' || evtTimeline === timeline;
       const matchesCategory = category === 'All' || evt.category === category;
       const q = query.trim().toLowerCase();
@@ -68,7 +84,7 @@ export function EventsPage() {
         evt.description.toLowerCase().includes(q);
       return matchesTimeline && matchesCategory && matchesQuery;
     });
-  }, [state.items, timeline, category, query]);
+  }, [normalized, timeline, category, query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-10">

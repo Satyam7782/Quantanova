@@ -2,12 +2,17 @@ import { apiRequest } from './apiClient';
 
 /**
  * Fetches dynamic public resources from the Spring Boot API when available.
- * Returns { items, source: 'api' | 'sample', error } so callers never fabricate live status.
+ * Supports both list and PagedResponse envelopes.
  */
 async function fetchWithSampleFallback(path, sampleItems) {
   try {
-    const response = await apiRequest(path);
-    const items = Array.isArray(response?.data) ? response.data : [];
+    const response = await apiRequest(path, { skipAuthRetry: true });
+    const data = response?.data;
+    const items = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.content)
+        ? data.content
+        : [];
     return { items, source: 'api', error: null };
   } catch (err) {
     return {
@@ -25,9 +30,11 @@ export const publicService = {
   getAchievements: (sampleItems) => fetchWithSampleFallback('/achievements', sampleItems),
   getResources: (sampleItems) => fetchWithSampleFallback('/resources', sampleItems),
   getGallery: (sampleItems) => fetchWithSampleFallback('/gallery', sampleItems),
+  getPublicConfig: () => apiRequest('/admin/public-config', { skipAuthRetry: true }),
   submitContact: (payload) =>
     apiRequest('/contact', {
       method: 'POST',
+      skipAuthRetry: true,
       body: JSON.stringify(payload),
     }),
 };

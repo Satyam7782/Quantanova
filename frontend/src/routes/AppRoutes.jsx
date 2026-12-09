@@ -4,6 +4,15 @@ import { PublicLayout } from '../layouts/PublicLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
 import { DesignSystemPage } from '../pages/DesignSystemPage';
 import { SectionShellPage } from '../pages/SectionShellPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
+import { LoginPage } from '../pages/auth/LoginPage';
+import { RegisterPage } from '../pages/auth/RegisterPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
+import { PortalEventsPage } from '../pages/portal/PortalEventsPage';
+import { PortalMembershipPage } from '../pages/portal/PortalMembershipPage';
+import { PortalOverviewPage } from '../pages/portal/PortalOverviewPage';
+import { PortalProfilePage } from '../pages/portal/PortalProfilePage';
+import { PortalTeamsPage } from '../pages/portal/PortalTeamsPage';
 import { AboutPage } from '../pages/public/AboutPage';
 import { AchievementsPage } from '../pages/public/AchievementsPage';
 import { CollaborationsPage } from '../pages/public/CollaborationsPage';
@@ -16,6 +25,7 @@ import { MembershipPage } from '../pages/public/MembershipPage';
 import { ProjectsPage } from '../pages/public/ProjectsPage';
 import { ResourcesPage } from '../pages/public/ResourcesPage';
 import { TeamPage } from '../pages/public/TeamPage';
+import { ProtectedRoute } from './ProtectedRoute';
 
 export function AppRoutes() {
   return (
@@ -34,36 +44,81 @@ export function AppRoutes() {
       <Route path="/achievements" element={<PublicLayout><AchievementsPage /></PublicLayout>} />
       <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 
+      {/* Authentication Routes */}
+      <Route path="/login" element={<PublicLayout><LoginPage /></PublicLayout>} />
+      <Route path="/register" element={<PublicLayout><RegisterPage /></PublicLayout>} />
+      <Route path="/forgot-password" element={<PublicLayout><ForgotPasswordPage /></PublicLayout>} />
+      <Route path="/reset-password" element={<PublicLayout><ResetPasswordPage /></PublicLayout>} />
+
       {/* Design System Specimen */}
       <Route path="/design-system" element={<PublicLayout><DesignSystemPage /></PublicLayout>} />
 
-      {/* Student Portal Layout Routes (Scheduled Phase 6) */}
+      {/* Protected Student Portal Routes */}
       <Route
-        path="/portal/*"
+        path="/portal"
         element={
-          <StudentLayout breadcrumbs={[{ label: 'Public', to: '/' }, { label: 'Student Portal' }]}>
-            <SectionShellPage
-              eyebrow="Student Workspace"
-              title="Student Portal"
-              description="Unified interface for student authentication, membership applications, event signups, and team coordination."
-              phaseTarget="Phase 6"
-            />
-          </StudentLayout>
+          <ProtectedRoute>
+            <StudentLayout breadcrumbs={[{ label: 'Public', to: '/' }, { label: 'Dashboard' }]}>
+              <PortalOverviewPage />
+            </StudentLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/portal/membership"
+        element={
+          <ProtectedRoute>
+            <StudentLayout breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'Membership' }]}>
+              <PortalMembershipPage />
+            </StudentLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/portal/events"
+        element={
+          <ProtectedRoute>
+            <StudentLayout breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'Events' }]}>
+              <PortalEventsPage />
+            </StudentLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/portal/teams"
+        element={
+          <ProtectedRoute>
+            <StudentLayout breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'My Teams' }]}>
+              <PortalTeamsPage />
+            </StudentLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/portal/profile"
+        element={
+          <ProtectedRoute>
+            <StudentLayout breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'Profile' }]}>
+              <PortalProfilePage />
+            </StudentLayout>
+          </ProtectedRoute>
         }
       />
 
-      {/* Admin Console Layout Routes (Scheduled Phase 6) */}
+      {/* Protected Admin Console Layout Routes (Full modules in Phase 6) */}
       <Route
         path="/admin/*"
         element={
-          <AdminLayout breadcrumbs={[{ label: 'Public', to: '/' }, { label: 'Admin Console' }]}>
-            <SectionShellPage
-              eyebrow="Administration System"
-              title="Admin Dashboard"
-              description="Role-scoped operations console for applications, members, events, attendance exports, content, and audit logs."
-              phaseTarget="Phase 6"
-            />
-          </AdminLayout>
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Public', to: '/' }, { label: 'Admin Console' }]}>
+              <SectionShellPage
+                eyebrow="Administration System"
+                title="Admin Dashboard"
+                description="Role-scoped operations console for applications, members, events, attendance exports, content, and audit logs."
+                phaseTarget="Phase 6"
+              />
+            </AdminLayout>
+          </ProtectedRoute>
         }
       />
 

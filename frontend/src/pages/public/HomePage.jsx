@@ -53,7 +53,14 @@ export function HomePage() {
     };
   }, []);
 
-  const upcomingPreview = eventsState.items.filter((e) => (e.timeline || e.eventStatus) === 'UPCOMING').slice(0, 3);
+  const upcomingPreview = eventsState.items
+    .map((e) => ({
+      ...e,
+      category: e.category || (e.allowTeamRegistration ? 'Team Event' : 'Workshop'),
+      dateDisplay: e.dateDisplay || (e.eventDatetime ? new Date(e.eventDatetime).toLocaleDateString() : 'TBD'),
+    }))
+    .filter((e) => (e.timeline || (e.eventStatus === 'COMPLETED' ? 'PAST' : 'UPCOMING')) === 'UPCOMING')
+    .slice(0, 3);
   const featuredProjects = projectsState.items.slice(0, 3);
   const achievementsPreview = achievementsState.items.slice(0, 3);
 

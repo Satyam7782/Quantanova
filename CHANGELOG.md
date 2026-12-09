@@ -2,6 +2,12 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.5.0-phase5] - 2026-12-09
+### Added & Changed
+- **Backend Security & Recovery:** Added Flyway `V3__password_reset_and_email_domain.sql` (`password_reset_tokens` table + `allowed_university_email_domains` system setting), `GET /api/v1/auth/csrf`, `POST /api/v1/auth/reset-password`, CSRF protection (`CookieCsrfTokenRepository`) on `/auth/refresh` and `/auth/logout`, configurable email domain enforcement, `UserSummaryDto.phone` serialization, and `@Transactional(noRollbackFor = UnauthorizedException.class)` login lockout persistence.
+- **Frontend Auth & Student Portal:** Added in-memory `AuthContext` (`HttpOnly` silent refresh + `X-XSRF-TOKEN`), `ProtectedRoute` (`403` admin boundary), auth pages (`/login`, `/register`, `/forgot-password`, `/reset-password`), Student Portal (`/portal`, `/portal/membership`, `/portal/events`, `/portal/teams`, `/portal/profile`), `authService`, and `studentService`.
+- **Verified:** Backend `mvn.cmd -B -o -f backend/pom.xml package` (`20/20` tests), frontend `npm.cmd --prefix frontend test` (`33/33` tests) & `vite build`, and live full-stack MySQL browser QA (`http://localhost:5173` + Spring Boot `:8080` + MySQL `8.0.46`).
+
 ## [0.4.2-phase4-mysql-verified] - 2026-12-09
 ### Verified
 - Initialized `quantanova_db` in MySQL `8.0.46` (`127.0.0.1:3306`) using externalized gitignored `.env` configuration.

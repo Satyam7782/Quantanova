@@ -1,6 +1,7 @@
 import { Atom, ChevronDown, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { CLUB_IDENTITY, PUBLIC_SECTIONS } from '../../utils/constants';
 import { Button } from '../ui/Button';
 
@@ -8,6 +9,7 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef(null);
+  const { isAuthenticated, isAdmin, logout } = useAuth();
 
   const primaryLinks = PUBLIC_SECTIONS.filter((item) => item.primary);
   const secondaryLinks = PUBLIC_SECTIONS.filter((item) => !item.primary);
@@ -118,12 +120,30 @@ export function Navbar() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <Button to="/portal" variant="outline" size="sm">
-            Student Portal
-          </Button>
-          <Button to="/admin" variant="secondary" size="sm">
-            Admin
-          </Button>
+          {isAuthenticated ? (
+            <>
+              <Button to="/portal" variant="outline" size="sm">
+                Student Portal
+              </Button>
+              {isAdmin && (
+                <Button to="/admin" variant="secondary" size="sm">
+                  Admin
+                </Button>
+              )}
+              <Button onClick={logout} variant="ghost" size="sm">
+                Sign Out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button to="/login" variant="outline" size="sm">
+                Sign In
+              </Button>
+              <Button to="/register" variant="primary" size="sm">
+                Register
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -159,13 +179,39 @@ export function Navbar() {
             ))}
           </nav>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-[#252525] pt-4">
-            <Button to="/portal" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">
-              Student Portal
-            </Button>
-            <Button to="/admin" onClick={() => setMobileOpen(false)} variant="secondary" size="sm" className="flex-1">
-              Admin Console
-            </Button>
-            <Button to="/design-system" onClick={() => setMobileOpen(false)} variant="outline" size="sm" className="w-full">
+            {isAuthenticated ? (
+              <>
+                <Button to="/portal" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">
+                  Student Portal
+                </Button>
+                {isAdmin && (
+                  <Button to="/admin" onClick={() => setMobileOpen(false)} variant="secondary" size="sm" className="flex-1">
+                    Admin Console
+                  </Button>
+                )}
+                <Button
+                  onClick={() => {
+                    setMobileOpen(false);
+                    logout();
+                  }}
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                >
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button to="/login" onClick={() => setMobileOpen(false)} variant="outline" size="sm" className="flex-1">
+                  Sign In
+                </Button>
+                <Button to="/register" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">
+                  Register
+                </Button>
+              </>
+            )}
+            <Button to="/design-system" onClick={() => setMobileOpen(false)} variant="ghost" size="sm" className="w-full">
               Design System
             </Button>
           </div>

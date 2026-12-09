@@ -22,6 +22,7 @@ import edu.mru.quantanova.mapper.DomainMapper;
 import edu.mru.quantanova.mapper.UserMapper;
 import edu.mru.quantanova.repository.MemberRepository;
 import edu.mru.quantanova.repository.MembershipApplicationRepository;
+import edu.mru.quantanova.repository.PasswordResetTokenRepository;
 import edu.mru.quantanova.repository.RefreshTokenRepository;
 import edu.mru.quantanova.repository.SystemSettingRepository;
 import edu.mru.quantanova.repository.UserRepository;
@@ -43,6 +44,7 @@ class AuthAndMembershipServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private RefreshTokenRepository refreshTokenRepository;
+    @Mock private PasswordResetTokenRepository passwordResetTokenRepository;
     @Mock private SystemSettingRepository settingRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtTokenProvider jwtTokenProvider;
@@ -53,10 +55,11 @@ class AuthAndMembershipServiceTest {
     @Test
     void registerRejectsDuplicateEmailAndForcesStudentRole() {
         AuthService authService = new AuthService(
-                userRepository, refreshTokenRepository, settingRepository,
+                userRepository, refreshTokenRepository, passwordResetTokenRepository, settingRepository,
                 passwordEncoder, jwtTokenProvider, new UserMapper(), auditService);
 
         when(settingRepository.findById("public_registration_open")).thenReturn(Optional.empty());
+        when(settingRepository.findById("allowed_university_email_domains")).thenReturn(Optional.empty());
         when(userRepository.existsByEmailIgnoreCase("a@mru.edu.in")).thenReturn(true);
 
         RegisterRequest req = new RegisterRequest(
@@ -68,10 +71,11 @@ class AuthAndMembershipServiceTest {
     @Test
     void registerRejectsDuplicateStudentId() {
         AuthService authService = new AuthService(
-                userRepository, refreshTokenRepository, settingRepository,
+                userRepository, refreshTokenRepository, passwordResetTokenRepository, settingRepository,
                 passwordEncoder, jwtTokenProvider, new UserMapper(), auditService);
 
         when(settingRepository.findById("public_registration_open")).thenReturn(Optional.empty());
+        when(settingRepository.findById("allowed_university_email_domains")).thenReturn(Optional.empty());
         when(userRepository.existsByEmailIgnoreCase("a@mru.edu.in")).thenReturn(false);
         when(userRepository.existsByStudentIdIgnoreCase("MRU001")).thenReturn(true);
 

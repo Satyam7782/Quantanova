@@ -1,0 +1,174 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastViewport } from '../components/ui/ToastViewport';
+import { AuthProvider } from '../contexts/AuthContext';
+import { ToastProvider } from '../contexts/ToastContext';
+import { AppRoutes } from '../routes/AppRoutes';
+
+function renderWithRouter(initialEntry) {
+  return render(
+    <ToastProvider>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <AppRoutes />
+          <ToastViewport />
+        </MemoryRouter>
+      </AuthProvider>
+    </ToastProvider>,
+  );
+}
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+describe('Phase 5 Authentication & Student Portal', () => {
+  it('redirects unauthenticated access to /portal to /login', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ success: false, message: 'No session' }, 401));
+    renderWithRouter('/portal');
+    expect(await screen.findByRole('heading', { name: /Sign In to MRU–QuantaNova/i })).toBeInTheDocument();
+  });
+
+  it('registers a student without storing tokens in localStorage and enters /portal', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/auth/csrf')) return Promise.resolve(jsonResponse({ success: true }, 200));
+      if (target.includes('/auth/refresh')) return Promise.resolve(jsonResponse({ success: false }, 401));
+      if (target.includes('/auth/register')) {
+        return Promise.resolve(
+          jsonResponse(
+            {
+              success: true,
+              data: {
+                accessToken: 'in-memory-jwt',
+                expiresInMs: 900000,
+                user: {
+                  id: 1,
+                  fullName: 'Ananya Rao',
+                  email: 'ananya@mru.edu.in',
+                  studentId: 'MRU2610',
+                  department: 'CSE',
+                  academicYear: '2nd Year',
+                  role: 'STUDENT',
+                  active: true,
+                },
+              },
+            },
+            201,
+          ),
+        );
+      }
+      if (target.includes('/membership-applications/me')) return Promise.resolve(jsonResponse({ success: true, data: [] }));
+      if (target.includes('/event-registrations/me')) return Promise.resolve(jsonResponse({ success: true, data: [] }));
+      if (target.includes('/announcements')) return Promise.resolve(jsonResponse({ success: true, data: [] }));
+      if (target.includes('/members/me')) return Promise.resolve(jsonResponse({ success: false }, 404));
+      return Promise.resolve(jsonResponse({ success: true, data: [] }));
+    });
+
+    renderWithRouter('/register');
+    await screen.findByRole('heading', { name: /Create Student Account/i });
+
+    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Ananya Rao' } });
+    fireEvent.change(screen.getByLabelText(/University Email/i), { target: { value: 'ananya@mru.edu.in' } });
+    fireEvent.change(screen.getByLabelText(/Student ID/i), { target: { value: 'MRU2610' } });
+    fireEvent.change(screen.getByLabelText(/Department/i), { target: { value: 'CSE' } });
+    fireEvent.change(screen.getByLabelText(/Academic Year/i), { target: { value: '2nd Year' } });
+    fireEvent.change(screen.getByLabelText(/^Password/i), { target: { value: 'SecurePass@123' } });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: 'SecurePass@123' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
+
+    expect(await screen.findByRole('heading', { name: /Welcome, Ananya Rao/i })).toBeInTheDocument();
+    expect(localStorage.length).toBe(0);
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it('blocks STUDENT account from /admin with 403 Access Denied', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/auth/csrf')) return Promise.resolve(jsonResponse({ success: true }, 200));
+      if (target.includes('/auth/refresh')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              accessToken: 'student-jwt',
+              user: { id: 2, fullName: 'Student User', email: 's@mru.edu.in', role: 'STUDENT' },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: [] }));
+    });
+
+    renderWithRouter('/admin');
+    expect(await screen.findByText(/403 — Access Denied/i)).toBeInTheDocument();
+  });
+
+  it('submits membership application in PortalMembershipPage with fee disabled', async () => {
+    const apps = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/csrf')) return Promise.resolve(jsonResponse({ success: true }, 200));
+      if (target.includes('/auth/refresh')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              accessToken: 'student-jwt',
+              user: {
+                id: 3,
+                fullName: 'Kiran Patel',
+                email: 'kiran@mru.edu.in',
+                studentId: 'MRU2622',
+                department: 'AI & ML',
+                academicYear: '3rd Year',
+                role: 'STUDENT',
+              },
+            },
+          }),
+        );
+      }
+      if (target.includes('/auth/me')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { id: 3, fullName: 'Kiran Patel', role: 'STUDENT' } }));
+      }
+      if (target.includes('/membership-applications/me')) return Promise.resolve(jsonResponse({ success: true, data: apps }));
+      if (target.includes('/membership-applications') && init?.method === 'POST') {
+        apps.push({
+          id: 99,
+          membershipCategory: 'TECHNICAL',
+          status: 'PENDING',
+          areasOfInterest: 'Quantum Computing',
+        });
+        return Promise.resolve(jsonResponse({ success: true, data: apps[0] }, 201));
+      }
+      if (target.includes('/admin/public-config')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { membershipFeeEnabled: false } }));
+      }
+      if (target.includes('/members/me')) return Promise.resolve(jsonResponse({ success: false }, 404));
+      return Promise.resolve(jsonResponse({ success: true, data: [] }));
+    });
+
+    renderWithRouter('/portal/membership');
+    expect(await screen.findByText(/Proposed ₹500 annual membership fee is NOT officially approved yet/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Contact Information/i), { target: { value: '+91-9999999999' } });
+    fireEvent.change(screen.getByLabelText(/Areas of Interest/i), { target: { value: 'Quantum Computing' } });
+    fireEvent.change(screen.getByLabelText(/Skills & Experience/i), { target: { value: 'Python and Qiskit basics' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Submit Application/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Application #99 · TECHNICAL/i)).toBeInTheDocument();
+    });
+  });
+});
