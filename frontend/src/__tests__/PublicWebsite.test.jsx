@@ -135,4 +135,15 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     fireEvent.change(screen.getByLabelText(/Search projects/i), { target: { value: 'QAOA' } });
     expect(screen.getByText('Live QAOA Route Optimizer')).toBeInTheDocument();
   });
+
+  it('renders working Reset Search button when DomainsPage search matches nothing', async () => {
+    renderRoute('/domains');
+    const searchInput = await screen.findByLabelText(/Search technology domains/i);
+    fireEvent.change(searchInput, { target: { value: 'zzznonexistent' } });
+    expect(screen.getByText(/No Matching Domains/i)).toBeInTheDocument();
+    const resetBtn = screen.getByRole('button', { name: /Reset Search/i });
+    fireEvent.click(resetBtn);
+    expect(screen.queryByText(/No Matching Domains/i)).not.toBeInTheDocument();
+    expect(searchInput.value).toBe('');
+  });
 });

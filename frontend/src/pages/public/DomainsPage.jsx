@@ -91,11 +91,18 @@ export function DomainsPage() {
         <EmptyState
           title="No Matching Domains"
           description="No technology domain matched your search filter."
-          actionLabel="Reset Search"
-          onAction={() => {
-            setSelectedSlug('all');
-            setQuery('');
-          }}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedSlug('all');
+                setQuery('');
+              }}
+            >
+              Reset Search
+            </Button>
+          }
         />
       ) : (
       <div className="space-y-8">

@@ -172,4 +172,47 @@ describe('Phase 5 Authentication & Student Portal', () => {
       expect(screen.getByText(/Application #99 · TECHNICAL/i)).toBeInTheDocument();
     });
   });
+
+  it('deduplicates concurrent StrictMode mount refresh calls to prevent token replay', async () => {
+    let refreshCallCount = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/auth/csrf')) return Promise.resolve(jsonResponse({ success: true }, 200));
+      if (target.includes('/auth/refresh')) {
+        refreshCallCount += 1;
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(
+              jsonResponse({
+                success: true,
+                data: {
+                  accessToken: 'single-flight-token',
+                  user: { id: 9, fullName: 'StrictMode User', role: 'SUPER_ADMIN', email: 'admin@mru.edu.in' },
+                },
+              }),
+            );
+          }, 25);
+        });
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    const { StrictMode } = await import('react');
+    render(
+      <StrictMode>
+        <ToastProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={['/login']}>
+              <AppRoutes />
+              <ToastViewport />
+            </MemoryRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(refreshCallCount).toBe(1);
+    });
+  });
 });

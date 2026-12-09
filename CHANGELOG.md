@@ -2,6 +2,13 @@
 
 All notable project milestones are recorded in this file.
 
+## [0.9.0-rc-audit] - 2026-12-10
+### Independent Release Candidate Audit & Fixes
+- **Security Filter Hardening:** Tightened `SecurityConfig` public `GET` rules from broad `/**` wildcards to explicit collection/detail paths so unauthenticated calls to protected sub-resources (such as `GET /api/v1/events/{id}/export`) fail with `401 Unauthorized` at the security filter boundary. Added `IndependentSecurityMatrixTest` covering unauthenticated, ordinary, and all 6 admin roles across protected endpoints.
+- **Frontend Auth & Empty-State Fixes:** Added single-flight request coalescing in `frontend/src/services/authService.js` to prevent React 18 `<StrictMode>` double-mount calls from triggering `REFRESH_TOKEN_REPLAY_DETECTED` on hard reloads, and fixed `EmptyState` `action` button rendering in `frontend/src/pages/public/DomainsPage.jsx`.
+- **Backup & Recovery Script Reliability:** Updated `database/scripts/backup_db.ps1` (`--result-file` UTF-8 export + `MYSQL_PWD` support) and `database/scripts/restore_db.ps1` (MySQL 8.0 binary lookup + non-interactive `MYSQL_PWD` support while keeping `-ConfirmRestore` protection), verified via isolated temporary DB backup & restore (`19` tables).
+- **Verified:** Backend `36/36` tests passing (`mvn.cmd package`), Frontend `7` files / `45/45` tests passing (`vitest`), `vite build` (`289.02 kB` entry JS), and live full-stack browser QA across an isolated temporary MySQL `8.0.46` database.
+
 ## [0.8.1-security-hardening] - 2026-12-10
 ### Security & Reliability Corrections
 - **Password Recovery & Concurrency:** Added approved optional SMTP delivery (`SmtpPasswordRecoveryDeliveryService`), `SUPER_ADMIN` assisted recovery endpoint (`POST /api/v1/users/{id}/recovery-token`) & UI modal, atomic single-use `markUsedIfActive` reset claiming, and atomic `markRevokedIfActive` refresh rotation with replay session revocation (`REFRESH_TOKEN_REPLAY_DETECTED`).

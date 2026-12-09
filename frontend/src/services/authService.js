@@ -1,5 +1,7 @@
 import { apiRequest, ensureCsrfCookie } from './apiClient';
 
+let refreshRequestInFlight = null;
+
 export const authService = {
   register: (payload) =>
     apiRequest('/auth/register', {
@@ -18,12 +20,21 @@ export const authService = {
     }),
 
   refresh: async () => {
-    await ensureCsrfCookie();
-    return apiRequest('/auth/refresh', {
-      method: 'POST',
-      skipAuthRetry: true,
-      skipAuthHeader: true,
-    });
+    // Share a single in-flight rotation request so React 18 StrictMode double-mounts
+    // or simultaneous retries never replay an already-rotated refresh cookie.
+    if (!refreshRequestInFlight) {
+      refreshRequestInFlight = (async () => {
+        await ensureCsrfCookie();
+        return apiRequest('/auth/refresh', {
+          method: 'POST',
+          skipAuthRetry: true,
+          skipAuthHeader: true,
+        });
+      })().finally(() => {
+        refreshRequestInFlight = null;
+      });
+    }
+    return refreshRequestInFlight;
   },
 
   logout: async () => {

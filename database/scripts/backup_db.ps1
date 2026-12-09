@@ -19,6 +19,10 @@ $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $outFile = Join-Path $OutDir "$DbName`_$timestamp.sql"
 
 Write-Host "Creating backup of $DbName at $outFile ..."
-& $mysqlDump -h $DbHost -P $DbPort -u $DbUser -p --single-transaction --routines --triggers $DbName > $outFile
+if ($env:MYSQL_PWD) {
+    & $mysqlDump -h $DbHost -P $DbPort -u $DbUser --single-transaction --routines --triggers "--result-file=$outFile" $DbName
+} else {
+    & $mysqlDump -h $DbHost -P $DbPort -u $DbUser -p --single-transaction --routines --triggers "--result-file=$outFile" $DbName
+}
 if ($LASTEXITCODE -ne 0) { throw "Backup failed with exit code $LASTEXITCODE" }
 Write-Host "Backup complete."
