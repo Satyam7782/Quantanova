@@ -1,10 +1,7 @@
-import { Compass, Layers, ShieldCheck, Sparkles } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { TechnicalDiagram } from '../../components/quantum';
+import { Compass, ShieldCheck, Sparkles } from 'lucide-react';
 import {
   Badge,
   Breadcrumbs,
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -138,20 +135,6 @@ export function AboutPage() {
             </ul>
           </CardContent>
         </Card>
-      </section>
-
-      {/* Architecture Link */}
-      <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Layers className="h-5 w-5 text-[#B89A5A]" aria-hidden="true" />
-            <h3 className="font-display text-xl font-semibold text-[#F5F5F5]">Digital Platform Overview</h3>
-          </div>
-          <Button to="/membership" variant="primary" size="sm">
-            Explore Membership
-          </Button>
-        </div>
-        <TechnicalDiagram />
       </section>
     </div>
   );

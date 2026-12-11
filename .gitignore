@@ -22,8 +22,9 @@ backend/.mvn/wrapper/maven-wrapper.jar
 *.ear
 *.log
 
-# Runtime local uploads & backups
+# Runtime local uploads, logs & backups
 uploads/
+logs/
 backups/
 *.sql.gz
 *.dump

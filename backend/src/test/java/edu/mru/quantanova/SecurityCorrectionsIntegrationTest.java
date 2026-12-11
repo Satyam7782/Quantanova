@@ -245,9 +245,44 @@ class SecurityCorrectionsIntegrationTest {
                                 "newPassword", "Another@2026"))))
                 .andExpect(status().isUnprocessableEntity());
 
+        // Old password must no longer authenticate after reset
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"corr.rec.stu@mru.edu.in\",\"password\":\"Pass@1234\"}"))
+                .andExpect(status().isUnauthorized());
+
         authService.login(new LoginRequest("corr.rec.stu@mru.edu.in", "Recovered@2026"));
 
-        // Approved delivery channel hook receives raw token while DB retains hash only
+        // Submitting /auth/recovery-request while SMTP is disabled must NOT invalidate an active assisted token
+        MvcResult assistTwoRes = mockMvc.perform(post("/api/v1/users/" + student.getId() + "/recovery-token")
+                        .with(user(new CustomUserDetails(superAdmin))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String activeAssistedToken = objectMapper.readTree(assistTwoRes.getResponse().getContentAsString())
+                .path("data").path("recoveryToken").asText();
+
+        mockMvc.perform(post("/api/v1/auth/recovery-request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"corr.rec.stu@mru.edu.in\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "token", activeAssistedToken,
+                                "newPassword", "StillValid@2026"))))
+                .andExpect(status().isOk());
+
+        // Arbitrary unknown token is rejected
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "token", "arbitrary-nonexistent-token-xyz",
+                                "newPassword", "Invalid@2026"))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_RESET_TOKEN"));
+
+        // Approved delivery channel hook receives raw token while DB retains hash only and completes reset
         Object targetService = org.springframework.test.util.AopTestUtils.getTargetObject(authService);
         Object originalDelivery = org.springframework.test.util.ReflectionTestUtils.getField(targetService, "recoveryDeliveryService");
         AtomicReference<String> deliveredToken = new AtomicReference<>();
@@ -262,6 +297,14 @@ class SecurityCorrectionsIntegrationTest {
             org.springframework.test.util.ReflectionTestUtils.setField(targetService, "recoveryDeliveryService", originalDelivery);
         }
         assertTrue(deliveredToken.get() != null && !deliveredToken.get().isBlank());
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "token", deliveredToken.get(),
+                                "newPassword", "MailDelivered@2026"))))
+                .andExpect(status().isOk());
+        authService.login(new LoginRequest("corr.rec.stu@mru.edu.in", "MailDelivered@2026"));
     }
 
     @Test
@@ -483,6 +526,168 @@ class SecurityCorrectionsIntegrationTest {
         // 4. Direct path-traversal / non-UUID filenames blocked -> 404
         mockMvc.perform(get("/api/v1/uploads/files/resources/arbitrary-name.pdf"))
                 .andExpect(status().isNotFound());
+
+        // 5. Real JPEG (including image/jpg alias), PNG, WebP gallery uploads + retrieval + >5MB & invalid checks
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream jpgOut = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "jpg", jpgOut);
+        MvcResult jpgUpload = mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "photo.jpg", "image/jpg", jpgOut.toByteArray()))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.contentType").value("image/jpeg"))
+                .andReturn();
+        String jpgUrl = objectMapper.readTree(jpgUpload.getResponse().getContentAsString()).path("data").path("url").asText();
+        mockMvc.perform(get(jpgUrl)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/jpeg"));
+
+        java.io.ByteArrayOutputStream pngOut = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", pngOut);
+        MvcResult pngUpload = mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "photo.png", "image/png", pngOut.toByteArray()))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String pngUrl = objectMapper.readTree(pngUpload.getResponse().getContentAsString()).path("data").path("url").asText();
+        mockMvc.perform(get(pngUrl)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/png"));
+
+        byte[] minimalWebp = new byte[]{
+                'R', 'I', 'F', 'F', 24, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' ', 12, 0, 0, 0,
+                0x10, 0, 0, (byte) 0x9d, 0x01, 0x2a, 1, 0, 1, 0, 0, 0
+        };
+        MvcResult webpUpload = mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "photo.webp", "image/webp", minimalWebp))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.contentType").value("image/webp"))
+                .andReturn();
+        String webpUrl = objectMapper.readTree(webpUpload.getResponse().getContentAsString()).path("data").path("url").asText();
+        mockMvc.perform(get(webpUrl)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/webp"));
+
+        // 6 MB valid JPEG succeeds cleanly now that image cap is 100 MB
+        byte[] sixMbJpg = new byte[6 * 1024 * 1024];
+        System.arraycopy(jpgOut.toByteArray(), 0, sixMbJpg, 0, Math.min(jpgOut.size(), sixMbJpg.length));
+        mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "sixmb.jpg", "image/jpeg", sixMbJpg))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.contentType").value("image/jpeg"));
+
+        // Valid MP4 & WebM videos in gallery succeed (<= 500 MB) and serve cleanly
+        byte[] minimalMp4 = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 0, 0, 0, 0};
+        MvcResult mp4Upload = mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "clip.mp4", "video/mp4", minimalMp4))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.contentType").value("video/mp4"))
+                .andReturn();
+        String mp4Url = objectMapper.readTree(mp4Upload.getResponse().getContentAsString()).path("data").path("url").asText();
+        mockMvc.perform(get(mp4Url))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Accept-Ranges", "bytes"))
+                .andExpect(header().string("Content-Type", "video/mp4"));
+
+        // Range request returns HTTP 206 Partial Content for video streaming/seeking
+        mockMvc.perform(get(mp4Url).header("Range", "bytes=0-3"))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string("Accept-Ranges", "bytes"))
+                .andExpect(header().string("Content-Range", containsString("bytes 0-3/" + minimalMp4.length)));
+
+        // Out-of-bounds Range header fails cleanly with 416 Range Not Satisfiable
+        mockMvc.perform(get(mp4Url).header("Range", "bytes=99999-100000"))
+                .andExpect(status().isRequestedRangeNotSatisfiable());
+
+        // Cross-origin CSRF helper endpoint issues both XSRF-TOKEN cookie and JSON token
+        mockMvc.perform(get("/api/v1/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.headerName").value("X-XSRF-TOKEN"));
+
+        byte[] minimalWebm = new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 0x01, 0x00, 0x00, 0x00};
+        mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "clip.webm", "video/webm", minimalWebm))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.contentType").value("video/webm"));
+
+        // Decompression-bomb PNG header (20000x20000 claimed) is rejected before pixel decoding
+        byte[] bombPng = new byte[]{
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                0x00, 0x00, 0x00, 0x0D, 'I', 'H', 'D', 'R',
+                0x00, 0x00, 0x4E, 0x20, // width = 20000
+                0x00, 0x00, 0x4E, 0x20, // height = 20000
+                8, 6, 0, 0, 0, 0x00, 0x00, 0x00, 0x00
+        };
+        mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "bomb.png", "image/png", bombPng))
+                        .with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_IMAGE_DIMENSIONS"));
+
+        // Verify 101 MB image, 501 MB video limit enforcement, and failed-write cleanup without 500 MB heap allocation
+        java.nio.file.Path isolatedDir = java.nio.file.Files.createTempDirectory("qn-storage-limit-test");
+        try {
+            var storage = new edu.mru.quantanova.service.LocalDiskStorageService(isolatedDir.toString(), 100L, 10L, 500L, 0L);
+
+            MockMultipartFile over100MbImg = new MockMultipartFile("file", "huge.jpg", "image/jpeg", jpgOut.toByteArray()) {
+                @Override
+                public long getSize() {
+                    return 101L * 1024L * 1024L;
+                }
+            };
+            BusinessRuleException imgEx = assertThrows(BusinessRuleException.class, () -> storage.store("gallery", over100MbImg));
+            assertEquals("FILE_TOO_LARGE", imgEx.getCode());
+            assertTrue(imgEx.getMessage().contains("100 MB"));
+
+            MockMultipartFile over500MbVid = new MockMultipartFile("file", "huge.mp4", "video/mp4", minimalMp4) {
+                @Override
+                public long getSize() {
+                    return 501L * 1024L * 1024L;
+                }
+            };
+            BusinessRuleException vidEx = assertThrows(BusinessRuleException.class, () -> storage.store("gallery", over500MbVid));
+            assertEquals("FILE_TOO_LARGE", vidEx.getCode());
+            assertTrue(vidEx.getMessage().contains("500 MB"));
+
+            // Simulate stream failure mid-write -> zero .part or final files remain on disk
+            MockMultipartFile failingStreamVid = new MockMultipartFile("file", "broken.mp4", "video/mp4", minimalMp4) {
+                private int calls = 0;
+                @Override
+                public java.io.InputStream getInputStream() throws java.io.IOException {
+                    calls++;
+                    if (calls == 1) {
+                        return new java.io.ByteArrayInputStream(minimalMp4);
+                    }
+                    return new java.io.InputStream() {
+                        @Override
+                        public int read() throws java.io.IOException {
+                            throw new java.io.IOException("Simulated client disconnect");
+                        }
+                    };
+                }
+            };
+            BusinessRuleException ioEx = assertThrows(BusinessRuleException.class, () -> storage.store("gallery", failingStreamVid));
+            assertEquals("STORAGE_WRITE_FAILED", ioEx.getCode());
+            try (var files = java.nio.file.Files.list(isolatedDir.resolve("gallery"))) {
+                assertEquals(0L, files.count(), "Failed upload must clean up temporary .part and destination files");
+            }
+        } finally {
+            org.springframework.util.FileSystemUtils.deleteRecursively(isolatedDir);
+        }
+
+        // Unauthorized role (TECHNICAL_ADMIN lacks GALLERY_MANAGE) and anonymous rejected
+        mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "photo.png", "image/png", pngOut.toByteArray()))
+                        .with(user(new CustomUserDetails(techAdmin))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(multipart("/api/v1/uploads/gallery")
+                        .file(new MockMultipartFile("file", "photo.png", "image/png", pngOut.toByteArray())))
+                .andExpect(status().isUnauthorized());
+
+        // GlobalExceptionHandler maps MaxUploadSizeExceededException cleanly to 413 FILE_TOO_LARGE
+        var maxExRes = new edu.mru.quantanova.exception.GlobalExceptionHandler()
+                .handleMaxUploadSize(new org.springframework.web.multipart.MaxUploadSizeExceededException(500L * 1024 * 1024));
+        assertEquals(413, maxExRes.getStatusCode().value());
+        assertEquals("FILE_TOO_LARGE", maxExRes.getBody().code());
     }
 
     private TechnologyDomain ensureDomain(String slug, String name) {

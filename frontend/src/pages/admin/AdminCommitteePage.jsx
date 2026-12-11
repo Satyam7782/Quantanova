@@ -12,12 +12,17 @@ import {
   Input,
   Modal,
   SectionHeading,
+  Select,
   Table,
   Textarea,
 } from '../../components/ui';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { adminService } from '../../services/adminService';
+import { COMMITTEE_DESIGNATIONS, COMMITTEE_DOMAIN_FOCUS_OPTIONS } from '../../utils/constants';
+
+const DESIGNATION_OPTIONS = COMMITTEE_DESIGNATIONS.map((item) => ({ value: item, label: item }));
+const DOMAIN_FOCUS_OPTIONS = COMMITTEE_DOMAIN_FOCUS_OPTIONS.map((item) => ({ value: item, label: item }));
 
 function emptyMember() {
   return {
@@ -94,15 +99,19 @@ export function AdminCommitteePage() {
 
   async function handleSave(e) {
     e.preventDefault();
-    if (!form.fullName.trim() || !form.designation.trim()) {
-      addToast({ title: 'Validation', message: 'Full name and designation are required.', tone: 'warning' });
+    if (!form.fullName.trim() || !form.designation.trim() || !form.domainFocus.trim()) {
+      addToast({
+        title: 'Validation',
+        message: 'Full name, designation, and domain focus are required.',
+        tone: 'warning',
+      });
       return;
     }
     setSaving(true);
     const payload = {
       fullName: form.fullName.trim(),
       designation: form.designation.trim(),
-      domainFocus: form.domainFocus.trim() || null,
+      domainFocus: form.domainFocus.trim(),
       department: form.department.trim() || null,
       biography: form.biography.trim() || null,
       termYear: form.termYear.trim() || null,
@@ -148,6 +157,16 @@ export function AdminCommitteePage() {
     if (filterMode === 'ARCHIVED') return !r.active;
     return true;
   });
+
+  const designationOptions =
+    editingId && form.designation && !COMMITTEE_DESIGNATIONS.includes(form.designation)
+      ? [...DESIGNATION_OPTIONS, { value: form.designation, label: `${form.designation} (Existing)` }]
+      : DESIGNATION_OPTIONS;
+
+  const domainFocusOptions =
+    editingId && form.domainFocus && !COMMITTEE_DOMAIN_FOCUS_OPTIONS.includes(form.domainFocus)
+      ? [...DOMAIN_FOCUS_OPTIONS, { value: form.domainFocus, label: `${form.domainFocus} (Existing)` }]
+      : DOMAIN_FOCUS_OPTIONS;
 
   const columns = [
     {
@@ -251,22 +270,26 @@ export function AdminCommitteePage() {
           </>
         }
       >
-        <form id="committee-form" onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form id="committee-form" onSubmit={handleSave} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="Full Name" required>
             <Input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           </FormField>
           <FormField label="Designation" required>
-            <Input
+            <Select
+              required
               value={form.designation}
               onChange={(e) => setForm({ ...form, designation: e.target.value })}
-              placeholder="e.g. President, Domain Lead, Faculty Advisor"
+              placeholder="Select designation"
+              options={designationOptions}
             />
           </FormField>
-          <FormField label="Domain Focus">
-            <Input
+          <FormField label="Domain Focus" required>
+            <Select
+              required
               value={form.domainFocus}
               onChange={(e) => setForm({ ...form, domainFocus: e.target.value })}
-              placeholder="e.g. Quantum Computing"
+              placeholder="Select domain focus"
+              options={domainFocusOptions}
             />
           </FormField>
           <FormField label="Department">

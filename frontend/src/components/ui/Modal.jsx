@@ -8,18 +8,65 @@ const MODAL_SIZES = {
   xl: 'max-w-4xl',
 };
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({ isOpen, onClose, title, description, children, footer, size = 'md' }) {
   const titleId = useId();
+  const dialogRef = useRef(null);
+  const bodyRef = useRef(null);
   const closeBtnRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const previousActive = document.activeElement;
-    closeBtnRef.current?.focus();
+
+    // Focus the first enabled form control once on open (or close button for non-form dialogs).
+    // Never depend on `onClose` here so parent re-renders while typing never steal input focus.
+    const initialFormControl = bodyRef.current?.querySelector(
+      'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])',
+    );
+    if (initialFormControl && typeof initialFormControl.focus === 'function') {
+      initialFormControl.focus();
+    } else {
+      closeBtnRef.current?.focus();
+    }
+
+    function getFocusableElements() {
+      if (!dialogRef.current) return [];
+      return Array.from(dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+        (el) => !el.closest('[hidden], [aria-hidden="true"]'),
+      );
+    }
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
-        onClose?.();
+        onCloseRef.current?.();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = getFocusableElements();
+        if (focusable.length === 0) {
+          e.preventDefault();
+          dialogRef.current?.focus();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialogRef.current?.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !dialogRef.current?.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     }
 
@@ -30,7 +77,7 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
         previousActive.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -40,15 +87,17 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
-          onClose?.();
+          onCloseRef.current?.();
         }
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${MODAL_SIZES[size] || MODAL_SIZES.md} max-h-[90vh] flex flex-col rounded-xl border border-[#252525] bg-[#161616] shadow-qn-elevated`}
+        className={`w-full ${MODAL_SIZES[size] || MODAL_SIZES.md} max-h-[90vh] flex flex-col rounded-xl border border-[#252525] bg-[#161616] shadow-qn-elevated focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#252525] px-6 py-4 shrink-0">
           <div>
@@ -60,14 +109,16 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
           <button
             ref={closeBtnRef}
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current?.()}
             aria-label="Close modal"
             className="rounded-lg p-1.5 text-[#A3A3A3] hover:bg-[#252525] hover:text-[#F5F5F5] transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5 text-sm text-[#F5F5F5]">{children}</div>
+        <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-5 text-sm text-[#F5F5F5]">
+          {children}
+        </div>
         {footer && (
           <div className="flex items-center justify-end gap-3 border-t border-[#252525] px-6 py-4 shrink-0">
             {footer}

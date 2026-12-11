@@ -146,4 +146,98 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(screen.queryByText(/No Matching Domains/i)).not.toBeInTheDocument();
     expect(searchInput.value).toBe('');
   });
+
+  it('filters live public Gallery entries using ONLY All plus the 8 approved category buttons', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      json: async () => ({
+        success: true,
+        data: {
+          content: [
+            { id: 1, title: 'Hackathon Finals', category: 'Hackathons', mediaType: 'IMAGE', imageUrl: '/img/hack.jpg' },
+            { id: 2, title: 'Legacy Cohort', category: 'Team', mediaType: 'IMAGE', imageUrl: '/img/team.jpg' },
+          ],
+        },
+      }),
+    });
+
+    renderRoute('/gallery');
+    expect(await screen.findByText('Hackathon Finals')).toBeInTheDocument();
+    expect(screen.getByText('Legacy Cohort')).toBeInTheDocument();
+
+    const filterGroup = screen.getByRole('group', { name: /Filter gallery by category/i });
+    const filterLabels = Array.from(filterGroup.querySelectorAll('button')).map((b) => b.textContent);
+    expect(filterLabels).toEqual([
+      'All',
+      'Events',
+      'Workshops',
+      'Seminars',
+      'Hackathons',
+      'Competitions',
+      'Club Activities',
+      'Achievements',
+      'Other',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hackathons' }));
+    expect(screen.getByText('Hackathon Finals')).toBeInTheDocument();
+    expect(screen.queryByText('Legacy Cohort')).not.toBeInTheDocument();
+  });
+
+  it('renders AboutPage sections without the removed Digital Platform Overview diagram', async () => {
+    renderRoute('/about');
+    expect(await screen.findByRole('heading', { name: /About MRU–QuantaNova/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Club History & Evolution/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Objectives/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Digital Platform Overview/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/MRU-QuantaNova three-tier system architecture diagram/i)).not.toBeInTheDocument();
+  });
+
+  it('renders active and archived TeamPage portrait photos in uncropped 4:5 contain frames', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      json: async () => ({
+        success: true,
+        data: [
+          {
+            id: 1,
+            fullName: 'Satyam Jaiswal',
+            designation: 'Domain Lead',
+            domainFocus: 'Quantum Computing',
+            photoUrl: '/api/v1/uploads/files/committee/portrait-1.png',
+            active: true,
+          },
+          {
+            id: 2,
+            fullName: 'Former Coordinator',
+            designation: 'President',
+            department: 'CSE',
+            termYear: '2025-26',
+            photoUrl: '/api/v1/uploads/files/committee/portrait-2.png',
+            active: false,
+          },
+        ],
+      }),
+    });
+
+    renderRoute('/team');
+    const activePhoto = await screen.findByAltText('Satyam Jaiswal');
+    expect(activePhoto).toHaveClass('object-contain');
+    expect(activePhoto).toHaveClass('object-center');
+    expect(activePhoto).not.toHaveClass('object-cover');
+    expect(activePhoto.parentElement).toHaveClass('aspect-[4/5]');
+    expect(activePhoto.parentElement).toHaveClass('bg-[#101010]');
+
+    fireEvent.click(screen.getByRole('button', { name: /Previous Committee Archives/i }));
+    const archivedPhoto = await screen.findByAltText('Former Coordinator');
+    expect(archivedPhoto).toHaveClass('object-contain');
+    expect(archivedPhoto).toHaveClass('object-center');
+    expect(archivedPhoto).not.toHaveClass('object-cover');
+    expect(archivedPhoto.parentElement).toHaveClass('aspect-[4/5]');
+    expect(archivedPhoto.parentElement).toHaveClass('bg-[#101010]');
+  });
 });

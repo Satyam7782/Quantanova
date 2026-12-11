@@ -67,8 +67,11 @@ export function ForgotPasswordPage() {
           <CardContent className="space-y-4">
             {serverError && <ErrorState title="Recovery Failed" message={serverError} />}
             {submittedMsg && (
-              <div className="rounded-lg border border-[#B89A5A]/50 bg-[#101010] p-3.5 text-xs text-[#D8BD83]">
-                {submittedMsg}
+              <div className="space-y-1.5 rounded-lg border border-[#B89A5A]/50 bg-[#101010] p-3.5 text-xs text-[#D8BD83]">
+                <p>{submittedMsg}</p>
+                <p className="text-[#A3A3A3]">
+                  If institutional email delivery is disabled in this environment, contact a club <code className="text-[#D8BD83]">SUPER_ADMIN</code> to issue a live single-use token from <strong>Users &amp; Roles</strong>.
+                </p>
               </div>
             )}
 

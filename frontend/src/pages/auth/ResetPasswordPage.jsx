@@ -1,5 +1,5 @@
 import { KeyRound } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Badge,
@@ -18,6 +18,34 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { authService } from '../../services/authService';
 
+function extractResetToken(rawValue) {
+  const cleaned = String(rawValue || '')
+    .trim()
+    .replace(/^['"`]+|['"`]+$/g, '');
+  if (!cleaned) return '';
+
+  if (cleaned.includes('token=')) {
+    try {
+      const normalizedUrl = cleaned.startsWith('http://') || cleaned.startsWith('https://')
+        ? cleaned
+        : `https://placeholder.local/${cleaned.replace(/^\/+/, '')}`;
+      const parsed = new URL(normalizedUrl);
+      const fromUrl = parsed.searchParams.get('token');
+      if (fromUrl) return fromUrl.trim();
+    } catch {
+      const match = cleaned.match(/[?&#]token=([^&#]+)/i);
+      if (match?.[1]) {
+        try {
+          return decodeURIComponent(match[1]).trim();
+        } catch {
+          return match[1].trim();
+        }
+      }
+    }
+  }
+  return cleaned;
+}
+
 export function ResetPasswordPage() {
   usePageMeta({
     title: 'Reset Password',
@@ -28,18 +56,26 @@ export function ResetPasswordPage() {
   const { addToast } = useToast();
   const navigate = useNavigate();
 
-  const [token, setToken] = useState(searchParams.get('token') || '');
+  const urlToken = searchParams.get('token') || '';
+  const [token, setToken] = useState(() => extractResetToken(urlToken));
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (urlToken) {
+      setToken(extractResetToken(urlToken));
+    }
+  }, [urlToken]);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setServerError('');
+    const normalizedToken = extractResetToken(token);
     const next = {};
-    if (!token.trim()) next.token = 'Recovery token is required.';
+    if (!normalizedToken) next.token = 'Recovery token is required.';
     if (newPassword.length < 8) next.newPassword = 'New password must be at least 8 characters.';
     if (newPassword !== confirmPassword) next.confirmPassword = 'Passwords do not match.';
     setErrors(next);
@@ -47,7 +83,7 @@ export function ResetPasswordPage() {
 
     setSubmitting(true);
     try {
-      await authService.resetPassword({ token: token.trim(), newPassword });
+      await authService.resetPassword({ token: normalizedToken, newPassword });
       addToast({ title: 'Password Reset', message: 'You may now sign in with your new password.', tone: 'success' });
       navigate('/login', { replace: true });
     } catch (err) {

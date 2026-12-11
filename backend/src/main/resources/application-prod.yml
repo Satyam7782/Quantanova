@@ -4,7 +4,7 @@
 
 spring:
   datasource:
-    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/quantanova_db?useSSL=true&requireSSL=true&serverTimezone=Asia/Kolkata}
+    url: ${DB_URL}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:15}
       minimum-idle: ${DB_POOL_MIN:3}
@@ -32,6 +32,9 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
   cookie:
     secure: ${COOKIE_SECURE:true}
+    same-site: ${COOKIE_SAME_SITE:None}
+  frontend:
+    base-url: ${FRONTEND_BASE_URL}
   membership:
     fee-enabled: false
     fee-policy-approved: ${MEMBERSHIP_FEE_POLICY_APPROVED:false}

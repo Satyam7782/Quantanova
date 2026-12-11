@@ -91,7 +91,7 @@ class IndependentSecurityMatrixTest {
         String validCreateAdmin = "{\"fullName\":\"Admin Test\",\"email\":\"x@mru.edu.in\",\"password\":\"Pass@1234\",\"role\":\"EVENT_ADMIN\"}";
         String validRoleUpdate = "{\"role\":\"STUDENT\",\"active\":true}";
         String validEventBody = "{\"title\":\"Evt\",\"description\":\"Desc\",\"venue\":\"Lab\",\"eligibility\":\"All\",\"eventDatetime\":\"2027-01-10T10:00:00Z\",\"registrationDeadline\":\"2027-01-08T10:00:00Z\",\"seatLimit\":50,\"allowTeamRegistration\":false,\"minTeamSize\":1,\"maxTeamSize\":1,\"cancellationAllowed\":true,\"cancellationCutoffHours\":24}";
-        String validCommitteeBody = "{\"fullName\":\"Member\",\"designation\":\"Lead\",\"displayOrder\":1,\"active\":true}";
+        String validCommitteeBody = "{\"fullName\":\"Member\",\"designation\":\"Member\",\"domainFocus\":\"General\",\"displayOrder\":1,\"active\":true}";
 
         // 2. Ordinary STUDENT and MEMBER roles receive 403 across ALL admin endpoints
         for (Role ordinary : new Role[]{Role.STUDENT, Role.MEMBER}) {

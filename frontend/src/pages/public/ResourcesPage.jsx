@@ -19,6 +19,7 @@ import { LEARNING_PATHS, RECOMMENDED_PLATFORMS } from '../../data/publicContent'
 import { SAMPLE_RESOURCES } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
+import { resolveMediaUrl } from '../../services/apiClient';
 
 const RESOURCE_TYPES = [
   'All',
@@ -196,7 +197,7 @@ export function ResourcesPage() {
                   <div className="flex flex-wrap items-center gap-3">
                     {item.filePath && (
                       <a
-                        href={item.filePath}
+                        href={resolveMediaUrl(item.filePath)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"

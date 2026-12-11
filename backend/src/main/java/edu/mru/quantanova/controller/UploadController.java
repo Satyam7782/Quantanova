@@ -10,12 +10,18 @@ import edu.mru.quantanova.service.AuditService;
 import edu.mru.quantanova.service.StorageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRange;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +30,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -77,11 +84,14 @@ public class UploadController {
             ".webm", MediaType.parseMediaType("video/webm")
     );
 
+    private static final long VIDEO_RANGE_CHUNK_BYTES = 1024L * 1024L; // 1 MiB streaming slice
+
     @GetMapping("/files/{folder}/{filename}")
-    @Operation(summary = "Serve stored uploaded media or document safely")
+    @Operation(summary = "Serve stored uploaded media or document safely with HTTP Range support")
     public ResponseEntity<Resource> serveFile(
             @PathVariable String folder,
-            @PathVariable String filename) {
+            @PathVariable String filename,
+            @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader) throws IOException {
         Resource resource = storageService.loadAsResource(folder, filename);
         MediaType mediaType = resolveStrictMediaType(filename);
         boolean isPdf = MediaType.APPLICATION_PDF.equals(mediaType);
@@ -89,13 +99,83 @@ public class UploadController {
                 .filename(filename)
                 .build();
 
+        if (rangeHeader != null && !rangeHeader.isBlank()) {
+            try {
+                List<HttpRange> ranges = HttpRange.parseRanges(rangeHeader);
+                if (!ranges.isEmpty()) {
+                    long contentLength = resource.contentLength();
+                    HttpRange range = ranges.get(0);
+                    long start = range.getRangeStart(contentLength);
+                    long end = range.getRangeEnd(contentLength);
+                    if (contentLength <= 0 || start < 0 || start >= contentLength || start > end) {
+                        return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                                .header(HttpHeaders.CONTENT_RANGE, "bytes */" + contentLength)
+                                .build();
+                    }
+                    long rangeEnd = Math.min(end, start + VIDEO_RANGE_CHUNK_BYTES - 1);
+                    long sliceLength = rangeEnd - start + 1;
+                    Resource sliceResource = slicedResource(resource, start, sliceLength);
+                    return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                            .cacheControl(CacheControl.noCache())
+                            .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                            .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + rangeEnd + "/" + contentLength)
+                            .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                            .header("X-Content-Type-Options", "nosniff")
+                            .header("Content-Security-Policy", "default-src 'none'; sandbox")
+                            .contentLength(sliceLength)
+                            .contentType(mediaType)
+                            .body(sliceResource);
+                }
+            } catch (IllegalArgumentException ex) {
+                return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                        .header(HttpHeaders.CONTENT_RANGE, "bytes */" + resource.contentLength())
+                        .build();
+            }
+        }
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache())
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .contentType(mediaType)
                 .body(resource);
+    }
+
+    private static Resource slicedResource(Resource source, long startOffset, long sliceLength) throws IOException {
+        InputStream raw = source.getInputStream();
+        try {
+            raw.skipNBytes(startOffset);
+        } catch (IOException ex) {
+            raw.close();
+            throw ex;
+        }
+        InputStream bounded = new FilterInputStream(raw) {
+            private long remaining = sliceLength;
+
+            @Override
+            public int read() throws IOException {
+                if (remaining <= 0) return -1;
+                int b = super.read();
+                if (b != -1) remaining--;
+                return b;
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                if (remaining <= 0) return -1;
+                int n = super.read(b, off, (int) Math.min(len, remaining));
+                if (n > 0) remaining -= n;
+                return n;
+            }
+        };
+        return new InputStreamResource(bounded) {
+            @Override
+            public long contentLength() {
+                return sliceLength;
+            }
+        };
     }
 
     private static MediaType resolveStrictMediaType(String filename) {

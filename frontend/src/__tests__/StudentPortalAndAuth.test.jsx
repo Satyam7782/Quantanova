@@ -215,4 +215,60 @@ describe('Phase 5 Authentication & Student Portal', () => {
       expect(refreshCallCount).toBe(1);
     });
   });
+
+  it('extracts token from pasted reset URL on ResetPasswordPage and submits raw token', async () => {
+    let submittedPayload = null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/refresh')) return Promise.resolve(jsonResponse({ success: false }, 401));
+      if (target.includes('/auth/reset-password') && init?.method === 'POST') {
+        submittedPayload = JSON.parse(init.body);
+        return Promise.resolve(jsonResponse({ success: true, message: 'Password reset complete; please sign in.' }, 200));
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    renderWithRouter('/reset-password');
+    const tokenInput = await screen.findByLabelText(/Recovery Token/i);
+    fireEvent.change(tokenInput, {
+      target: { value: '  http://localhost:5173/reset-password?token=raw_Url-Safe_Token_123  ' },
+    });
+    fireEvent.change(screen.getByLabelText(/^New Password/i), { target: { value: 'Recovered@2026' } });
+    fireEvent.change(screen.getByLabelText(/Confirm New Password/i), { target: { value: 'Recovered@2026' } });
+    fireEvent.click(screen.getByRole('button', { name: /Reset Password/i }));
+
+    await waitFor(() => {
+      expect(submittedPayload).toEqual({
+        token: 'raw_Url-Safe_Token_123',
+        newPassword: 'Recovered@2026',
+      });
+    });
+  });
+
+  it('caches CSRF token from /auth/csrf JSON response for cross-origin refresh/logout and resolves media URLs cleanly', async () => {
+    const { apiRequest, ensureCsrfCookie, resolveMediaUrl } = await import('../services/apiClient');
+    expect(resolveMediaUrl('/api/v1/uploads/files/committee/pic.png')).toBe('/api/v1/uploads/files/committee/pic.png');
+    expect(resolveMediaUrl('https://cdn.example.org/banner.jpg')).toBe('https://cdn.example.org/banner.jpg');
+
+    let capturedXsrfHeader = null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const target = String(url);
+      if (target.includes('/auth/csrf')) {
+        return Promise.resolve(
+          jsonResponse({ success: true, data: { token: 'cross-origin-xsrf-123', headerName: 'X-XSRF-TOKEN' } }),
+        );
+      }
+      if (target.includes('/auth/logout')) {
+        capturedXsrfHeader = init?.headers?.['X-XSRF-TOKEN'] || null;
+        return Promise.resolve(jsonResponse({ success: true }));
+      }
+      return Promise.resolve(jsonResponse({ success: true }));
+    });
+
+    const resolvedToken = await ensureCsrfCookie();
+    expect(resolvedToken).toBe('cross-origin-xsrf-123');
+
+    await apiRequest('/auth/logout', { method: 'POST', skipAuthRetry: true });
+    expect(capturedXsrfHeader).toBe('cross-origin-xsrf-123');
+  });
 });

@@ -484,7 +484,7 @@ export function AdminEventsPage() {
             />
           </FormField>
 
-          <FormField label="Event Poster (URL or Upload)" helperText="Optional image path, URL, or JPG/PNG/WebP upload (max 5 MB)" className="sm:col-span-2">
+          <FormField label="Event Poster (URL or Upload)" helperText="Optional image path, URL, or JPG/PNG/WebP upload (max 100 MB)" className="sm:col-span-2">
             <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 value={eventForm.posterUrl}

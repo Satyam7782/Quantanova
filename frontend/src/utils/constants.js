@@ -105,3 +105,43 @@ export const TECHNOLOGY_DOMAINS = [
   'Emerging Technologies',
   'Research and Innovation',
 ];
+
+export const GALLERY_CATEGORIES = [
+  'Events',
+  'Workshops',
+  'Seminars',
+  'Hackathons',
+  'Competitions',
+  'Club Activities',
+  'Achievements',
+  'Other',
+];
+
+export const COMMITTEE_DESIGNATIONS = [
+  'President',
+  'Vice President',
+  'Secretary',
+  'Joint Secretary',
+  'Treasurer',
+  'Technical Lead',
+  'Domain Lead',
+  'Event Coordinator',
+  'Research Lead',
+  'Media & Design Lead',
+  'Marketing & Outreach Lead',
+  'Member',
+];
+
+export const COMMITTEE_DOMAIN_FOCUS_OPTIONS = [
+  'Quantum Computing',
+  'Artificial Intelligence',
+  'Machine Learning',
+  'Robotics & Automation',
+  'Cybersecurity',
+  'Cloud Computing',
+  'Internet of Things (IoT)',
+  'Blockchain',
+  'Emerging Technologies',
+  'Research & Innovation',
+  'General',
+];

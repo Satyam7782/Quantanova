@@ -1,8 +1,8 @@
 # DEPLOYMENT GUIDE — MRU–QuantaNova
 
-**Target Topology:** React + Vite static SPA (`frontend/dist`) + Spring Boot 3.4 REST API (`backend/target/*.jar`, profile `prod`) + MySQL 8.0 (`quantanova_db`)
+**Target Topology:** React + Vite SPA (`frontend/dist` on **Vercel**) + Spring Boot 3.4 + Java 21 Docker Web Service (`backend/Dockerfile` on **Render**) + External Managed **MySQL 8** (`quantanova_db`)
 
-> **Governance Rule:** Do **NOT** deploy publicly, purchase domains, purchase paid hosting, or enable live ₹500 membership fee collection without explicit user and university authorization.
+> **Governance Rule:** Do **NOT** deploy publicly, purchase domains, purchase paid hosting, or enable live ₹500 membership fee collection without explicit user and university authorization. Keep `MEMBERSHIP_FEE_ENABLED=false` and `MEMBERSHIP_FEE_POLICY_APPROVED=false`.
 
 ---
 
@@ -46,8 +46,11 @@ Required production environment variables:
 | `DB_USERNAME` / `DB_PASSWORD` | Dedicated app user | Never commit credentials or `.env` |
 | `JWT_SECRET` | 64+ random bytes (`openssl rand -base64 64`) | Required for HS256 JWT signing |
 | `COOKIE_SECURE` | `true` | Requires HTTPS in production |
-| `CORS_ALLOWED_ORIGINS` | `https://quantanova.mru.edu.in` | Exact HTTPS frontend origin(s), no wildcards |
-| `FILE_UPLOAD_DIR` | `/var/quantanova/uploads` | Persistent volume outside webroot |
+| `COOKIE_SAME_SITE` | `None` (cross-origin Vercel+Render) or `Strict` (same-origin) | Enables cross-origin refresh & CSRF cookies over HTTPS |
+| `CORS_ALLOWED_ORIGINS` | `https://<app>.vercel.app` | Exact HTTPS frontend origin(s), no wildcards |
+| `FRONTEND_BASE_URL` | `https://<app>.vercel.app` | Base URL for recovery links in prod |
+| `FILE_UPLOAD_DIR` | `/var/quantanova/uploads` | Persistent volume outside webroot (size for 100 MB images & 500 MB videos) |
+| `MAX_IMAGE_SIZE_MB` / `MAX_VIDEO_SIZE_MB` | `100` / `500` | Enforces 100 MB images (JPG/JPEG/PNG/WebP) and 500 MB videos (MP4/WebM); set `MAX_REQUEST_SIZE_MB=520` |
 | `MEMBERSHIP_FEE_ENABLED` | `false` | Keep `false` until official university approval |
 | `MEMBERSHIP_FEE_POLICY_APPROVED` | `false` | Server-level approval gate required before `membership_fee_enabled` can be enabled |
 | `RATE_LIMIT_TRUST_FORWARDED_HEADERS` | `true` (in `prod`) | Honors `X-Forwarded-For` strictly from `RATE_LIMIT_TRUSTED_PROXIES` |
@@ -63,18 +66,20 @@ The proposed ₹500 annual membership fee is **not approved** and online payment
 
 - Terminate TLS at Nginx / Caddy / cloud ingress and forward `X-Forwarded-*` headers (`server.forward-headers-strategy: framework` is configured in `application-prod.yml`).
 - Serve `frontend/dist` over HTTPS with SPA history fallback (`try_files $uri /index.html;`) and proxy `/api/**` to `http://127.0.0.1:8080`.
+- For 500 MB video uploads behind Nginx, configure `client_max_body_size 520M;`, `proxy_request_buffering off;`, `proxy_read_timeout 300s;`, and `proxy_send_timeout 300s;`. *(Note: reverse proxies with lower body caps—such as Cloudflare Free's 100 MB request cap—would require direct campus ingress or adding TUS/chunked upload support before enabling >100 MB public video uploads over those proxies.)*
 - Verify `GET /api/v1/health` returns `200 OK` with `"status": "UP"` and HTTP security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`).
 
 ---
 
-## 5. Zero-Budget Hosting Options & Free-Tier Limitations
+## 5. Cloud Architecture (Vercel + Render + External MySQL + Storage)
 
-Under the ₹0 budget constraint:
-
-| Option | Suitable For | Known Free-Tier Limitations |
-| :--- | :--- | :--- |
-| **University On-Premise VM / Lab Server** | Official campus deployment | Requires university IT port/TLS setup and local MySQL disk monitoring |
-| **Vercel / Netlify / Cloudflare Pages (Frontend) + Free Container PaaS (Backend) + Managed Free MySQL** | Staging / evaluation demos | Cold-start sleep delays (`15–30s`), ephemeral container filesystems (local `/uploads` reset on redeploy without attached volume), strict free DB storage (`500 MB–1 GB`) and connection caps |
+| Layer | Provider / Setup | Free Tier (`$0/mo`) | Production Notes & Paid Options |
+| :--- | :--- | :--- | :--- |
+| **Frontend SPA** | **Vercel** (`Root Directory: frontend`, `vercel.json` SPA rewrites) | `$0/mo` (Hobby) | Set `VITE_API_BASE_URL=https://<render-app>.onrender.com/api/v1` directly to bypass Vercel's 4.5 MB serverless body limit |
+| **Backend API** | **Render** (`Docker` via `backend/Dockerfile`, `render.yaml`) | `$0/mo` (750 hrs/mo, 512 MB RAM, 15m idle sleep, ephemeral disk) | Render Starter (`$7/mo`, always-on) + Persistent Disk (`$0.25/GB/mo`) for persistent `./uploads` |
+| **Production MySQL** | External Managed MySQL (Render has no native MySQL) | **TiDB Cloud Starter** (`$0/mo`, 5 GiB row storage, TLS MySQL 8 protocol) | Test Flyway DDL (`V1`–`V5`) carefully on TiDB; for native MySQL 8.0 consider **Aiven Developer** (`$5/mo`) or **Filess.io Basic** (`€3.99/mo`) |
+| **Large Media (100 MB / 500 MB)** | `LocalDiskStorageService` (HTTP 206 `Range` supported) | Render Free disk resets on redeploy (`$0`) | For persistent 500 MB videos at `$0` (up to 10 GB), migrate `StorageService` to S3-compatible **Cloudflare R2** (`$0/mo`, 0 egress) with presigned/chunked direct uploads |
+| **CI/CD** | **GitHub Actions** (`.github/workflows/ci-cd.yml`) | `$0/mo` (public repo) | Runs Maven package + Vitest + Vite build on `main` and `develop`; gate Vercel/Render auto-deploy on passing checks |
 
 ---
 

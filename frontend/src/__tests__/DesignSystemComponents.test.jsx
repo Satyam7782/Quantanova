@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +9,7 @@ import {
   Dropdown,
   EmptyState,
   ErrorState,
+  FileUploadButton,
   FormField,
   Input,
   Modal,
@@ -138,5 +140,100 @@ describe('Phase 2 Design System UI Components', () => {
     expect(screen.getByText('Ref: ERR-1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Try Again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps input focus across keystrokes with inline onClose and traps Tab focus inside Modal', () => {
+    function ModalFormHarness() {
+      const [open, setOpen] = useState(true);
+      const [name, setName] = useState('');
+      return (
+        <Modal
+          isOpen={open}
+          onClose={() => setOpen(false)}
+          title="Form Modal"
+          footer={
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+          }
+        >
+          <FormField label="Admin Name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </FormField>
+        </Modal>
+      );
+    }
+
+    render(<ModalFormHarness />);
+    const input = screen.getByLabelText(/Admin Name/i);
+    input.focus();
+    expect(document.activeElement).toBe(input);
+
+    for (const ch of ['A', 'Ad', 'Adm', 'Admi', 'Admin']) {
+      fireEvent.change(input, { target: { value: ch } });
+      expect(document.activeElement).toBe(input);
+    }
+
+    const cancelBtn = screen.getByRole('button', { name: /^Cancel$/i });
+    const closeBtn = screen.getByRole('button', { name: /Close modal/i });
+    cancelBtn.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeBtn);
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(cancelBtn);
+  });
+
+  it('tracks upload progress percentage via XMLHttpRequest and handles interrupted uploads cleanly', async () => {
+    const OriginalXHR = globalThis.XMLHttpRequest;
+    const OriginalFetch = globalThis.fetch;
+    const sentInstances = [];
+
+    class MockXHR {
+      constructor() {
+        this.listeners = {};
+        this.upload = { listeners: {}, addEventListener: (ev, cb) => { this.upload.listeners[ev] = cb; } };
+        this.headers = {};
+        sentInstances.push(this);
+      }
+      open(method, url) { this.method = method; this.url = url; }
+      setRequestHeader(k, v) { this.headers[k] = v; }
+      addEventListener(ev, cb) { this.listeners[ev] = cb; }
+      send(body) { this.body = body; }
+    }
+
+    globalThis.fetch = () => Promise.resolve(new Response('{}'));
+    globalThis.XMLHttpRequest = MockXHR;
+    try {
+      render(
+        <ToastProvider>
+          <FileUploadButton folder="gallery" accept="video/mp4" label="Upload Media" />
+          <ToastViewport />
+        </ToastProvider>,
+      );
+
+      const input = document.querySelector('input[type="file"]');
+      const videoFile = new File(['x'], 'large-demo.mp4', { type: 'video/mp4' });
+      Object.defineProperty(videoFile, 'size', { value: 250 * 1024 * 1024 });
+      fireEvent.change(input, { target: { files: [videoFile] } });
+
+      expect(sentInstances).toHaveLength(1);
+      expect(sentInstances[0].body instanceof FormData).toBe(true);
+      expect(sentInstances[0].headers['Content-Type']).toBeUndefined();
+
+      await act(async () => {
+        sentInstances[0].upload.listeners.progress?.({ lengthComputable: true, loaded: 125 * 1024 * 1024, total: 250 * 1024 * 1024 });
+      });
+      expect(await screen.findByRole('button', { name: /Uploading 50%/i })).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+
+      await act(async () => {
+        sentInstances[0].listeners.abort?.();
+      });
+      expect(await screen.findByText(/File upload was cancelled or interrupted\./i)).toBeInTheDocument();
+    } finally {
+      globalThis.XMLHttpRequest = OriginalXHR;
+      globalThis.fetch = OriginalFetch;
+    }
   });
 });

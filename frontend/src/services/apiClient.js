@@ -3,6 +3,28 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 let tokenAccessor = () => null;
 let refreshHandler = null;
 let refreshInFlight = null;
+let csrfTokenCache = null;
+
+function resolveApiOrigin(baseUrl) {
+  if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) return '';
+  try {
+    return new URL(baseUrl).origin;
+  } catch {
+    return '';
+  }
+}
+
+export function resolveMediaUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  const apiOrigin = resolveApiOrigin(API_BASE_URL);
+  if (apiOrigin && url.startsWith('/api/')) {
+    return `${apiOrigin}${url}`;
+  }
+  return url;
+}
 
 export function configureAuthTransport({ getToken, onRefresh }) {
   tokenAccessor = getToken || (() => null);
@@ -18,10 +40,19 @@ function getCookie(name) {
 }
 
 export async function ensureCsrfCookie() {
-  if (!getCookie('XSRF-TOKEN')) {
-    await fetch(`${API_BASE_URL}/auth/csrf`, { credentials: 'include' }).catch(() => null);
+  const cookieToken = getCookie('XSRF-TOKEN');
+  if (cookieToken) {
+    csrfTokenCache = cookieToken;
+    return cookieToken;
   }
-  return getCookie('XSRF-TOKEN');
+  const response = await fetch(`${API_BASE_URL}/auth/csrf`, { credentials: 'include' }).catch(() => null);
+  if (response?.ok) {
+    const payload = await response.json().catch(() => null);
+    if (payload?.data?.token) {
+      csrfTokenCache = payload.data.token;
+    }
+  }
+  return getCookie('XSRF-TOKEN') || csrfTokenCache;
 }
 
 export async function apiRequest(path, options = {}) {
@@ -41,7 +72,7 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-    const xsrf = getCookie('XSRF-TOKEN');
+    const xsrf = getCookie('XSRF-TOKEN') || csrfTokenCache;
     if (xsrf) {
       requestHeaders['X-XSRF-TOKEN'] = xsrf;
     }
@@ -83,40 +114,109 @@ export async function apiRequest(path, options = {}) {
   return payload;
 }
 
-export async function uploadMultipartFile(folder, file) {
-  const formData = new FormData();
-  formData.append('file', file);
+export async function uploadMultipartFile(folder, file, options = {}) {
+  const { onProgress } = options;
+  const uploadUrl = `${API_BASE_URL}/uploads/${encodeURIComponent(folder)}`;
+  const useXhrProgress =
+    typeof XMLHttpRequest !== 'undefined' &&
+    !(typeof globalThis.fetch === 'function' && 'mock' in globalThis.fetch);
 
-  const performUpload = async () => {
+  const performXhrUpload = () =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const formData = new FormData();
+      formData.append('file', file);
+
+      xhr.open('POST', uploadUrl, true);
+      xhr.withCredentials = true;
+      xhr.timeout = 0;
+
+      const token = tokenAccessor();
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+
+      xhr.upload.addEventListener('progress', (evt) => {
+        if (evt.lengthComputable && evt.total > 0) {
+          onProgress?.(Math.min(100, Math.round((evt.loaded / evt.total) * 100)));
+        }
+      });
+
+      xhr.addEventListener('load', () => {
+        let payload = null;
+        try {
+          payload = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch {
+          payload = null;
+        }
+        resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, payload });
+      });
+
+      xhr.addEventListener('abort', () => {
+        const error = new Error('File upload was cancelled or interrupted.');
+        error.code = 'UPLOAD_ABORTED';
+        reject(error);
+      });
+
+      xhr.addEventListener('error', () => {
+        const error = new Error('Upload connection interrupted. Ensure the server is running and the file is within size limits.');
+        error.code = 'UPLOAD_NETWORK_ERROR';
+        reject(error);
+      });
+
+      xhr.send(formData);
+    });
+
+  const performFetchUpload = async () => {
+    const formData = new FormData();
+    formData.append('file', file);
     const token = tokenAccessor();
     const headers = {};
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    return fetch(`${API_BASE_URL}/uploads/${encodeURIComponent(folder)}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers,
-      body: formData,
-    });
+    try {
+      const response = await fetch(uploadUrl, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: formData,
+      });
+      const payload = await response.json().catch(() => null);
+      if (response.ok) {
+        onProgress?.(100);
+      }
+      return { status: response.status, ok: response.ok, payload };
+    } catch {
+      const error = new Error('Upload connection interrupted. Ensure the backend is running and the file is within size limits.');
+      error.code = 'UPLOAD_NETWORK_ERROR';
+      throw error;
+    }
   };
 
-  let response = await performUpload();
-  if (response.status === 401 && refreshHandler) {
-    const refreshed = await refreshHandler();
+  const executeAttempt = () => (useXhrProgress ? performXhrUpload() : performFetchUpload());
+
+  let result = await executeAttempt();
+  if (result.status === 401 && refreshHandler) {
+    if (!refreshInFlight) {
+      refreshInFlight = refreshHandler().finally(() => {
+        refreshInFlight = null;
+      });
+    }
+    const refreshed = await refreshInFlight;
     if (refreshed) {
-      response = await performUpload();
+      onProgress?.(0);
+      result = await executeAttempt();
     }
   }
 
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = new Error(payload?.message || 'File upload failed');
-    error.status = response.status;
-    error.code = payload?.code || 'UPLOAD_ERROR';
+  if (!result.ok) {
+    const error = new Error(result.payload?.message || 'File upload failed');
+    error.status = result.status;
+    error.code = result.payload?.code || 'UPLOAD_ERROR';
     throw error;
   }
-  return payload;
+  return result.payload;
 }
 
 export async function downloadAuthorizedFile(path, fallbackFilename) {

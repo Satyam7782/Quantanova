@@ -19,8 +19,10 @@ import {
 import { SAMPLE_GALLERY } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
+import { resolveMediaUrl } from '../../services/apiClient';
+import { GALLERY_CATEGORIES } from '../../utils/constants';
 
-const GALLERY_CATEGORIES = ['All', 'Events', 'Workshops', 'Team', 'Competitions', 'Videos'];
+const GALLERY_FILTER_OPTIONS = ['All', ...GALLERY_CATEGORIES];
 
 function isVideoMedia(item) {
   return item?.category === 'Videos' || String(item?.mediaType || '').toUpperCase() === 'VIDEO';
@@ -98,7 +100,7 @@ export function GalleryPage() {
           />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter gallery by category">
-          {GALLERY_CATEGORIES.map((cat) => (
+          {GALLERY_FILTER_OPTIONS.map((cat) => (
             <Button
               key={cat}
               size="sm"
@@ -188,7 +190,7 @@ export function GalleryPage() {
           <div className="space-y-4">
             {isVideoMedia(activeMedia) && isDirectVideoFile(activeMedia.filePath || activeMedia.imageUrl) ? (
               <video
-                src={activeMedia.filePath || activeMedia.imageUrl}
+                src={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 controls
                 className="w-full rounded-xl border border-[#252525] bg-[#101010] aspect-video"
               />
@@ -203,7 +205,7 @@ export function GalleryPage() {
             <p className="text-sm text-[#A3A3A3]">{activeMedia.caption}</p>
             {(activeMedia.filePath || activeMedia.imageUrl) && !activeMedia.isSample && (
               <a
-                href={activeMedia.filePath || activeMedia.imageUrl}
+                href={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"

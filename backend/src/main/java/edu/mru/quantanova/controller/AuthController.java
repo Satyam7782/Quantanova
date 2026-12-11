@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -42,6 +43,9 @@ public class AuthController {
 
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
+
+    @Value("${app.cookie.same-site:Strict}")
+    private String cookieSameSite;
 
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private long refreshExpirationMs;
@@ -114,9 +118,12 @@ public class AuthController {
 
     @GetMapping("/csrf")
     @Operation(summary = "Issue CSRF token cookie for cookie-backed auth endpoints")
-    public ResponseEntity<ApiResponse<Void>> csrf(CsrfToken csrfToken) {
-        csrfToken.getToken();
-        return ResponseEntity.ok(ApiResponse.ok("CSRF token initialized", null));
+    public ResponseEntity<ApiResponse<Map<String, String>>> csrf(CsrfToken csrfToken) {
+        String token = csrfToken.getToken();
+        return ResponseEntity.ok(ApiResponse.ok("CSRF token initialized", Map.of(
+                "token", token,
+                "headerName", csrfToken.getHeaderName()
+        )));
     }
 
     @PostMapping("/recovery-request")
@@ -143,7 +150,7 @@ public class AuthController {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, token)
                 .httpOnly(true)
                 .secure(cookieSecure)
-                .sameSite("Strict")
+                .sameSite(cookieSameSite)
                 .path("/api/v1/auth")
                 .maxAge(maxAge)
                 .build();

@@ -1,5 +1,5 @@
-import { KeyRound, Plus, ShieldAlert, UserCog } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, Copy, ExternalLink, KeyRound, Plus, ShieldAlert, UserCog } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
   Button,
@@ -67,6 +67,7 @@ export function AdminUsersPage() {
   const [recoveryTarget, setRecoveryTarget] = useState(null);
   const [recoveryResult, setRecoveryResult] = useState(null);
   const [issuingRecovery, setIssuingRecovery] = useState(false);
+  const [copiedKind, setCopiedKind] = useState('');
 
   async function loadUsers(targetPage = page) {
     setLoading(true);
@@ -148,6 +149,26 @@ export function AdminUsersPage() {
       setRecoveryTarget(null);
     } finally {
       setIssuingRecovery(false);
+    }
+  }
+
+  const closeCreateModal = useCallback(() => setCreateOpen(false), []);
+  const closeEditModal = useCallback(() => setEditTarget(null), []);
+  const closeRecoveryModal = useCallback(() => {
+    setRecoveryTarget(null);
+    setRecoveryResult(null);
+    setCopiedKind('');
+  }, []);
+
+  async function copyRecoveryValue(kind, text) {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedKind(kind);
+        addToast({ title: 'Copied', message: `${kind === 'link' ? 'Reset link' : 'Recovery token'} copied to clipboard.`, tone: 'success' });
+      }
+    } catch {
+      addToast({ title: 'Copy Manually', message: 'Clipboard access blocked; copy directly from the box.', tone: 'info' });
     }
   }
 
@@ -237,13 +258,13 @@ export function AdminUsersPage() {
 
       <Modal
         isOpen={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={closeCreateModal}
         size="md"
         title="Provision Administrator Account"
         description="Creates an administrative account directly in MySQL. Never exposed to public routes."
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>
+            <Button variant="ghost" size="sm" onClick={closeCreateModal}>
               Cancel
             </Button>
             <Button type="submit" form="create-admin-form" variant="primary" size="sm" loading={saving} leftIcon={KeyRound}>
@@ -254,27 +275,36 @@ export function AdminUsersPage() {
       >
         <form id="create-admin-form" onSubmit={handleCreateAdmin} className="space-y-4">
           <FormField label="Full Name" required>
-            <Input value={createForm.fullName} onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })} />
+            <Input
+              value={createForm.fullName}
+              onChange={(e) => setCreateForm((prev) => ({ ...prev, fullName: e.target.value }))}
+            />
           </FormField>
           <FormField label="Institutional Email" required>
             <Input
               type="email"
               value={createForm.email}
-              onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+              onChange={(e) => setCreateForm((prev) => ({ ...prev, email: e.target.value }))}
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
             <FormField label="ID / Code">
-              <Input value={createForm.studentId} onChange={(e) => setCreateForm({ ...createForm, studentId: e.target.value })} />
+              <Input
+                value={createForm.studentId}
+                onChange={(e) => setCreateForm((prev) => ({ ...prev, studentId: e.target.value }))}
+              />
             </FormField>
             <FormField label="Department">
-              <Input value={createForm.department} onChange={(e) => setCreateForm({ ...createForm, department: e.target.value })} />
+              <Input
+                value={createForm.department}
+                onChange={(e) => setCreateForm((prev) => ({ ...prev, department: e.target.value }))}
+              />
             </FormField>
           </div>
           <FormField label="Assigned Admin Role" required>
             <Select
               value={createForm.role}
-              onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
+              onChange={(e) => setCreateForm((prev) => ({ ...prev, role: e.target.value }))}
               placeholder={null}
               options={ADMIN_ONLY_ROLES}
             />
@@ -283,7 +313,7 @@ export function AdminUsersPage() {
             <Input
               type="password"
               value={createForm.password}
-              onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+              onChange={(e) => setCreateForm((prev) => ({ ...prev, password: e.target.value }))}
             />
           </FormField>
         </form>
@@ -291,13 +321,13 @@ export function AdminUsersPage() {
 
       <Modal
         isOpen={Boolean(editTarget)}
-        onClose={() => setEditTarget(null)}
+        onClose={closeEditModal}
         size="sm"
         title={editTarget ? `Update ${editTarget.fullName}` : ''}
         description={editTarget?.email || ''}
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setEditTarget(null)}>
+            <Button variant="ghost" size="sm" onClick={closeEditModal}>
               Cancel
             </Button>
             <Button type="submit" form="edit-role-form" variant="primary" size="sm" loading={saving}>
@@ -325,22 +355,12 @@ export function AdminUsersPage() {
 
       <Modal
         isOpen={Boolean(recoveryTarget)}
-        onClose={() => {
-          setRecoveryTarget(null);
-          setRecoveryResult(null);
-        }}
+        onClose={closeRecoveryModal}
         size="md"
         title={recoveryTarget ? `Assisted Recovery — ${recoveryTarget.fullName}` : 'Assisted Recovery'}
         description="Single-use 15-minute reset token. Deliver strictly after verifying student identity."
         footer={
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setRecoveryTarget(null);
-              setRecoveryResult(null);
-            }}
-          >
+          <Button variant="primary" size="sm" onClick={closeRecoveryModal}>
             Done
           </Button>
         }
@@ -355,16 +375,61 @@ export function AdminUsersPage() {
             <p className="text-[#A3A3A3]">
               Expires at: <span className="font-mono text-[#D8BD83]">{recoveryResult.expiresAt}</span>
             </p>
-            <div className="rounded-lg border border-[#B89A5A]/40 bg-[#101010] p-3">
-              <span className="block text-[11px] uppercase tracking-wider text-[#A3A3A3] mb-1">
-                Single-Use Token (Shown Once)
-              </span>
+            <div className="rounded-lg border border-[#B89A5A]/40 bg-[#101010] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                  Single-Use Token (Shown Once)
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={copiedKind === 'token' ? Check : Copy}
+                  onClick={() => copyRecoveryValue('token', recoveryResult.recoveryToken)}
+                >
+                  {copiedKind === 'token' ? 'Copied' : 'Copy Token'}
+                </Button>
+              </div>
               <code className="block break-all font-mono text-xs text-[#F5F5F5]">
                 {recoveryResult.recoveryToken}
               </code>
             </div>
+            <div className="rounded-lg border border-[#252525] bg-[#101010] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                  Direct Reset Link
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={copiedKind === 'link' ? Check : Copy}
+                    onClick={() =>
+                      copyRecoveryValue(
+                        'link',
+                        `${window.location.origin}/reset-password?token=${encodeURIComponent(recoveryResult.recoveryToken)}`,
+                      )
+                    }
+                  >
+                    {copiedKind === 'link' ? 'Copied' : 'Copy Link'}
+                  </Button>
+                  <a
+                    href={`/reset-password?token=${encodeURIComponent(recoveryResult.recoveryToken)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[#D8BD83] hover:underline"
+                  >
+                    Open <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+              <code className="block break-all font-mono text-[11px] text-[#A3A3A3]">
+                {`${window.location.origin}/reset-password?token=${encodeURIComponent(recoveryResult.recoveryToken)}`}
+              </code>
+            </div>
             <p className="text-[#A3A3A3]">
-              Instruct the user to paste this token on <code className="text-[#D8BD83]">/reset-password</code>. Only the SHA-256 hash is stored in the database.
+              Generating a new token automatically supersedes any earlier token for this account. Only the SHA-256 hash is stored in MySQL.
             </p>
           </div>
         ) : null}

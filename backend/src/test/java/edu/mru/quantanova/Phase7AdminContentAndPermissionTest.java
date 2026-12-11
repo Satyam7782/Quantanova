@@ -13,10 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.mru.quantanova.entity.CommitteeMember;
+import edu.mru.quantanova.entity.GalleryItem;
 import edu.mru.quantanova.entity.SystemSetting;
 import edu.mru.quantanova.entity.TechnologyDomain;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.Role;
+import edu.mru.quantanova.repository.CommitteeMemberRepository;
+import edu.mru.quantanova.repository.GalleryItemRepository;
 import edu.mru.quantanova.repository.SystemSettingRepository;
 import edu.mru.quantanova.repository.TechnologyDomainRepository;
 import edu.mru.quantanova.repository.UserRepository;
@@ -46,6 +50,8 @@ class Phase7AdminContentAndPermissionTest {
     @Autowired private UserRepository userRepository;
     @Autowired private TechnologyDomainRepository domainRepository;
     @Autowired private SystemSettingRepository settingRepository;
+    @Autowired private CommitteeMemberRepository committeeRepository;
+    @Autowired private GalleryItemRepository galleryRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
@@ -119,15 +125,70 @@ class Phase7AdminContentAndPermissionTest {
         mockMvc.perform(post("/api/v1/committee")
                         .with(user(new CustomUserDetails(mediaAdmin)))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"X\",\"designation\":\"Lead\",\"active\":true}"))
+                        .content("{\"fullName\":\"X\",\"designation\":\"Domain Lead\",\"domainFocus\":\"Quantum Computing\",\"active\":true}"))
                 .andExpect(status().isForbidden());
+
+        MvcResult committeeRes = mockMvc.perform(post("/api/v1/committee")
+                        .with(user(new CustomUserDetails(vp)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Dr. Rao\",\"designation\":\"Research Lead\",\"domainFocus\":\"Quantum Computing\",\"department\":\"CSE\",\"biography\":\"Quantum research mentor\",\"termYear\":\"2026-2027\",\"displayOrder\":1,\"active\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.designation").value("Research Lead"))
+                .andExpect(jsonPath("$.data.domainFocus").value("Quantum Computing"))
+                .andExpect(jsonPath("$.data.termYear").value("2026-2027"))
+                .andReturn();
+        long committeeId = objectMapper.readTree(committeeRes.getResponse().getContentAsString()).path("data").path("id").asLong();
+
+        // Missing or unapproved designation / domain focus on committee creation must be rejected
+        mockMvc.perform(post("/api/v1/committee")
+                        .with(user(new CustomUserDetails(vp)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"No Domain\",\"designation\":\"Domain Lead\",\"active\":true}"))
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/v1/committee")
                         .with(user(new CustomUserDetails(vp)))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"Dr. Rao\",\"designation\":\"Faculty Advisor\",\"department\":\"CSE\",\"biography\":\"Quantum research mentor\",\"termYear\":\"2026-2027\",\"displayOrder\":1,\"active\":true}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.termYear").value("2026-2027"));
+                        .content("{\"fullName\":\"Invalid Role\",\"designation\":\"Chief Wizard\",\"domainFocus\":\"Quantum Computing\",\"active\":true}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_COMMITTEE_DESIGNATION"));
+
+        mockMvc.perform(post("/api/v1/committee")
+                        .with(user(new CustomUserDetails(vp)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Invalid Domain\",\"designation\":\"Domain Lead\",\"domainFocus\":\"Astrology\",\"active\":true}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_COMMITTEE_DOMAIN_FOCUS"));
+
+        // Archived committee member with valid designation/domain and legacy committee records remain functional
+        mockMvc.perform(put("/api/v1/committee/" + committeeId)
+                        .with(user(new CustomUserDetails(vp)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Dr. Rao\",\"designation\":\"Research Lead\",\"domainFocus\":\"Research & Innovation\",\"department\":\"CSE\",\"biography\":\"Archived mentor\",\"termYear\":\"2025-2026\",\"displayOrder\":1,\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.domainFocus").value("Research & Innovation"))
+                .andExpect(jsonPath("$.data.active").value(false));
+
+        CommitteeMember legacyMember = new CommitteeMember();
+        legacyMember.setFullName("Satyam Jaiswal");
+        legacyMember.setDesignation("Domain Lead");
+        legacyMember.setDomainFocus("Tech lead");
+        legacyMember.setDepartment("CSE");
+        legacyMember.setTermYear("2026-2027");
+        legacyMember.setActive(true);
+        legacyMember = committeeRepository.saveAndFlush(legacyMember);
+
+        mockMvc.perform(get("/api/v1/committee?includeInactive=true")
+                        .with(user(new CustomUserDetails(vp))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id==" + legacyMember.getId() + ")].domainFocus").value(org.hamcrest.Matchers.hasItem("Tech lead")));
+
+        mockMvc.perform(put("/api/v1/committee/" + legacyMember.getId())
+                        .with(user(new CustomUserDetails(vp)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Satyam Jaiswal\",\"designation\":\"Domain Lead\",\"domainFocus\":\"Tech lead\",\"department\":\"CSE\",\"termYear\":\"2026-2027\",\"displayOrder\":0,\"active\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.domainFocus").value("Tech lead"));
 
         mockMvc.perform(get("/api/v1/admin/dashboard").with(user(new CustomUserDetails(techAdmin))))
                 .andExpect(status().isOk())
@@ -206,23 +267,72 @@ class Phase7AdminContentAndPermissionTest {
         // Uploaded image is safely served via storage GET endpoint
         mockMvc.perform(get(storedUrl)).andExpect(status().isOk());
 
-        // Create & delete Gallery item with album metadata
+        // Create & delete Gallery item with album metadata + canonical category normalization
+        mockMvc.perform(post("/api/v1/gallery")
+                        .with(user(new CustomUserDetails(mediaAdmin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Invalid Cat Item",
+                                "category", "Arbitrary Unapproved Category",
+                                "mediaType", "IMAGE",
+                                "imageUrl", storedUrl))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_GALLERY_CATEGORY"));
+
         MvcResult galRes = mockMvc.perform(post("/api/v1/gallery")
                         .with(user(new CustomUserDetails(mediaAdmin)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "title", "Lab Opening",
-                                "category", "Events",
+                                "category", "club activities",
                                 "mediaType", "IMAGE",
                                 "albumName", "Inauguration 2026",
                                 "imageUrl", storedUrl,
                                 "caption", "Ribbon cutting"))))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.category").value("Club Activities"))
                 .andExpect(jsonPath("$.data.albumName").value("Inauguration 2026"))
                 .andReturn();
         long galId = objectMapper.readTree(galRes.getResponse().getContentAsString()).path("data").path("id").asLong();
 
+        // Removed categories are rejected for new uploads while existing records remain preserved
+        mockMvc.perform(post("/api/v1/gallery")
+                        .with(user(new CustomUserDetails(mediaAdmin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Removed Option",
+                                "category", "Campus Life",
+                                "mediaType", "IMAGE",
+                                "imageUrl", storedUrl))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_GALLERY_CATEGORY"));
+
+        // Existing legacy gallery records remain readable and editable without breaking
+        GalleryItem legacy = new GalleryItem();
+        legacy.setTitle("Legacy Team Photo");
+        legacy.setCategory("Team");
+        legacy.setMediaType("IMAGE");
+        legacy.setImageUrl(storedUrl);
+        legacy = galleryRepository.saveAndFlush(legacy);
+
+        mockMvc.perform(get("/api/v1/gallery"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[?(@.id==" + legacy.getId() + ")].category").value(org.hamcrest.Matchers.hasItem("Team")));
+
+        mockMvc.perform(put("/api/v1/gallery/" + legacy.getId())
+                        .with(user(new CustomUserDetails(mediaAdmin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Updated Legacy Title",
+                                "category", "Team",
+                                "mediaType", "IMAGE",
+                                "imageUrl", storedUrl))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.category").value("Team"));
+
         mockMvc.perform(delete("/api/v1/gallery/" + galId).with(user(new CustomUserDetails(mediaAdmin))))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/gallery/" + legacy.getId()).with(user(new CustomUserDetails(mediaAdmin))))
                 .andExpect(status().isOk());
 
         // 2. Student submits project -> unpublished PROPOSED; TECHNICAL_ADMIN reviews & publishes

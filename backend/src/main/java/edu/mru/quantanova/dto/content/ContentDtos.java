@@ -63,7 +63,7 @@ public record ContentDtos() {
             Long userId,
             @NotBlank @Size(max = 120) String fullName,
             @NotBlank @Size(max = 100) String designation,
-            @Size(max = 120) String domainFocus,
+            @NotBlank @Size(max = 120) String domainFocus,
             @Size(max = 100) String department,
             String biography,
             @Size(max = 30) String termYear,

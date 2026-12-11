@@ -13,7 +13,7 @@ function toQueryString(params = {}) {
 
 export const adminService = {
   getDashboardStats: () => apiRequest('/admin/dashboard'),
-  uploadFile: (folder, file) => uploadMultipartFile(folder, file),
+  uploadFile: (folder, file, options) => uploadMultipartFile(folder, file, options),
 
   // Membership & Applications
   listApplications: (params = {}) =>

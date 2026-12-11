@@ -25,6 +25,7 @@ import edu.mru.quantanova.entity.TechnologyDomain;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.AnnouncementPriority;
 import edu.mru.quantanova.entity.enums.ProjectStatus;
+import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.mapper.DomainMapper;
 import edu.mru.quantanova.repository.AchievementRepository;
@@ -198,6 +199,35 @@ public class ContentService {
     }
 
     // --- Committee ---
+    public static final List<String> ALLOWED_COMMITTEE_DESIGNATIONS = List.of(
+            "President",
+            "Vice President",
+            "Secretary",
+            "Joint Secretary",
+            "Treasurer",
+            "Technical Lead",
+            "Domain Lead",
+            "Event Coordinator",
+            "Research Lead",
+            "Media & Design Lead",
+            "Marketing & Outreach Lead",
+            "Member"
+    );
+
+    public static final List<String> ALLOWED_COMMITTEE_DOMAIN_FOCUS = List.of(
+            "Quantum Computing",
+            "Artificial Intelligence",
+            "Machine Learning",
+            "Robotics & Automation",
+            "Cybersecurity",
+            "Cloud Computing",
+            "Internet of Things (IoT)",
+            "Blockchain",
+            "Emerging Technologies",
+            "Research & Innovation",
+            "General"
+    );
+
     @Transactional(readOnly = true)
     public List<CommitteeMemberDto> listCommittee(boolean includeInactive) {
         List<CommitteeMember> list = includeInactive
@@ -210,7 +240,7 @@ public class ContentService {
     public CommitteeMemberDto createCommitteeMember(Long actorId, CommitteeRequest request) {
         User actor = loadActor(actorId);
         CommitteeMember cm = new CommitteeMember();
-        applyCommitteeFields(cm, request);
+        applyCommitteeFields(cm, request, null, null);
         CommitteeMember saved = committeeRepository.save(cm);
         auditService.record(actor, "COMMITTEE_CREATED", "committee_members", saved.getId().toString(), null);
         return mapper.toCommitteeDto(saved);
@@ -221,7 +251,7 @@ public class ContentService {
         User actor = loadActor(actorId);
         CommitteeMember cm = committeeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Committee member not found"));
-        applyCommitteeFields(cm, request);
+        applyCommitteeFields(cm, request, cm.getDesignation(), cm.getDomainFocus());
         CommitteeMember saved = committeeRepository.save(cm);
         auditService.record(actor, "COMMITTEE_UPDATED", "committee_members", saved.getId().toString(), null);
         return mapper.toCommitteeDto(saved);
@@ -237,7 +267,11 @@ public class ContentService {
         auditService.record(actor, "COMMITTEE_DELETED", "committee_members", id.toString(), null);
     }
 
-    private void applyCommitteeFields(CommitteeMember cm, CommitteeRequest request) {
+    private void applyCommitteeFields(
+            CommitteeMember cm,
+            CommitteeRequest request,
+            String existingDesignation,
+            String existingDomainFocus) {
         if (request.userId() != null) {
             cm.setUser(userRepository.findById(request.userId())
                     .orElseThrow(() -> new ResourceNotFoundException("Linked user not found")));
@@ -245,8 +279,18 @@ public class ContentService {
             cm.setUser(null);
         }
         cm.setFullName(request.fullName().trim());
-        cm.setDesignation(request.designation().trim());
-        cm.setDomainFocus(request.domainFocus());
+        cm.setDesignation(resolveAllowedValue(
+                request.designation(),
+                existingDesignation,
+                ALLOWED_COMMITTEE_DESIGNATIONS,
+                "INVALID_COMMITTEE_DESIGNATION",
+                "Designation must be one of the approved committee designations"));
+        cm.setDomainFocus(resolveAllowedValue(
+                request.domainFocus(),
+                existingDomainFocus,
+                ALLOWED_COMMITTEE_DOMAIN_FOCUS,
+                "INVALID_COMMITTEE_DOMAIN_FOCUS",
+                "Domain focus must be one of the approved domain options"));
         cm.setDepartment(request.department());
         cm.setBiography(request.biography());
         cm.setTermYear(request.termYear());
@@ -254,6 +298,25 @@ public class ContentService {
         cm.setLinkedinUrl(request.linkedinUrl());
         cm.setDisplayOrder(request.displayOrder());
         cm.setActive(request.active());
+    }
+
+    private static String resolveAllowedValue(
+            String requestedValue,
+            String existingValue,
+            List<String> allowedValues,
+            String errorCode,
+            String errorMessage) {
+        String clean = requestedValue != null ? requestedValue.trim() : "";
+        for (String allowed : allowedValues) {
+            if (allowed.equalsIgnoreCase(clean)) {
+                return allowed;
+            }
+        }
+        // Preserve legacy values on existing records during edits unless changed to an invalid new value.
+        if (existingValue != null && !existingValue.isBlank() && existingValue.trim().equalsIgnoreCase(clean)) {
+            return existingValue.trim();
+        }
+        throw new BusinessRuleException(errorCode, errorMessage);
     }
 
     // --- Achievements ---
@@ -409,11 +472,22 @@ public class ContentService {
         return PagedResponse.from(page.map(mapper::toGalleryDto));
     }
 
+    public static final List<String> ALLOWED_GALLERY_CATEGORIES = List.of(
+            "Events",
+            "Workshops",
+            "Seminars",
+            "Hackathons",
+            "Competitions",
+            "Club Activities",
+            "Achievements",
+            "Other"
+    );
+
     @Transactional
     public GalleryItemDto createGalleryItem(Long actorId, GalleryRequest request) {
         User actor = loadActor(actorId);
         GalleryItem item = new GalleryItem();
-        applyGalleryFields(item, request);
+        applyGalleryFields(item, request, null);
         GalleryItem saved = galleryRepository.save(item);
         auditService.record(actor, "GALLERY_CREATED", "gallery", saved.getId().toString(), null);
         return mapper.toGalleryDto(saved);
@@ -424,7 +498,7 @@ public class ContentService {
         User actor = loadActor(actorId);
         GalleryItem item = galleryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Gallery item not found"));
-        applyGalleryFields(item, request);
+        applyGalleryFields(item, request, item.getCategory());
         GalleryItem saved = galleryRepository.save(item);
         auditService.record(actor, "GALLERY_UPDATED", "gallery", saved.getId().toString(), null);
         return mapper.toGalleryDto(saved);
@@ -441,9 +515,9 @@ public class ContentService {
         auditService.record(actor, "GALLERY_DELETED", "gallery", id.toString(), null);
     }
 
-    private void applyGalleryFields(GalleryItem item, GalleryRequest request) {
+    private void applyGalleryFields(GalleryItem item, GalleryRequest request, String existingCategory) {
         item.setTitle(request.title().trim());
-        item.setCategory(request.category().trim());
+        item.setCategory(resolveValidatedGalleryCategory(request.category(), existingCategory));
         String mt = request.mediaType() != null && !request.mediaType().isBlank()
                 ? request.mediaType().trim().toUpperCase()
                 : "IMAGE";
@@ -459,6 +533,22 @@ public class ContentService {
         } else {
             item.setEvent(null);
         }
+    }
+
+    private static String resolveValidatedGalleryCategory(String requestedCategory, String existingCategory) {
+        String clean = requestedCategory != null ? requestedCategory.trim() : "";
+        for (String allowed : ALLOWED_GALLERY_CATEGORIES) {
+            if (allowed.equalsIgnoreCase(clean)) {
+                return allowed;
+            }
+        }
+        // Preserve legacy category values on existing records during edits unless changed to an invalid new value.
+        if (existingCategory != null && !existingCategory.isBlank() && existingCategory.trim().equalsIgnoreCase(clean)) {
+            return existingCategory.trim();
+        }
+        throw new BusinessRuleException(
+                "INVALID_GALLERY_CATEGORY",
+                "Category must be one of the approved gallery categories");
     }
 
     // --- Resources ---

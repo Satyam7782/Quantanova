@@ -80,11 +80,12 @@ export function TeamPage() {
         archivedMembers.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {archivedMembers.map((member) => (
-              <Card key={member.id} interactive>
+              <Card key={member.id} interactive className="flex h-full flex-col">
                 <MediaFrame
                   src={member.photoUrl}
                   alt={member.fullName}
-                  ratio="4/3"
+                  ratio="4/5"
+                  fit="contain"
                   placeholderLabel={member.termYear || 'Archived Committee'}
                 />
                 <CardHeader>
@@ -121,11 +122,12 @@ export function TeamPage() {
       ) : liveState.source === 'api' && activeMembers.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {activeMembers.map((member) => (
-            <Card key={member.id} interactive>
+            <Card key={member.id} interactive className="flex h-full flex-col">
               <MediaFrame
                 src={member.photoUrl}
                 alt={member.fullName}
-                ratio="4/3"
+                ratio="4/5"
+                fit="contain"
                 placeholderLabel={member.designation}
               />
               <CardHeader>
@@ -158,8 +160,8 @@ export function TeamPage() {
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {section.roles.map((entry) => (
-                  <Card key={entry.role} className="overflow-hidden">
-                    <MediaFrame ratio="16/9" placeholderLabel={`${entry.role} · Photo Slot`} />
+                  <Card key={entry.role} className="flex h-full flex-col overflow-hidden">
+                    <MediaFrame ratio="4/5" placeholderLabel={`${entry.role} · Photo Slot`} />
                     <CardHeader>
                       <div className="flex items-center gap-2 text-xs text-[#B89A5A] mb-1">
                         <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />

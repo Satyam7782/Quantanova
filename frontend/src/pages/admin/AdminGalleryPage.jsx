@@ -24,16 +24,23 @@ import {
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { adminService } from '../../services/adminService';
+import { resolveMediaUrl } from '../../services/apiClient';
+import { GALLERY_CATEGORIES } from '../../utils/constants';
 
 const MEDIA_TYPES = [
   { value: 'IMAGE', label: 'Photograph (JPG / PNG / WebP)' },
   { value: 'VIDEO', label: 'Video (MP4 / WebM or Link)' },
 ];
 
+const GALLERY_CATEGORY_OPTIONS = GALLERY_CATEGORIES.map((category) => ({
+  value: category,
+  label: category,
+}));
+
 function emptyGallery() {
   return {
     title: '',
-    category: 'Workshops',
+    category: '',
     mediaType: 'IMAGE',
     albumName: '',
     imageUrl: '',
@@ -160,6 +167,11 @@ export function AdminGalleryPage() {
     }
   }
 
+  const formCategoryOptions =
+    editingId && form.category && !GALLERY_CATEGORIES.includes(form.category)
+      ? [...GALLERY_CATEGORY_OPTIONS, { value: form.category, label: `${form.category} (Existing)` }]
+      : GALLERY_CATEGORY_OPTIONS;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -183,11 +195,16 @@ export function AdminGalleryPage() {
             setAlbumFilter(albumInput.trim());
           }}
         >
-          <Input
+          <Select
             aria-label="Filter by category"
-            placeholder="Category (e.g. Workshops)..."
-            value={categoryInput}
-            onChange={(e) => setCategoryInput(e.target.value)}
+            value={categoryFilter}
+            onChange={(e) => {
+              setPage(1);
+              setCategoryInput(e.target.value);
+              setCategoryFilter(e.target.value);
+            }}
+            placeholder={null}
+            options={[{ value: '', label: 'All' }, ...GALLERY_CATEGORY_OPTIONS]}
           />
           <Input
             aria-label="Filter by album"
@@ -231,13 +248,23 @@ export function AdminGalleryPage() {
             <Card key={item.id}>
               <div className="h-44 bg-[#101010] border-b border-[#252525] overflow-hidden flex items-center justify-center">
                 {item.mediaType === 'VIDEO' ? (
-                  <div className="flex flex-col items-center gap-2 text-[#D8BD83] text-xs p-4 text-center">
-                    <Video className="h-8 w-8" aria-hidden="true" />
-                    <span className="truncate max-w-full">{item.imageUrl}</span>
-                  </div>
+                  (item.filePath || item.imageUrl || '').startsWith('/api/v1/uploads/files/') ||
+                  /\.(mp4|webm)(\?|#|$)/i.test(item.filePath || item.imageUrl || '') ? (
+                    <video
+                      src={resolveMediaUrl(item.filePath || item.imageUrl)}
+                      controls
+                      preload="metadata"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-[#D8BD83] text-xs p-4 text-center">
+                      <Video className="h-8 w-8" aria-hidden="true" />
+                      <span className="truncate max-w-full">{item.imageUrl}</span>
+                    </div>
+                  )
                 ) : (
                   <img
-                    src={item.imageUrl}
+                    src={resolveMediaUrl(item.imageUrl)}
                     alt={item.title}
                     className="h-full w-full object-cover"
                     loading="lazy"
@@ -286,21 +313,23 @@ export function AdminGalleryPage() {
           </>
         }
       >
-        <form id="gallery-form" onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form id="gallery-form" onSubmit={handleSave} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="Media Title" required className="sm:col-span-2">
-            <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <Input value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} />
           </FormField>
           <FormField label="Category" required>
-            <Input
+            <Select
+              required
               value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              placeholder="Events / Workshops / Competitions / Team"
+              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+              placeholder="Select a category"
+              options={formCategoryOptions}
             />
           </FormField>
           <FormField label="Album Name">
             <Input
               value={form.albumName}
-              onChange={(e) => setForm({ ...form, albumName: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, albumName: e.target.value }))}
               placeholder="e.g. Inauguration 2026"
             />
           </FormField>
@@ -315,7 +344,7 @@ export function AdminGalleryPage() {
           <FormField
             label="Media URL or Uploaded File"
             required
-            helperText="Max 5 MB for JPG/PNG/WebP images; max 20 MB for MP4/WebM videos."
+            helperText="Max 100 MB for JPG/JPEG/PNG/WebP images; max 500 MB for MP4/WebM videos."
             className="sm:col-span-2"
           >
             <div className="flex flex-col sm:flex-row gap-2">

@@ -246,22 +246,25 @@ public class AuthService {
     @Transactional
     public void requestPasswordRecovery(PasswordRecoveryRequest request) {
         // Enumeration-safe recovery: identical response regardless of account status or existence.
-        // Generates a 15-minute SHA-256 hashed reset token and dispatches via approved email if enabled.
+        // Only persists and rotates active tokens when delivery actually succeeds so unconfigured
+        // local SMTP never invalidates an active SUPER_ADMIN assisted recovery token.
         userRepository.findByEmailIgnoreCase(request.email().trim())
                 .filter(User::isActive)
                 .ifPresent(user -> {
-                    passwordResetTokenRepository.invalidateAllActiveForUser(user.getId());
                     String rawToken = generateSecureToken();
                     Instant expiresAt = Instant.now().plus(RESET_TOKEN_MINUTES, ChronoUnit.MINUTES);
-
-                    PasswordResetToken resetToken = new PasswordResetToken();
-                    resetToken.setUser(user);
-                    resetToken.setTokenHash(sha256Hex(rawToken));
-                    resetToken.setExpiresAt(expiresAt);
-                    resetToken.setUsed(false);
-                    passwordResetTokenRepository.save(resetToken);
-
                     boolean emailDelivered = recoveryDeliveryService.deliverResetToken(user, rawToken, expiresAt);
+
+                    if (emailDelivered) {
+                        passwordResetTokenRepository.invalidateAllActiveForUser(user.getId());
+                        PasswordResetToken resetToken = new PasswordResetToken();
+                        resetToken.setUser(user);
+                        resetToken.setTokenHash(sha256Hex(rawToken));
+                        resetToken.setExpiresAt(expiresAt);
+                        resetToken.setUsed(false);
+                        passwordResetTokenRepository.save(resetToken);
+                    }
+
                     auditService.record(
                             user,
                             "PASSWORD_RECOVERY_REQUESTED",
