@@ -8,15 +8,13 @@ import edu.mru.quantanova.security.RolePermissions;
 import edu.mru.quantanova.security.RolePermissions.Permission;
 import edu.mru.quantanova.service.AuditService;
 import edu.mru.quantanova.service.StorageService;
+import edu.mru.quantanova.service.StorageService.StorageRangeSlice;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -92,18 +90,16 @@ public class UploadController {
             @PathVariable String folder,
             @PathVariable String filename,
             @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader) throws IOException {
-        Resource resource = storageService.loadAsResource(folder, filename);
         MediaType mediaType = resolveStrictMediaType(filename);
-        boolean isPdf = MediaType.APPLICATION_PDF.equals(mediaType);
-        ContentDisposition disposition = (isPdf ? ContentDisposition.attachment() : ContentDisposition.inline())
-                .filename(filename)
-                .build();
+        ContentDisposition disposition = ("image".equals(mediaType.getType()) || "video".equals(mediaType.getType()))
+                ? ContentDisposition.inline().filename(filename).build()
+                : ContentDisposition.attachment().filename(filename).build();
 
         if (rangeHeader != null && !rangeHeader.isBlank()) {
+            long contentLength = storageService.contentLength(folder, filename);
             try {
                 List<HttpRange> ranges = HttpRange.parseRanges(rangeHeader);
                 if (!ranges.isEmpty()) {
-                    long contentLength = resource.contentLength();
                     HttpRange range = ranges.get(0);
                     long start = range.getRangeStart(contentLength);
                     long end = range.getRangeEnd(contentLength);
@@ -112,27 +108,28 @@ public class UploadController {
                                 .header(HttpHeaders.CONTENT_RANGE, "bytes */" + contentLength)
                                 .build();
                     }
-                    long rangeEnd = Math.min(end, start + VIDEO_RANGE_CHUNK_BYTES - 1);
-                    long sliceLength = rangeEnd - start + 1;
-                    Resource sliceResource = slicedResource(resource, start, sliceLength);
+                    long requestedEnd = Math.min(end, start + VIDEO_RANGE_CHUNK_BYTES - 1);
+                    StorageRangeSlice slice = storageService.loadRange(folder, filename, start, requestedEnd);
                     return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
                             .cacheControl(CacheControl.noCache())
                             .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                            .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + rangeEnd + "/" + contentLength)
+                            .header(HttpHeaders.CONTENT_RANGE,
+                                    "bytes " + slice.rangeStart() + "-" + slice.rangeEnd() + "/" + slice.totalLength())
                             .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                             .header("X-Content-Type-Options", "nosniff")
                             .header("Content-Security-Policy", "default-src 'none'; sandbox")
-                            .contentLength(sliceLength)
+                            .contentLength(slice.rangeEnd() - slice.rangeStart() + 1)
                             .contentType(mediaType)
-                            .body(sliceResource);
+                            .body(slice.resource());
                 }
             } catch (IllegalArgumentException ex) {
                 return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
-                        .header(HttpHeaders.CONTENT_RANGE, "bytes */" + resource.contentLength())
+                        .header(HttpHeaders.CONTENT_RANGE, "bytes */" + contentLength)
                         .build();
             }
         }
 
+        Resource resource = storageService.loadAsResource(folder, filename);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache())
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
@@ -141,41 +138,6 @@ public class UploadController {
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .contentType(mediaType)
                 .body(resource);
-    }
-
-    private static Resource slicedResource(Resource source, long startOffset, long sliceLength) throws IOException {
-        InputStream raw = source.getInputStream();
-        try {
-            raw.skipNBytes(startOffset);
-        } catch (IOException ex) {
-            raw.close();
-            throw ex;
-        }
-        InputStream bounded = new FilterInputStream(raw) {
-            private long remaining = sliceLength;
-
-            @Override
-            public int read() throws IOException {
-                if (remaining <= 0) return -1;
-                int b = super.read();
-                if (b != -1) remaining--;
-                return b;
-            }
-
-            @Override
-            public int read(byte[] b, int off, int len) throws IOException {
-                if (remaining <= 0) return -1;
-                int n = super.read(b, off, (int) Math.min(len, remaining));
-                if (n > 0) remaining -= n;
-                return n;
-            }
-        };
-        return new InputStreamResource(bounded) {
-            @Override
-            public long contentLength() {
-                return sliceLength;
-            }
-        };
     }
 
     private static MediaType resolveStrictMediaType(String filename) {

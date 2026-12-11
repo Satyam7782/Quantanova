@@ -21,7 +21,7 @@ spring:
           time_zone: Asia/Kolkata
   flyway:
     enabled: true
-    locations: classpath:db/migration
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
   servlet:
     multipart:
       enabled: true
@@ -49,11 +49,18 @@ app:
     secure: ${COOKIE_SECURE:false}
     same-site: ${COOKIE_SAME_SITE:Strict}
   storage:
+    type: ${STORAGE_TYPE:local}
     upload-dir: ${FILE_UPLOAD_DIR:./uploads}
     max-image-size-mb: ${MAX_IMAGE_SIZE_MB:100}
     max-doc-size-mb: ${MAX_DOC_SIZE_MB:10}
     max-video-size-mb: ${MAX_VIDEO_SIZE_MB:500}
     min-free-space-mb: ${STORAGE_MIN_FREE_MB:100}
+    r2:
+      endpoint: ${R2_ENDPOINT:}
+      bucket: ${R2_BUCKET:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+      region: ${R2_REGION:auto}
   membership:
     fee-enabled: ${MEMBERSHIP_FEE_ENABLED:false}
     fee-policy-approved: ${MEMBERSHIP_FEE_POLICY_APPROVED:false}

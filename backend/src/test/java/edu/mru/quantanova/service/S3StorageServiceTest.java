@@ -1,0 +1,149 @@
+package edu.mru.quantanova.service;
+
+import edu.mru.quantanova.dto.admin.AdminDtos.UploadFileResponse;
+import edu.mru.quantanova.exception.BusinessRuleException;
+import edu.mru.quantanova.exception.ResourceNotFoundException;
+import edu.mru.quantanova.service.StorageService.StorageRangeSlice;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.http.AbortableInputStream;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class S3StorageServiceTest {
+
+    @Mock
+    private S3Client s3Client;
+
+    private S3StorageService createService() {
+        return new S3StorageService(s3Client, "quantanova-media", 100L, 10L, 500L);
+    }
+
+    private static byte[] validPngBytes() throws Exception {
+        BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", baos);
+        return baos.toByteArray();
+    }
+
+    @Test
+    void storeUploadsValidatedMediaToR2AndReturnsApiFileUrl() throws Exception {
+        S3StorageService service = createService();
+        byte[] png = validPngBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "quantum.png", "image/png", png);
+
+        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenReturn(PutObjectResponse.builder().build());
+
+        UploadFileResponse response = service.store("gallery", file);
+
+        ArgumentCaptor<PutObjectRequest> putCaptor = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3Client).putObject(putCaptor.capture(), any(RequestBody.class));
+        PutObjectRequest captured = putCaptor.getValue();
+
+        assertEquals("quantanova-media", captured.bucket());
+        assertEquals("image/png", captured.contentType());
+        assertEquals(png.length, captured.contentLength());
+        assertTrue(captured.key().startsWith("gallery/"));
+        assertTrue(captured.key().endsWith(".png"));
+
+        assertEquals("gallery", response.folder());
+        assertEquals("image/png", response.contentType());
+        assertEquals(png.length, response.sizeBytes());
+        assertEquals("/api/v1/uploads/files/" + captured.key(), response.url());
+    }
+
+    @Test
+    void storeRejectsDisallowedOrPolyglotPayloadBeforeCallingS3() {
+        S3StorageService service = createService();
+        MockMultipartFile malicious = new MockMultipartFile(
+                "file",
+                "bad.png",
+                "image/png",
+                "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
+
+        assertThrows(BusinessRuleException.class, () -> service.store("gallery", malicious));
+        verify(s3Client, never()).putObject(any(PutObjectRequest.class), any(RequestBody.class));
+    }
+
+    @Test
+    void loadRangeClampsByteEndAndStreamsPartialRangeFromS3() throws Exception {
+        S3StorageService service = createService();
+        String filename = "11111111-1111-1111-1111-111111111111.mp4";
+        byte[] sliceBytes = new byte[] { 4, 5, 6, 7 };
+
+        when(s3Client.headObject(any(HeadObjectRequest.class)))
+                .thenReturn(HeadObjectResponse.builder().contentLength(10L).build());
+        when(s3Client.getObject(any(GetObjectRequest.class)))
+                .thenReturn(new ResponseInputStream<>(
+                        GetObjectResponse.builder().contentLength((long) sliceBytes.length).build(),
+                        AbortableInputStream.create(new ByteArrayInputStream(sliceBytes))));
+
+        StorageRangeSlice slice = service.loadRange("gallery", filename, 4L, 99L);
+
+        ArgumentCaptor<GetObjectRequest> getCaptor = ArgumentCaptor.forClass(GetObjectRequest.class);
+        verify(s3Client).getObject(getCaptor.capture());
+        assertEquals("bytes=4-9", getCaptor.getValue().range());
+        assertEquals("gallery/" + filename, getCaptor.getValue().key());
+
+        assertEquals(10L, slice.totalLength());
+        assertEquals(4L, slice.rangeStart());
+        assertEquals(9L, slice.rangeEnd());
+        assertArrayEquals(sliceBytes, slice.resource().getInputStream().readAllBytes());
+    }
+
+    @Test
+    void loadRangeMapsMissingObjectToNotFound() {
+        S3StorageService service = createService();
+        String filename = "22222222-2222-2222-2222-222222222222.mp4";
+
+        when(s3Client.headObject(any(HeadObjectRequest.class)))
+                .thenThrow(NoSuchKeyException.builder().message("Missing").build());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.loadRange("gallery", filename, 0L, 1023L));
+    }
+
+    @Test
+    void deleteIfStoredLocallyDeletesOnlyManagedApiFileUrls() {
+        S3StorageService service = createService();
+        String filename = "33333333-3333-3333-3333-333333333333.webp";
+
+        service.deleteIfStoredLocally("https://external.example.com/image.webp");
+        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+
+        service.deleteIfStoredLocally("/api/v1/uploads/files/gallery/" + filename);
+        ArgumentCaptor<DeleteObjectRequest> deleteCaptor = ArgumentCaptor.forClass(DeleteObjectRequest.class);
+        verify(s3Client).deleteObject(deleteCaptor.capture());
+        assertEquals("quantanova-media", deleteCaptor.getValue().bucket());
+        assertEquals("gallery/" + filename, deleteCaptor.getValue().key());
+    }
+}

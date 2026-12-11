@@ -1,9 +1,10 @@
 # Render Infrastructure Blueprint for MRU-QuantaNova Backend
-# Note: Persistent disk requires Starter ($7/mo) or higher; Free web services are ephemeral (0 USD).
+# Configured for Render Free web service + external TiDB Cloud Starter MySQL + Cloudflare R2 object storage.
 services:
   - type: web
     name: quantanova-api
     runtime: docker
+    plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
     branch: main
@@ -12,6 +13,8 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      - key: FLYWAY_LOCATIONS
+        value: classpath:db/migration-tidb
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
@@ -28,8 +31,20 @@ services:
         value: "true"
       - key: COOKIE_SAME_SITE
         value: None
+      - key: STORAGE_TYPE
+        value: s3
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_REGION
+        value: auto
       - key: FILE_UPLOAD_DIR
-        value: /app/uploads
+        value: /tmp/uploads
       - key: MAX_IMAGE_SIZE_MB
         value: "100"
       - key: MAX_DOC_SIZE_MB

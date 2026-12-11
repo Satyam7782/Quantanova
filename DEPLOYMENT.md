@@ -42,14 +42,18 @@ Required production environment variables:
 | Variable | Example / Guidance | Security Requirement |
 | :--- | :--- | :--- |
 | `SPRING_PROFILES_ACTIVE` | `prod` | Enables TLS MySQL defaults, disables Swagger, secures cookies |
-| `DB_URL` | `jdbc:mysql://<host>:3306/quantanova_db?useSSL=true&requireSSL=true&serverTimezone=Asia/Kolkata` | Encrypted DB transport |
+| `DB_URL` | `jdbc:mysql://<host>:<port>/quantanova_db?useSSL=true&requireSSL=true&enabledTLSProtocols=TLSv1.2,TLSv1.3&serverTimezone=Asia/Kolkata` | Encrypted DB transport (`port` 4000 for TiDB Cloud) |
 | `DB_USERNAME` / `DB_PASSWORD` | Dedicated app user | Never commit credentials or `.env` |
+| `FLYWAY_LOCATIONS` | `classpath:db/migration-tidb` (TiDB) or `classpath:db/migration` (MySQL 8) | Single-statement `ALTER TABLE` scripts for TiDB DDL |
 | `JWT_SECRET` | 64+ random bytes (`openssl rand -base64 64`) | Required for HS256 JWT signing |
 | `COOKIE_SECURE` | `true` | Requires HTTPS in production |
 | `COOKIE_SAME_SITE` | `None` (cross-origin Vercel+Render) or `Strict` (same-origin) | Enables cross-origin refresh & CSRF cookies over HTTPS |
 | `CORS_ALLOWED_ORIGINS` | `https://<app>.vercel.app` | Exact HTTPS frontend origin(s), no wildcards |
 | `FRONTEND_BASE_URL` | `https://<app>.vercel.app` | Base URL for recovery links in prod |
-| `FILE_UPLOAD_DIR` | `/var/quantanova/uploads` | Persistent volume outside webroot (size for 100 MB images & 500 MB videos) |
+| `STORAGE_TYPE` | `s3` (Cloudflare R2) or `local` (local/persistent disk) | Required `s3` on Render Free to prevent media loss on restart |
+| `R2_ENDPOINT` / `R2_BUCKET` | `https://<account>.r2.cloudflarestorage.com` / `quantanova-media` | Cloudflare R2 S3-compatible endpoint & bucket |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | Scoped R2 API token (Object Read & Write) | Never commit or expose to `VITE_` frontend env |
+| `FILE_UPLOAD_DIR` | `/tmp/uploads` (when `STORAGE_TYPE=s3`) or `/var/quantanova/uploads` | Local disk fallback / multipart temp path |
 | `MAX_IMAGE_SIZE_MB` / `MAX_VIDEO_SIZE_MB` | `100` / `500` | Enforces 100 MB images (JPG/JPEG/PNG/WebP) and 500 MB videos (MP4/WebM); set `MAX_REQUEST_SIZE_MB=520` |
 | `MEMBERSHIP_FEE_ENABLED` | `false` | Keep `false` until official university approval |
 | `MEMBERSHIP_FEE_POLICY_APPROVED` | `false` | Server-level approval gate required before `membership_fee_enabled` can be enabled |
@@ -77,8 +81,8 @@ The proposed ₹500 annual membership fee is **not approved** and online payment
 | :--- | :--- | :--- | :--- |
 | **Frontend SPA** | **Vercel** (`Root Directory: frontend`, `vercel.json` SPA rewrites) | `$0/mo` (Hobby) | Set `VITE_API_BASE_URL=https://<render-app>.onrender.com/api/v1` directly to bypass Vercel's 4.5 MB serverless body limit |
 | **Backend API** | **Render** (`Docker` via `backend/Dockerfile`, `render.yaml`) | `$0/mo` (750 hrs/mo, 512 MB RAM, 15m idle sleep, ephemeral disk) | Render Starter (`$7/mo`, always-on) + Persistent Disk (`$0.25/GB/mo`) for persistent `./uploads` |
-| **Production MySQL** | External Managed MySQL (Render has no native MySQL) | **TiDB Cloud Starter** (`$0/mo`, 5 GiB row storage, TLS MySQL 8 protocol) | Test Flyway DDL (`V1`–`V5`) carefully on TiDB; for native MySQL 8.0 consider **Aiven Developer** (`$5/mo`) or **Filess.io Basic** (`€3.99/mo`) |
-| **Large Media (100 MB / 500 MB)** | `LocalDiskStorageService` (HTTP 206 `Range` supported) | Render Free disk resets on redeploy (`$0`) | For persistent 500 MB videos at `$0` (up to 10 GB), migrate `StorageService` to S3-compatible **Cloudflare R2** (`$0/mo`, 0 egress) with presigned/chunked direct uploads |
+| **Production MySQL** | External Managed MySQL (Render has no native MySQL) | **TiDB Cloud Starter** (`$0/mo`, 5 GiB row storage, TLS MySQL 8 protocol, `FLYWAY_LOCATIONS=classpath:db/migration-tidb`) | Verified TiDB-compatible `V1`–`V5` scripts; for native MySQL 8.0 use `classpath:db/migration` |
+| **Large Media (100 MB / 500 MB)** | `StorageService` (`LocalDiskStorageService` + `S3StorageService`, HTTP 206 `Range` supported) | **Cloudflare R2** (`STORAGE_TYPE=s3`, `$0/mo` up to 10 GB, 0 egress) | Set `R2_*` env vars on Render; keeps media across Render Free restarts/redeploys |
 | **CI/CD** | **GitHub Actions** (`.github/workflows/ci-cd.yml`) | `$0/mo` (public repo) | Runs Maven package + Vitest + Vite build on `main` and `develop`; gate Vercel/Render auto-deploy on passing checks |
 
 ---
