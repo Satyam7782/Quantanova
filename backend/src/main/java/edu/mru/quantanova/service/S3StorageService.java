@@ -34,8 +34,8 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
- * Persistent S3-compatible object storage backend targeting Cloudflare R2.
- * Activated via STORAGE_TYPE=s3 (app.storage.type=s3).
+ * Persistent S3-compatible object storage backend targeting private buckets
+ * such as Backblaze B2. Activated via STORAGE_TYPE=s3 (app.storage.type=s3).
  */
 @Service
 @ConditionalOnProperty(name = "app.storage.type", havingValue = "s3")
@@ -47,26 +47,31 @@ public class S3StorageService implements StorageService {
 
     @Autowired
     public S3StorageService(
-            @Value("${app.storage.r2.endpoint:}") String endpoint,
-            @Value("${app.storage.r2.bucket:}") String bucket,
-            @Value("${app.storage.r2.access-key-id:}") String accessKeyId,
-            @Value("${app.storage.r2.secret-access-key:}") String secretAccessKey,
-            @Value("${app.storage.r2.region:auto}") String region,
+            @Value("${app.storage.s3.endpoint:}") String endpoint,
+            @Value("${app.storage.s3.bucket:}") String bucket,
+            @Value("${app.storage.s3.access-key:}") String accessKey,
+            @Value("${app.storage.s3.secret-key:}") String secretKey,
+            @Value("${app.storage.s3.region:us-east-1}") String region,
+            @Value("${app.storage.s3.path-style-access:true}") boolean pathStyleAccess,
             @Value("${app.storage.max-image-size-mb:100}") long maxImageSizeMb,
             @Value("${app.storage.max-doc-size-mb:10}") long maxDocSizeMb,
             @Value("${app.storage.max-video-size-mb:500}") long maxVideoSizeMb) {
-        if (endpoint.isBlank() || bucket.isBlank() || accessKeyId.isBlank() || secretAccessKey.isBlank()) {
+        if (endpoint.isBlank() || bucket.isBlank() || accessKey.isBlank() || secretKey.isBlank()) {
             throw new IllegalStateException(
-                    "R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY must be set when STORAGE_TYPE=s3");
+                    "S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, and S3_SECRET_KEY must be set when STORAGE_TYPE=s3");
+        }
+        String normalizedEndpoint = endpoint.trim();
+        if (!normalizedEndpoint.startsWith("https://") && !normalizedEndpoint.startsWith("http://")) {
+            throw new IllegalStateException("S3_ENDPOINT must be a valid HTTP/HTTPS URL");
         }
         this.bucket = bucket.trim();
         this.validator = new UploadValidator(maxImageSizeMb, maxDocSizeMb, maxVideoSizeMb);
         this.s3Client = S3Client.builder()
-                .endpointOverride(URI.create(endpoint.trim()))
-                .region(Region.of(region != null && !region.isBlank() ? region.trim() : "auto"))
+                .endpointOverride(URI.create(normalizedEndpoint))
+                .region(Region.of(region != null && !region.isBlank() ? region.trim() : "us-east-1"))
                 .credentialsProvider(StaticCredentialsProvider.create(
-                        AwsBasicCredentials.create(accessKeyId.trim(), secretAccessKey.trim())))
-                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
+                        AwsBasicCredentials.create(accessKey.trim(), secretKey.trim())))
+                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(pathStyleAccess).build())
                 .build();
     }
 

@@ -7,7 +7,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Storage abstraction decoupling upload persistence from controllers and domain services.
- * Supports local disk storage (dev) and Cloudflare R2 / S3-compatible object storage (prod).
+ * Supports local disk storage (dev) and S3-compatible private object storage such as Backblaze B2 (prod).
  */
 public interface StorageService {
 

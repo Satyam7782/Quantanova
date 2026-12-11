@@ -6,9 +6,11 @@ import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.service.StorageService.StorageRangeSlice;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.mock.web.MockMultipartFile;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -28,9 +30,11 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,6 +48,9 @@ class S3StorageServiceTest {
     @Mock
     private S3Client s3Client;
 
+    private final ApplicationContextRunner storageContextRunner = new ApplicationContextRunner()
+            .withUserConfiguration(LocalDiskStorageService.class, S3StorageService.class);
+
     private S3StorageService createService() {
         return new S3StorageService(s3Client, "quantanova-media", 100L, 10L, 500L);
     }
@@ -56,7 +63,62 @@ class S3StorageServiceTest {
     }
 
     @Test
-    void storeUploadsValidatedMediaToR2AndReturnsApiFileUrl() throws Exception {
+    void localStorageModeRegistersLocalDiskStorageOnly(@TempDir Path tempDir) {
+        storageContextRunner
+                .withPropertyValues(
+                        "app.storage.type=local",
+                        "app.storage.upload-dir=" + tempDir.toAbsolutePath(),
+                        "app.storage.min-free-space-mb=0")
+                .run(context -> {
+                    assertTrue(context.getStartupFailure() == null);
+                    assertTrue(context.containsBean("localDiskStorageService"));
+                    assertFalse(context.containsBean("s3StorageService"));
+                });
+    }
+
+    @Test
+    void s3StorageModeRegistersS3StorageWithProviderNeutralProperties() {
+        storageContextRunner
+                .withPropertyValues(
+                        "app.storage.type=s3",
+                        "app.storage.s3.endpoint=https://s3.us-east-005.backblazeb2.com",
+                        "app.storage.s3.region=us-east-005",
+                        "app.storage.s3.bucket=quantanova-media",
+                        "app.storage.s3.access-key=test-key-id",
+                        "app.storage.s3.secret-key=test-secret-key",
+                        "app.storage.s3.path-style-access=true")
+                .run(context -> {
+                    assertTrue(context.getStartupFailure() == null);
+                    assertTrue(context.containsBean("s3StorageService"));
+                    assertFalse(context.containsBean("localDiskStorageService"));
+                });
+    }
+
+    @Test
+    void s3StorageModeFailsStartupWhenRequiredCredentialsOrEndpointAreInvalid() {
+        storageContextRunner
+                .withPropertyValues(
+                        "app.storage.type=s3",
+                        "app.storage.s3.endpoint=",
+                        "app.storage.s3.bucket=quantanova-media",
+                        "app.storage.s3.access-key=test-key-id",
+                        "app.storage.s3.secret-key=test-secret-key")
+                .run(context -> assertTrue(context.getStartupFailure() != null));
+
+        assertThrows(IllegalStateException.class, () -> new S3StorageService(
+                "s3.us-east-005.backblazeb2.com",
+                "quantanova-media",
+                "key-id",
+                "secret-key",
+                "us-east-005",
+                true,
+                100L,
+                10L,
+                500L));
+    }
+
+    @Test
+    void storeUploadsValidatedMediaToPrivateBucketAndReturnsApiFileUrl() throws Exception {
         S3StorageService service = createService();
         byte[] png = validPngBytes();
         MockMultipartFile file = new MockMultipartFile("file", "quantum.png", "image/png", png);
