@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe('Phase 3 Public Website (12 Sections)', () => {
   it.each([
-    ['/', /MRU–QuantaNova/i, /Home \| MRU–QuantaNova/i],
+    ['/', /MRU-QUANTANOVA CLUB/i, /Home \| MRU–QuantaNova/i],
     ['/about', /About MRU–QuantaNova/i, /About Us \| MRU–QuantaNova/i],
     ['/domains', /Technology Domains/i, /Technology Domains \| MRU–QuantaNova/i],
     ['/events', /Events, Hackathons/i, /Events & Workshops \| MRU–QuantaNova/i],
@@ -230,7 +230,7 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(activePhoto).toHaveClass('object-center');
     expect(activePhoto).not.toHaveClass('object-cover');
     expect(activePhoto.parentElement).toHaveClass('aspect-[4/5]');
-    expect(activePhoto.parentElement).toHaveClass('bg-[#101010]');
+    expect(activePhoto.parentElement).toHaveClass('bg-[#000000]');
 
     fireEvent.click(screen.getByRole('button', { name: /Previous Committee Archives/i }));
     const archivedPhoto = await screen.findByAltText('Former Coordinator');
@@ -238,6 +238,74 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(archivedPhoto).toHaveClass('object-center');
     expect(archivedPhoto).not.toHaveClass('object-cover');
     expect(archivedPhoto.parentElement).toHaveClass('aspect-[4/5]');
-    expect(archivedPhoto.parentElement).toHaveClass('bg-[#101010]');
+    expect(archivedPhoto.parentElement).toHaveClass('bg-[#000000]');
+  });
+
+  it('renders Hero CTAs, Core Pillars grid, and official Connect With Us links accurately without fabricating LinkedIn URL', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline in test'));
+    renderRoute('/');
+
+    expect(await screen.findByRole('heading', { name: /MRU-QUANTANOVA CLUB/i })).toBeInTheDocument();
+    expect(screen.getAllByText('Future & Emerging Technologies Club').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /Join the Club/i })).toHaveAttribute('href', '/membership');
+    expect(screen.getByRole('link', { name: /Explore Events/i })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: /Collaborate With Us/i })).toHaveAttribute(
+      'href',
+      '/contact?type=collaboration',
+    );
+
+    expect(screen.getByRole('heading', { name: 'OUR CORE PILLARS' })).toBeInTheDocument();
+    for (const pillar of ['EXPLORE', 'RESEARCH', 'COLLABORATE', 'INNOVATE']) {
+      expect(screen.getByRole('heading', { name: pillar })).toBeInTheDocument();
+    }
+
+    expect(screen.getByRole('heading', { name: 'CONNECT WITH US' })).toBeInTheDocument();
+    const emailLinks = screen.getAllByRole('link', { name: /mruquantanovaclub@gmail\.com/i });
+    expect(emailLinks.length).toBeGreaterThanOrEqual(1);
+    emailLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'mailto:mruquantanovaclub@gmail.com');
+    });
+
+    const instaLinks = screen.getAllByRole('link', { name: /@mru_quanta_nova/i });
+    expect(instaLinks.length).toBeGreaterThanOrEqual(1);
+    instaLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://www.instagram.com/mru_quanta_nova/');
+    });
+
+    expect(screen.getAllByText('MRU-QuantaNova Admin').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('link', { name: /MRU-QuantaNova Admin/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/© MRU-QuantaNova Club\. All rights reserved\./i)).toBeInTheDocument();
+  });
+
+  it('ignores legacy placeholder system_settings overrides so official email and Instagram links remain accurate', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/admin/public-config')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            success: true,
+            data: {
+              siteSettings: {
+                officialContactEmail: 'quantanova@mru.edu.in',
+                socialInstagramUrl: 'https://instagram.com/mru-quantanova-placeholder',
+                socialLinkedinUrl: '',
+                homepageAnnouncementBanner: 'INNOVATE. RESEARCH. COLLABORATE. LEAD. ? Building the Future, Together.',
+              },
+            },
+          }),
+        });
+      }
+      return Promise.reject(new Error('Fallback sample in test'));
+    });
+
+    renderRoute('/');
+    expect(await screen.findByText(/INNOVATE\. RESEARCH\. COLLABORATE\. LEAD\. · Building the Future, Together\./i)).toBeInTheDocument();
+    const emailLinks = screen.getAllByRole('link', { name: /mruquantanovaclub@gmail\.com/i });
+    expect(emailLinks[0]).toHaveAttribute('href', 'mailto:mruquantanovaclub@gmail.com');
+    const instaLinks = screen.getAllByRole('link', { name: /@mru_quanta_nova/i });
+    expect(instaLinks[0]).toHaveAttribute('href', 'https://www.instagram.com/mru_quanta_nova/');
   });
 });

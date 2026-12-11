@@ -174,8 +174,8 @@ export function AdminCommitteePage() {
       header: 'Member',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.fullName}</span>
-          <span className="block text-xs text-[#A3A3A3]">
+          <span className="block font-medium text-[#FFFFFF]">{row.fullName}</span>
+          <span className="block text-xs text-[#B8B8B8]">
             {row.designation} · {row.department || 'MRU'}
           </span>
         </div>
@@ -185,7 +185,7 @@ export function AdminCommitteePage() {
       key: 'domainFocus',
       header: 'Domain Focus / Term',
       render: (row) => (
-        <span className="text-xs text-[#A3A3A3]">
+        <span className="text-xs text-[#B8B8B8]">
           {row.domainFocus || 'Executive'} · {row.termYear || 'Current'}
         </span>
       ),

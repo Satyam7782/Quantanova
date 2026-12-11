@@ -106,7 +106,7 @@ export function AchievementsPage() {
 
       <div className="space-y-4">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B8B8B8]" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -156,19 +156,19 @@ export function AchievementsPage() {
               <CardHeader>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <Badge variant="gold">{item.category}</Badge>
-                  <span className="font-mono text-xs text-[#A3A3A3]">{item.dateDisplay}</span>
+                  <span className="font-mono text-xs text-[#B8B8B8]">{item.dateDisplay}</span>
                 </div>
                 <CardTitle className="text-base">{item.title}</CardTitle>
                 <CardDescription>{item.description}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
-                <p className="text-xs font-mono text-[#D8BD83]">{item.recipients}</p>
+                <p className="text-xs font-mono text-[#F5B041]">{item.recipients}</p>
                 {item.proofUrl && (
                   <a
                     href={item.proofUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#B8B8B8] hover:text-[#F5B041]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     Verification Link

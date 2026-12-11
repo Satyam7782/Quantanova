@@ -1,10 +1,75 @@
 export const CLUB_IDENTITY = {
-  name: 'MRU–QuantaNova',
+  name: 'MRU-QUANTANOVA CLUB',
+  shortName: 'MRU–QuantaNova',
   institution: 'Malla Reddy University, Hyderabad, Telangana, India',
-  category: 'Future and Emerging Technologies Club',
+  category: 'Future & Emerging Technologies Club',
   tagline: 'INNOVATE. RESEARCH. COLLABORATE. LEAD.',
-  brandStatement: 'Building the Future, Together.',
+  brandStatement: 'BUILDING THE FUTURE, TOGETHER.',
+  copyright: '© MRU-QuantaNova Club. All rights reserved.',
 };
+
+export const OFFICIAL_CONTACT = {
+  email: 'mruquantanovaclub@gmail.com',
+  instagramHandle: '@mru_quanta_nova',
+  instagramUrl: 'https://www.instagram.com/mru_quanta_nova/',
+  linkedinLabel: 'MRU-QuantaNova Admin',
+  linkedinUrl: '',
+};
+
+const isLegacyPlaceholder = (value, legacyDefaults = []) => {
+  if (!value || typeof value !== 'string') return true;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized || normalized.includes('placeholder')) return true;
+  return legacyDefaults.includes(normalized);
+};
+
+export function resolveOfficialContact(siteSettings = {}) {
+  const email = !isLegacyPlaceholder(siteSettings.officialContactEmail, ['quantanova@mru.edu.in'])
+    ? siteSettings.officialContactEmail.trim()
+    : OFFICIAL_CONTACT.email;
+
+  const phone = !isLegacyPlaceholder(siteSettings.officialContactPhone, ['+91-000-000-0000'])
+    ? siteSettings.officialContactPhone.trim()
+    : '';
+
+  const instagramUrl =
+    !isLegacyPlaceholder(siteSettings.socialInstagramUrl) &&
+    /^https?:\/\//i.test(siteSettings.socialInstagramUrl)
+      ? siteSettings.socialInstagramUrl.trim()
+      : OFFICIAL_CONTACT.instagramUrl;
+
+  const linkedinLabel =
+    siteSettings.socialLinkedinLabel && siteSettings.socialLinkedinLabel.trim()
+      ? siteSettings.socialLinkedinLabel.trim()
+      : OFFICIAL_CONTACT.linkedinLabel;
+
+  const linkedinUrl =
+    !isLegacyPlaceholder(siteSettings.socialLinkedinUrl) &&
+    /^https?:\/\//i.test(siteSettings.socialLinkedinUrl)
+      ? siteSettings.socialLinkedinUrl.trim()
+      : OFFICIAL_CONTACT.linkedinUrl;
+
+  const githubUrl =
+    !isLegacyPlaceholder(siteSettings.socialGithubUrl) &&
+    /^https?:\/\//i.test(siteSettings.socialGithubUrl)
+      ? siteSettings.socialGithubUrl.trim()
+      : '';
+
+  const banner = siteSettings.homepageAnnouncementBanner
+    ? siteSettings.homepageAnnouncementBanner.replace(/\s+\?\s+/g, ' · ').trim()
+    : '';
+
+  return {
+    email,
+    phone,
+    instagramHandle: OFFICIAL_CONTACT.instagramHandle,
+    instagramUrl,
+    linkedinLabel,
+    linkedinUrl,
+    githubUrl,
+    banner,
+  };
+}
 
 export const PUBLIC_SECTIONS = [
   { label: 'Home', to: '/', primary: true },

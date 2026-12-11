@@ -1,9 +1,13 @@
 export function Card({ children, interactive = false, goldAccent = false, className = '', ...props }) {
   return (
     <div
-      className={`rounded-xl border bg-[#161616] transition-colors duration-150 ${
-        goldAccent ? 'border-[#B89A5A]/50' : 'border-[#252525]'
-      } ${interactive ? 'hover:border-[#B89A5A]/70' : ''} ${className}`}
+      className={`rounded-xl border bg-[rgba(10,10,10,0.88)] backdrop-blur-md transition-all duration-200 ${
+        goldAccent ? 'border-[#D4AF37]/45' : 'border-[#D4AF37]/22'
+      } ${
+        interactive
+          ? 'hover:border-[#F5B041]/65 hover:shadow-[0_0_26px_-8px_rgba(245,176,65,0.28)]'
+          : ''
+      } ${className}`}
       {...props}
     >
       {children}
@@ -17,14 +21,14 @@ export function CardHeader({ children, className = '' }) {
 
 export function CardTitle({ children, className = '' }) {
   return (
-    <h3 className={`font-display text-lg font-semibold text-[#F5F5F5] tracking-tight ${className}`}>
+    <h3 className={`font-display text-lg font-semibold text-[#FFFFFF] tracking-tight ${className}`}>
       {children}
     </h3>
   );
 }
 
 export function CardDescription({ children, className = '' }) {
-  return <p className={`mt-1 text-sm text-[#A3A3A3] leading-relaxed ${className}`}>{children}</p>;
+  return <p className={`mt-1 text-sm text-[#B8B8B8] leading-relaxed ${className}`}>{children}</p>;
 }
 
 export function CardContent({ children, className = '' }) {
@@ -33,7 +37,7 @@ export function CardContent({ children, className = '' }) {
 
 export function CardFooter({ children, className = '' }) {
   return (
-    <div className={`border-t border-[#252525] px-6 py-4 flex items-center justify-between gap-4 ${className}`}>
+    <div className={`border-t border-[#D4AF37]/20 px-6 py-4 flex items-center justify-between gap-4 ${className}`}>
       {children}
     </div>
   );

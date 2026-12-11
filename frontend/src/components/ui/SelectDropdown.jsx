@@ -6,16 +6,16 @@ export function Select({ options = [], value, onChange, placeholder = 'Select an
     <select
       value={value}
       onChange={onChange}
-      className={`w-full rounded-lg border border-[#252525] bg-[#101010] px-3.5 py-2.5 text-sm text-[#F5F5F5] transition-colors focus:border-[#B89A5A] focus:outline-none focus:ring-1 focus:ring-[#B89A5A] disabled:opacity-50 ${className}`}
+      className={`w-full rounded-lg border border-[#D4AF37]/25 bg-[#000000] px-3.5 py-2.5 text-sm text-[#FFFFFF] transition-colors focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37] disabled:opacity-50 ${className}`}
       {...props}
     >
       {placeholder && (
-        <option value="" className="bg-[#101010] text-[#A3A3A3]">
+        <option value="" className="bg-[#000000] text-[#B8B8B8]">
           {placeholder}
         </option>
       )}
       {options.map((opt) => (
-        <option key={opt.value} value={opt.value} className="bg-[#101010] text-[#F5F5F5]">
+        <option key={opt.value} value={opt.value} className="bg-[#000000] text-[#FFFFFF]">
           {opt.label}
         </option>
       ))}
@@ -71,11 +71,11 @@ export function Dropdown({
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 rounded-lg border border-[#252525] bg-[#161616] px-3.5 py-2 text-sm text-[#F5F5F5] hover:border-[#B89A5A] transition-colors"
+        className="inline-flex items-center justify-between gap-2 rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] px-3.5 py-2 text-sm text-[#FFFFFF] hover:border-[#D4AF37] transition-colors"
       >
         <span>{activeItem ? activeItem.label : label}</span>
         <ChevronDown
-          className={`h-4 w-4 text-[#A3A3A3] transition-transform duration-150 ${open ? 'rotate-180 text-[#D8BD83]' : ''}`}
+          className={`h-4 w-4 text-[#B8B8B8] transition-transform duration-150 ${open ? 'rotate-180 text-[#F5B041]' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -84,7 +84,7 @@ export function Dropdown({
         <div
           id={menuId}
           role="menu"
-          className={`absolute z-40 mt-2 min-w-[12rem] rounded-lg border border-[#252525] bg-[#161616] p-1 shadow-qn-elevated ${
+          className={`absolute z-40 mt-2 min-w-[12rem] rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-1 shadow-qn-elevated ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -101,12 +101,12 @@ export function Dropdown({
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors ${
                   isSelected
-                    ? 'bg-[#B89A5A]/15 text-[#D8BD83]'
-                    : 'text-[#F5F5F5] hover:bg-[#252525]'
+                    ? 'bg-[#D4AF37]/15 text-[#F5B041]'
+                    : 'text-[#FFFFFF] hover:bg-[#141414]'
                 }`}
               >
                 <span>{item.label}</span>
-                {isSelected && <Check className="h-3.5 w-3.5 text-[#D8BD83]" aria-hidden="true" />}
+                {isSelected && <Check className="h-3.5 w-3.5 text-[#F5B041]" aria-hidden="true" />}
               </button>
             );
           })}

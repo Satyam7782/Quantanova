@@ -72,7 +72,7 @@ export function AdminAuditLogsPage() {
       key: 'timestamp',
       header: 'Timestamp',
       render: (row) => (
-        <span className="font-mono text-xs text-[#A3A3A3]">
+        <span className="font-mono text-xs text-[#B8B8B8]">
           {new Date(row.createdAt).toLocaleString()}
         </span>
       ),
@@ -83,7 +83,7 @@ export function AdminAuditLogsPage() {
       render: (row) => (
         <div>
           <Badge variant="gold">{row.actorRole}</Badge>
-          <span className="block text-[11px] font-mono text-[#A3A3A3] mt-1">
+          <span className="block text-[11px] font-mono text-[#B8B8B8] mt-1">
             User #{row.actorUserId ?? 'SYS'}
           </span>
         </div>
@@ -92,13 +92,13 @@ export function AdminAuditLogsPage() {
     {
       key: 'action',
       header: 'Action',
-      render: (row) => <span className="font-mono text-xs text-[#D8BD83]">{row.action}</span>,
+      render: (row) => <span className="font-mono text-xs text-[#F5B041]">{row.action}</span>,
     },
     {
       key: 'target',
       header: 'Affected Record',
       render: (row) => (
-        <span className="text-xs text-[#F5F5F5]">
+        <span className="text-xs text-[#FFFFFF]">
           {row.targetEntity} #{row.targetId || '—'}
         </span>
       ),
@@ -107,7 +107,7 @@ export function AdminAuditLogsPage() {
       key: 'details',
       header: 'Details / IP',
       render: (row) => (
-        <span className="text-[11px] font-mono text-[#A3A3A3]">
+        <span className="text-[11px] font-mono text-[#B8B8B8]">
           {row.detailsJson || row.ipAddress || '—'}
         </span>
       ),

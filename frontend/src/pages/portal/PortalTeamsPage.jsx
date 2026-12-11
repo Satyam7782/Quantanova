@@ -202,7 +202,7 @@ export function PortalTeamsPage() {
       </div>
 
       <section className="space-y-4">
-        <h3 className="font-display text-lg font-semibold text-[#F5F5F5]">Joined Teams</h3>
+        <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">Joined Teams</h3>
         {!teams.length ? (
           <EmptyState
             icon={Users}
@@ -216,7 +216,7 @@ export function PortalTeamsPage() {
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="gold">{team.status}</Badge>
-                    <span className="font-mono text-xs text-[#D8BD83]">
+                    <span className="font-mono text-xs text-[#F5B041]">
                       {team.memberCount}/{team.maxTeamSize} members
                     </span>
                   </div>
@@ -224,9 +224,9 @@ export function PortalTeamsPage() {
                   <CardDescription>{team.eventTitle}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between rounded-lg border border-[#252525] bg-[#101010] px-3 py-2 text-xs">
-                    <span className="text-[#A3A3A3]">
-                      Invite Code: <strong className="font-mono text-[#D8BD83]">{team.teamCode}</strong>
+                  <div className="flex items-center justify-between rounded-lg border border-[#D4AF37]/25 bg-[#000000] px-3 py-2 text-xs">
+                    <span className="text-[#B8B8B8]">
+                      Invite Code: <strong className="font-mono text-[#F5B041]">{team.teamCode}</strong>
                     </span>
                     <button
                       type="button"
@@ -234,7 +234,7 @@ export function PortalTeamsPage() {
                         navigator.clipboard?.writeText(team.teamCode);
                         addToast({ title: 'Copied', message: `Team code ${team.teamCode} copied.`, tone: 'info' });
                       }}
-                      className="inline-flex items-center gap-1 text-[#A3A3A3] hover:text-[#F5F5F5]"
+                      className="inline-flex items-center gap-1 text-[#B8B8B8] hover:text-[#FFFFFF]"
                     >
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Copy</span>
@@ -243,8 +243,8 @@ export function PortalTeamsPage() {
 
                   <ul className="space-y-1.5 text-xs">
                     {(team.members || []).map((m) => (
-                      <li key={m.userId} className="flex items-center justify-between text-[#A3A3A3]">
-                        <span className="text-[#F5F5F5]">
+                      <li key={m.userId} className="flex items-center justify-between text-[#B8B8B8]">
+                        <span className="text-[#FFFFFF]">
                           {m.fullName} ({m.studentId})
                         </span>
                         <Badge variant="outline">{m.memberRole}</Badge>
@@ -252,14 +252,14 @@ export function PortalTeamsPage() {
                     ))}
                   </ul>
 
-                  <p className="text-[11px] text-[#A3A3A3]">
+                  <p className="text-[11px] text-[#B8B8B8]">
                     {team.memberCount >= team.minTeamSize
                       ? `Minimum requirement met (${team.minTeamSize}–${team.maxTeamSize} participants).`
                       : `Requires at least ${team.minTeamSize - team.memberCount} more member(s) to confirm team (${team.minTeamSize}–${team.maxTeamSize}).`}
                   </p>
 
                   {user?.id === team.leaderUserId && team.memberCount < team.maxTeamSize && team.status !== 'CANCELLED' && (
-                    <div className="pt-2 border-t border-[#252525] flex gap-2">
+                    <div className="pt-2 border-t border-[#D4AF37]/25 flex gap-2">
                       <Input
                         aria-label={`Add teammate to ${team.teamName}`}
                         placeholder="Student ID or Email"

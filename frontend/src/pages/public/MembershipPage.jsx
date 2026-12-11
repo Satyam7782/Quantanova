@@ -36,15 +36,15 @@ export function MembershipPage() {
       <Card goldAccent className="p-6 bg-[#151515]">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-[#D8BD83] shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="h-5 w-5 text-[#F5B041] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-base font-semibold text-[#F5F5F5]">
+                <h3 className="font-display text-base font-semibold text-[#FFFFFF]">
                   Proposed Annual Fee: {MEMBERSHIP_CONTENT.feeNotice.proposedAmount}
                 </h3>
                 <Badge variant="gold">{MEMBERSHIP_CONTENT.feeNotice.status}</Badge>
               </div>
-              <p className="text-sm text-[#A3A3A3] leading-relaxed">
+              <p className="text-sm text-[#B8B8B8] leading-relaxed">
                 {MEMBERSHIP_CONTENT.feeNotice.detail}
               </p>
             </div>
@@ -63,10 +63,10 @@ export function MembershipPage() {
             <CardDescription>Open to curious learners across all MRU engineering and science departments.</CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-3 text-sm text-[#A3A3A3]">
+            <ul className="space-y-3 text-sm text-[#B8B8B8]">
               {MEMBERSHIP_CONTENT.eligibility.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B89A5A] mt-0.5" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#D4AF37] mt-0.5" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -80,10 +80,10 @@ export function MembershipPage() {
             <CardDescription>Structured technical mentorship, project squads, and verified portal status.</CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-3 text-sm text-[#A3A3A3]">
+            <ul className="space-y-3 text-sm text-[#B8B8B8]">
               {MEMBERSHIP_CONTENT.benefits.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#D8BD83] mt-0.5" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F5B041] mt-0.5" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -94,13 +94,13 @@ export function MembershipPage() {
 
       {/* Membership Categories */}
       <section className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">Membership Categories</h3>
+        <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">Membership Categories</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {MEMBERSHIP_CONTENT.categories.map((cat) => (
             <Card key={cat.name} interactive className="p-5 space-y-2">
-              <Users className="h-4 w-4 text-[#B89A5A]" aria-hidden="true" />
-              <h4 className="font-display text-base font-semibold text-[#F5F5F5]">{cat.name}</h4>
-              <p className="text-xs text-[#A3A3A3] leading-relaxed">{cat.description}</p>
+              <Users className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+              <h4 className="font-display text-base font-semibold text-[#FFFFFF]">{cat.name}</h4>
+              <p className="text-xs text-[#B8B8B8] leading-relaxed">{cat.description}</p>
             </Card>
           ))}
         </div>
@@ -108,13 +108,13 @@ export function MembershipPage() {
 
       {/* Application Process */}
       <section className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">Application Process</h3>
+        <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">Application Process</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {MEMBERSHIP_CONTENT.process.map((step) => (
             <Card key={step.step} className="p-5 space-y-2">
-              <span className="font-mono text-xs font-bold text-[#D8BD83]">STEP {step.step}</span>
-              <h4 className="font-display text-base font-semibold text-[#F5F5F5]">{step.title}</h4>
-              <p className="text-xs text-[#A3A3A3] leading-relaxed">{step.detail}</p>
+              <span className="font-mono text-xs font-bold text-[#F5B041]">STEP {step.step}</span>
+              <h4 className="font-display text-base font-semibold text-[#FFFFFF]">{step.title}</h4>
+              <p className="text-xs text-[#B8B8B8] leading-relaxed">{step.detail}</p>
             </Card>
           ))}
         </div>

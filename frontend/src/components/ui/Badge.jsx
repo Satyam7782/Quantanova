@@ -1,8 +1,8 @@
 const BADGE_VARIANTS = {
-  gold: 'bg-[#B89A5A]/15 text-[#D8BD83] border-[#B89A5A]/45',
-  champagne: 'bg-[#D8BD83] text-[#101010] border-[#D8BD83] font-semibold',
-  charcoal: 'bg-[#252525] text-[#F5F5F5] border-[#252525]',
-  outline: 'bg-transparent text-[#A3A3A3] border-[#252525]',
+  gold: 'bg-[#D4AF37]/15 text-[#F5B041] border-[#D4AF37]/45',
+  champagne: 'bg-[#F5B041] text-[#000000] border-[#F5B041] font-semibold',
+  charcoal: 'bg-[#0A0A0A] text-[#FFFFFF] border-[#D4AF37]/30',
+  outline: 'bg-transparent text-[#B8B8B8] border-[#D4AF37]/25',
 };
 
 export function Badge({ children, variant = 'gold', className = '' }) {

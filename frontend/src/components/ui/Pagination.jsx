@@ -19,14 +19,14 @@ export function Pagination({ currentPage = 1, totalPages = 1, onPageChange, clas
         disabled={currentPage <= 1}
         onClick={() => onPageChange?.(currentPage - 1)}
         aria-label="Previous page"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#252525] bg-[#161616] text-[#F5F5F5] hover:border-[#B89A5A] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] text-[#FFFFFF] hover:border-[#D4AF37] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
 
       {pages.map((item, idx) =>
         item === 'ellipsis' ? (
-          <span key={`e-${idx}`} className="px-2 text-xs text-[#A3A3A3]" aria-hidden="true">
+          <span key={`e-${idx}`} className="px-2 text-xs text-[#B8B8B8]" aria-hidden="true">
             …
           </span>
         ) : (
@@ -38,8 +38,8 @@ export function Pagination({ currentPage = 1, totalPages = 1, onPageChange, clas
             onClick={() => onPageChange?.(item)}
             className={`inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg border px-2.5 text-xs font-medium transition-colors ${
               item === currentPage
-                ? 'border-[#B89A5A] bg-[#B89A5A] text-[#101010] font-semibold'
-                : 'border-[#252525] bg-[#161616] text-[#A3A3A3] hover:border-[#B89A5A] hover:text-[#F5F5F5]'
+                ? 'border-[#D4AF37] bg-[#D4AF37] text-[#000000] font-semibold'
+                : 'border-[#D4AF37]/25 bg-[#0A0A0A] text-[#B8B8B8] hover:border-[#D4AF37] hover:text-[#FFFFFF]'
             }`}
           >
             {item}
@@ -52,7 +52,7 @@ export function Pagination({ currentPage = 1, totalPages = 1, onPageChange, clas
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange?.(currentPage + 1)}
         aria-label="Next page"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#252525] bg-[#161616] text-[#F5F5F5] hover:border-[#B89A5A] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] text-[#FFFFFF] hover:border-[#D4AF37] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </button>

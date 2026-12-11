@@ -72,7 +72,7 @@ export function LoginPage() {
           <CardHeader>
             <div className="flex items-center justify-between gap-2 mb-2">
               <Badge variant="gold">Portal Access</Badge>
-              <Lock className="h-4 w-4 text-[#B89A5A]" aria-hidden="true" />
+              <Lock className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
             </div>
             <CardTitle className="text-2xl">Sign In to MRU–QuantaNova</CardTitle>
             <CardDescription>
@@ -104,10 +104,10 @@ export function LoginPage() {
             </FormField>
 
             <div className="flex items-center justify-between text-xs">
-              <Link to="/forgot-password" className="text-[#D8BD83] hover:underline">
+              <Link to="/forgot-password" className="text-[#F5B041] hover:underline">
                 Forgot password?
               </Link>
-              <Link to="/register" className="text-[#A3A3A3] hover:text-[#F5F5F5]">
+              <Link to="/register" className="text-[#B8B8B8] hover:text-[#FFFFFF]">
                 Need a student account?
               </Link>
             </div>

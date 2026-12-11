@@ -99,10 +99,10 @@ export function FileUploadButton({
           aria-valuenow={progress}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="h-1 w-full min-w-[7rem] overflow-hidden rounded-full bg-[#252525]"
+          className="h-1 w-full min-w-[7rem] overflow-hidden rounded-full bg-[#141414]"
         >
           <div
-            className="h-full bg-[#B89A5A] transition-[width] duration-150"
+            className="h-full bg-[#D4AF37] transition-[width] duration-150"
             style={{ width: `${progress}%` }}
           />
         </div>

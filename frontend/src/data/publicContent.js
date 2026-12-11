@@ -1,8 +1,7 @@
 export const SOCIAL_PLACEHOLDERS = [
-  { label: 'LinkedIn', handle: '@mru-quantanova [Placeholder]', to: '/contact?channel=linkedin' },
-  { label: 'GitHub', handle: 'github.com/mru-quantanova [Placeholder]', to: '/contact?channel=github' },
-  { label: 'X / Twitter', handle: '@mru_quantanova [Placeholder]', to: '/contact?channel=x' },
-  { label: 'YouTube', handle: 'MRU–QuantaNova Channel [Placeholder]', to: '/contact?channel=youtube' },
+  { label: 'Instagram', handle: '@mru_quanta_nova', href: 'https://www.instagram.com/mru_quanta_nova/' },
+  { label: 'LinkedIn', handle: 'MRU-QuantaNova Admin', href: '' },
+  { label: 'GitHub', handle: 'github.com/Satyam7782/Quantanova', href: '' },
 ];
 
 export const ABOUT_CONTENT = {
@@ -286,7 +285,7 @@ export const RECOMMENDED_PLATFORMS = [
 ];
 
 export const CONTACT_INFO = {
-  emailPlaceholder: 'contact@quantanova.mru.edu.in [Placeholder — Official Address Pending]',
+  emailPlaceholder: 'mruquantanovaclub@gmail.com',
   university: 'Malla Reddy University',
   location: 'Maisammaguda, Dulapally, Hyderabad, Telangana 500100, India',
   officeHours: 'Academic Weekdays · Student Innovation Block [Placeholder]',

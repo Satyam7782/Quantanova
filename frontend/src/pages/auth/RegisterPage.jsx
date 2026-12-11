@@ -195,9 +195,9 @@ export function RegisterPage() {
           </CardContent>
 
           <CardFooter>
-            <span className="text-xs text-[#A3A3A3]">
+            <span className="text-xs text-[#B8B8B8]">
               Already registered?{' '}
-              <Link to="/login" className="text-[#D8BD83] hover:underline">
+              <Link to="/login" className="text-[#F5B041] hover:underline">
                 Sign in
               </Link>
             </span>

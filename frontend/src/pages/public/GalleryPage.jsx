@@ -90,7 +90,7 @@ export function GalleryPage() {
 
       <div className="space-y-4">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B8B8B8]" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -153,13 +153,13 @@ export function GalleryPage() {
                         <Badge variant="gold">{item.category}</Badge>
                         {item.albumName && <Badge variant="outline">{item.albumName}</Badge>}
                       </div>
-                      {videoItem && <PlayCircle className="h-4 w-4 text-[#D8BD83]" aria-hidden="true" />}
+                      {videoItem && <PlayCircle className="h-4 w-4 text-[#F5B041]" aria-hidden="true" />}
                     </div>
                     <CardTitle className="text-base">{item.title}</CardTitle>
                   </CardHeader>
                 </div>
                 <CardContent className="space-y-3">
-                  <p className="text-xs text-[#A3A3A3]">{item.caption}</p>
+                  <p className="text-xs text-[#B8B8B8]">{item.caption}</p>
                   <Button variant="outline" size="sm" onClick={() => setActiveMedia(item)}>
                     Open Preview
                   </Button>
@@ -192,7 +192,7 @@ export function GalleryPage() {
               <video
                 src={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 controls
-                className="w-full rounded-xl border border-[#252525] bg-[#101010] aspect-video"
+                className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#000000] aspect-video"
               />
             ) : (
               <MediaFrame
@@ -202,13 +202,13 @@ export function GalleryPage() {
                 placeholderLabel={`${activeMedia.category} · ${activeMedia.mediaType || 'Preview'}`}
               />
             )}
-            <p className="text-sm text-[#A3A3A3]">{activeMedia.caption}</p>
+            <p className="text-sm text-[#B8B8B8]">{activeMedia.caption}</p>
             {(activeMedia.filePath || activeMedia.imageUrl) && !activeMedia.isSample && (
               <a
                 href={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 Open Original Media

@@ -98,7 +98,7 @@ export function TeamPage() {
                 </CardHeader>
                 {member.biography && (
                   <CardContent>
-                    <p className="text-xs text-[#A3A3A3]">{member.biography}</p>
+                    <p className="text-xs text-[#B8B8B8]">{member.biography}</p>
                   </CardContent>
                 )}
               </Card>
@@ -144,9 +144,9 @@ export function TeamPage() {
         <div className="space-y-12">
           <div
             role="note"
-            className="flex items-start gap-3 rounded-xl border border-[#B89A5A]/40 bg-[#161616] px-4 py-3 text-xs text-[#A3A3A3]"
+            className="flex items-start gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#0A0A0A] px-4 py-3 text-xs text-[#B8B8B8]"
           >
-            <Shield className="h-4 w-4 shrink-0 text-[#D8BD83] mt-0.5" aria-hidden="true" />
+            <Shield className="h-4 w-4 shrink-0 text-[#F5B041] mt-0.5" aria-hidden="true" />
             <p>
               Official member names and photographs are not fabricated. Positions below reflect the approved
               organizational structure awaiting official university nominations and admin publishing.
@@ -155,7 +155,7 @@ export function TeamPage() {
 
           {TEAM_STRUCTURE.sections.map((section) => (
             <section key={section.group} className="space-y-5">
-              <h3 className="font-display text-xl font-semibold text-[#F5F5F5] border-b border-[#252525] pb-2">
+              <h3 className="font-display text-xl font-semibold text-[#FFFFFF] border-b border-[#D4AF37]/25 pb-2">
                 {section.group}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -163,14 +163,14 @@ export function TeamPage() {
                   <Card key={entry.role} className="flex h-full flex-col overflow-hidden">
                     <MediaFrame ratio="4/5" placeholderLabel={`${entry.role} · Photo Slot`} />
                     <CardHeader>
-                      <div className="flex items-center gap-2 text-xs text-[#B89A5A] mb-1">
+                      <div className="flex items-center gap-2 text-xs text-[#D4AF37] mb-1">
                         <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{entry.role}</span>
                       </div>
                       <CardTitle className="text-base">{entry.holder}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-xs text-[#A3A3A3]">{entry.focus}</p>
+                      <p className="text-xs text-[#B8B8B8]">{entry.focus}</p>
                     </CardContent>
                   </Card>
                 ))}

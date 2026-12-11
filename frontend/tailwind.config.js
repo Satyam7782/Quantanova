@@ -10,13 +10,14 @@ export default {
           surface: 'var(--qn-surface)',
           gold: 'var(--qn-gold)',
           champagne: 'var(--qn-champagne)',
+          amber: 'var(--qn-amber)',
           white: 'var(--qn-white)',
           grey: 'var(--qn-grey)',
         },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['Manrope', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Space Grotesk', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {
@@ -24,8 +25,9 @@ export default {
         'qn-lg': '0.75rem',
       },
       boxShadow: {
-        'qn-subtle': '0 1px 2px 0 rgba(16, 16, 16, 0.7)',
-        'qn-elevated': '0 12px 32px -8px rgba(16, 16, 16, 0.85)',
+        'qn-subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.85)',
+        'qn-elevated': '0 14px 36px -10px rgba(0, 0, 0, 0.92), 0 0 24px -10px rgba(212, 175, 55, 0.2)',
+        'qn-gold-glow': '0 0 28px -6px rgba(245, 176, 65, 0.28)',
       },
     },
   },

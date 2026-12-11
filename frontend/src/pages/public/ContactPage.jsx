@@ -18,10 +18,11 @@ import {
   Select,
   Textarea,
 } from '../../components/ui';
-import { CONTACT_INFO, SOCIAL_PLACEHOLDERS } from '../../data/publicContent';
+import { CONTACT_INFO } from '../../data/publicContent';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { publicService } from '../../services/publicService';
+import { resolveOfficialContact } from '../../utils/constants';
 
 export function ContactPage() {
   usePageMeta({
@@ -68,25 +69,28 @@ export function ContactPage() {
     };
   }, []);
 
-  const officialEmail = siteSettings.officialContactEmail || CONTACT_INFO.emailPlaceholder;
-  const officialPhone = siteSettings.officialContactPhone || '';
+  const {
+    email: officialEmail,
+    phone: officialPhone,
+    instagramHandle,
+    instagramUrl,
+    linkedinLabel,
+    linkedinUrl,
+    githubUrl,
+  } = resolveOfficialContact(siteSettings);
+
   const channelList = [
     {
-      label: 'LinkedIn',
-      value: siteSettings.socialLinkedinUrl || SOCIAL_PLACEHOLDERS[0].handle,
-    },
-    {
-      label: 'GitHub',
-      value: siteSettings.socialGithubUrl || SOCIAL_PLACEHOLDERS[1].handle,
-    },
-    {
       label: 'Instagram',
-      value: siteSettings.socialInstagramUrl || '@mru.quantanova [Placeholder]',
+      display: instagramHandle,
+      href: instagramUrl,
     },
-    ...SOCIAL_PLACEHOLDERS.filter((s) => s.label === 'X / Twitter' || s.label === 'YouTube').map((s) => ({
-      label: s.label,
-      value: s.handle,
-    })),
+    {
+      label: 'LinkedIn',
+      display: linkedinLabel,
+      href: linkedinUrl,
+    },
+    ...(githubUrl ? [{ label: 'GitHub', display: githubUrl, href: githubUrl }] : []),
   ];
 
   function validate() {
@@ -163,40 +167,43 @@ export function ContactPage() {
                 Live institutional details synced from platform settings, with placeholder notices where pending.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 text-sm text-[#A3A3A3]">
+            <CardContent className="space-y-4 text-sm text-[#B8B8B8]">
               <div className="flex items-start gap-3">
-                <Mail className="h-4 w-4 text-[#B89A5A] shrink-0 mt-1" aria-hidden="true" />
+                <Mail className="h-4 w-4 text-[#F5B041] shrink-0 mt-1" aria-hidden="true" />
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-[#D8BD83]">Official Email</span>
-                  <span className="font-mono text-xs text-[#F5F5F5] break-all">
+                  <span className="block text-xs uppercase tracking-wider text-[#F5B041]">Official Email</span>
+                  <a
+                    href={`mailto:${officialEmail}`}
+                    className="font-mono text-xs text-[#FFFFFF] hover:text-[#F5B041] hover:underline break-all"
+                  >
                     {officialEmail}
-                  </span>
+                  </a>
                 </div>
               </div>
 
               {officialPhone && (
                 <div className="flex items-start gap-3">
-                  <Phone className="h-4 w-4 text-[#B89A5A] shrink-0 mt-1" aria-hidden="true" />
+                  <Phone className="h-4 w-4 text-[#D4AF37] shrink-0 mt-1" aria-hidden="true" />
                   <div>
-                    <span className="block text-xs uppercase tracking-wider text-[#D8BD83]">Contact Phone</span>
-                    <span className="font-mono text-xs text-[#F5F5F5]">{officialPhone}</span>
+                    <span className="block text-xs uppercase tracking-wider text-[#F5B041]">Contact Phone</span>
+                    <span className="font-mono text-xs text-[#FFFFFF]">{officialPhone}</span>
                   </div>
                 </div>
               )}
 
               <div className="flex items-start gap-3">
-                <Building2 className="h-4 w-4 text-[#B89A5A] shrink-0 mt-1" aria-hidden="true" />
+                <Building2 className="h-4 w-4 text-[#D4AF37] shrink-0 mt-1" aria-hidden="true" />
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-[#D8BD83]">University Campus</span>
-                  <span className="block text-[#F5F5F5] font-medium">{CONTACT_INFO.university}</span>
+                  <span className="block text-xs uppercase tracking-wider text-[#F5B041]">University Campus</span>
+                  <span className="block text-[#FFFFFF] font-medium">{CONTACT_INFO.university}</span>
                   <span className="block text-xs">{CONTACT_INFO.location}</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <Clock className="h-4 w-4 text-[#B89A5A] shrink-0 mt-1" aria-hidden="true" />
+                <Clock className="h-4 w-4 text-[#D4AF37] shrink-0 mt-1" aria-hidden="true" />
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-[#D8BD83]">Office Hours</span>
+                  <span className="block text-xs uppercase tracking-wider text-[#F5B041]">Office Hours</span>
                   <span className="block text-xs">{CONTACT_INFO.officeHours}</span>
                 </div>
               </div>
@@ -209,25 +216,25 @@ export function ContactPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {channelList.map((social) => {
-                const isExternal = social.value && /^https?:\/\//i.test(social.value);
+                const isExternal = social.href && /^https?:\/\//i.test(social.href);
                 return (
                   <div
                     key={social.label}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-[#252525] bg-[#101010] px-3.5 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[#D4AF37]/25 bg-[#000000] px-3.5 py-2 text-xs"
                   >
-                    <span className="font-medium text-[#F5F5F5]">{social.label}</span>
+                    <span className="font-medium text-[#FFFFFF]">{social.label}</span>
                     {isExternal ? (
                       <a
-                        href={social.value}
+                        href={social.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#D8BD83] hover:underline truncate max-w-[14rem]"
+                        className="inline-flex items-center gap-1 text-[#F5B041] hover:underline truncate max-w-[14rem]"
                       >
-                        <span className="truncate">{social.value}</span>
+                        <span className="truncate">{social.display}</span>
                         <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                       </a>
                     ) : (
-                      <Badge variant="outline">{social.value}</Badge>
+                      <Badge variant="outline">{social.display}</Badge>
                     )}
                   </div>
                 );
@@ -353,7 +360,7 @@ export function ContactPage() {
               </CardContent>
 
               <CardFooter>
-                <span className="text-xs text-[#A3A3A3]">Zero fake success states — live API backed</span>
+                <span className="text-xs text-[#B8B8B8]">Zero fake success states — live API backed</span>
                 <Button type="submit" variant="primary" loading={submitting} rightIcon={Send}>
                   Send Message
                 </Button>

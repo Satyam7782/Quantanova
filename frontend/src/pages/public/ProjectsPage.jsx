@@ -113,7 +113,7 @@ export function ProjectsPage() {
 
       <div className="space-y-4">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B8B8B8]" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -171,10 +171,10 @@ export function ProjectsPage() {
                   <CardDescription>{project.summary}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-xs text-[#A3A3A3]">
-                    <span className="text-[#D8BD83]">Category:</span> {project.category}
+                  <p className="text-xs text-[#B8B8B8]">
+                    <span className="text-[#F5B041]">Category:</span> {project.category}
                   </p>
-                  <p className="text-xs font-mono text-[#B89A5A] mt-1">{project.leads}</p>
+                  <p className="text-xs font-mono text-[#D4AF37] mt-1">{project.leads}</p>
                 </CardContent>
                 <CardFooter>
                   {isExternalUrl(docTarget) ? (
@@ -182,7 +182,7 @@ export function ProjectsPage() {
                       href={docTarget}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#B8B8B8] hover:text-[#F5B041]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       Documentation
@@ -190,7 +190,7 @@ export function ProjectsPage() {
                   ) : (
                     <Link
                       to={docTarget}
-                      className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#D8BD83]"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#B8B8B8] hover:text-[#F5B041]"
                     >
                       <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                       Documentation
@@ -218,16 +218,16 @@ export function ProjectsPage() {
         }
       >
         {selectedProject && (
-          <div className="space-y-4 text-sm text-[#A3A3A3]">
-            <div className="flex items-center gap-2 text-xs text-[#D8BD83]">
+          <div className="space-y-4 text-sm text-[#B8B8B8]">
+            <div className="flex items-center gap-2 text-xs text-[#F5B041]">
               <FlaskConical className="h-4 w-4" aria-hidden="true" />
               <span>Status: {selectedProject.status}</span>
             </div>
-            <p className="text-[#F5F5F5] leading-relaxed">{selectedProject.details || selectedProject.summary}</p>
-            <p className="text-xs font-mono text-[#B89A5A]">Leads: {selectedProject.leads}</p>
+            <p className="text-[#FFFFFF] leading-relaxed">{selectedProject.details || selectedProject.summary}</p>
+            <p className="text-xs font-mono text-[#D4AF37]">Leads: {selectedProject.leads}</p>
             {selectedProject.tags && (
-              <p className="text-xs text-[#A3A3A3]">
-                <span className="text-[#D8BD83]">Tags:</span> {selectedProject.tags}
+              <p className="text-xs text-[#B8B8B8]">
+                <span className="text-[#F5B041]">Tags:</span> {selectedProject.tags}
               </p>
             )}
             <div className="flex flex-wrap gap-3 pt-1">
@@ -236,7 +236,7 @@ export function ProjectsPage() {
                   href={selectedProject.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   Repository
@@ -247,7 +247,7 @@ export function ProjectsPage() {
                   href={selectedProject.documentationUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                   Documentation

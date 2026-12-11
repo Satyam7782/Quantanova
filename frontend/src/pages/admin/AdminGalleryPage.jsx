@@ -246,7 +246,7 @@ export function AdminGalleryPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
             <Card key={item.id}>
-              <div className="h-44 bg-[#101010] border-b border-[#252525] overflow-hidden flex items-center justify-center">
+              <div className="h-44 bg-[#000000] border-b border-[#D4AF37]/25 overflow-hidden flex items-center justify-center">
                 {item.mediaType === 'VIDEO' ? (
                   (item.filePath || item.imageUrl || '').startsWith('/api/v1/uploads/files/') ||
                   /\.(mp4|webm)(\?|#|$)/i.test(item.filePath || item.imageUrl || '') ? (
@@ -257,7 +257,7 @@ export function AdminGalleryPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-[#D8BD83] text-xs p-4 text-center">
+                    <div className="flex flex-col items-center gap-2 text-[#F5B041] text-xs p-4 text-center">
                       <Video className="h-8 w-8" aria-hidden="true" />
                       <span className="truncate max-w-full">{item.imageUrl}</span>
                     </div>
@@ -279,7 +279,7 @@ export function AdminGalleryPage() {
                 </div>
                 <CardTitle className="text-base">{item.title}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-[#A3A3A3] pt-0">
+              <CardContent className="text-xs text-[#B8B8B8] pt-0">
                 {item.caption || 'No caption'}
               </CardContent>
               <CardFooter>

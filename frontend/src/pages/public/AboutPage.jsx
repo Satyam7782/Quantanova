@@ -33,28 +33,28 @@ export function AboutPage() {
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card goldAccent>
           <CardHeader>
-            <Compass className="h-5 w-5 text-[#D8BD83] mb-2" aria-hidden="true" />
+            <Compass className="h-5 w-5 text-[#F5B041] mb-2" aria-hidden="true" />
             <CardTitle>Vision</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-[#A3A3A3] leading-relaxed">{ABOUT_CONTENT.vision}</p>
+            <p className="text-sm text-[#B8B8B8] leading-relaxed">{ABOUT_CONTENT.vision}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <Sparkles className="h-5 w-5 text-[#B89A5A] mb-2" aria-hidden="true" />
+            <Sparkles className="h-5 w-5 text-[#D4AF37] mb-2" aria-hidden="true" />
             <CardTitle>Mission</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-[#A3A3A3] leading-relaxed">{ABOUT_CONTENT.mission}</p>
+            <p className="text-sm text-[#B8B8B8] leading-relaxed">{ABOUT_CONTENT.mission}</p>
           </CardContent>
         </Card>
       </section>
 
       {/* History Timeline */}
       <section className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">Club History &amp; Evolution</h3>
+        <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">Club History &amp; Evolution</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {ABOUT_CONTENT.history.map((item) => (
             <Card key={item.title} interactive>
@@ -65,7 +65,7 @@ export function AboutPage() {
                 <CardTitle className="text-base">{item.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-[#A3A3A3] leading-relaxed">{item.detail}</p>
+                <p className="text-sm text-[#B8B8B8] leading-relaxed">{item.detail}</p>
               </CardContent>
             </Card>
           ))}
@@ -74,13 +74,13 @@ export function AboutPage() {
 
       {/* Core Values */}
       <section className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">Core Values</h3>
+        <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">Core Values</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {ABOUT_CONTENT.coreValues.map((value) => (
             <Card key={value.title} className="p-5 space-y-2">
-              <ShieldCheck className="h-5 w-5 text-[#B89A5A]" aria-hidden="true" />
-              <h4 className="font-display text-base font-semibold text-[#F5F5F5]">{value.title}</h4>
-              <p className="text-xs text-[#A3A3A3] leading-relaxed">{value.description}</p>
+              <ShieldCheck className="h-5 w-5 text-[#D4AF37]" aria-hidden="true" />
+              <h4 className="font-display text-base font-semibold text-[#FFFFFF]">{value.title}</h4>
+              <p className="text-xs text-[#B8B8B8] leading-relaxed">{value.description}</p>
             </Card>
           ))}
         </div>
@@ -93,10 +93,10 @@ export function AboutPage() {
             <CardTitle className="text-base">Objectives</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2.5 text-sm text-[#A3A3A3]">
+            <ul className="space-y-2.5 text-sm text-[#B8B8B8]">
               {ABOUT_CONTENT.objectives.map((obj) => (
                 <li key={obj} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B89A5A]" aria-hidden="true" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" aria-hidden="true" />
                   <span>{obj}</span>
                 </li>
               ))}
@@ -109,10 +109,10 @@ export function AboutPage() {
             <CardTitle className="text-base">Club Activities</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2.5 text-sm text-[#A3A3A3]">
+            <ul className="space-y-2.5 text-sm text-[#B8B8B8]">
               {ABOUT_CONTENT.activities.map((act) => (
                 <li key={act} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D8BD83]" aria-hidden="true" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5B041]" aria-hidden="true" />
                   <span>{act}</span>
                 </li>
               ))}
@@ -125,10 +125,10 @@ export function AboutPage() {
             <CardTitle className="text-base">Student Opportunities</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2.5 text-sm text-[#A3A3A3]">
+            <ul className="space-y-2.5 text-sm text-[#B8B8B8]">
               {ABOUT_CONTENT.opportunities.map((opp) => (
                 <li key={opp} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B89A5A]" aria-hidden="true" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" aria-hidden="true" />
                   <span>{opp}</span>
                 </li>
               ))}

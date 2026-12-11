@@ -67,10 +67,10 @@ export function ForgotPasswordPage() {
           <CardContent className="space-y-4">
             {serverError && <ErrorState title="Recovery Failed" message={serverError} />}
             {submittedMsg && (
-              <div className="space-y-1.5 rounded-lg border border-[#B89A5A]/50 bg-[#101010] p-3.5 text-xs text-[#D8BD83]">
+              <div className="space-y-1.5 rounded-lg border border-[#D4AF37]/50 bg-[#000000] p-3.5 text-xs text-[#F5B041]">
                 <p>{submittedMsg}</p>
-                <p className="text-[#A3A3A3]">
-                  If institutional email delivery is disabled in this environment, contact a club <code className="text-[#D8BD83]">SUPER_ADMIN</code> to issue a live single-use token from <strong>Users &amp; Roles</strong>.
+                <p className="text-[#B8B8B8]">
+                  If institutional email delivery is disabled in this environment, contact a club <code className="text-[#F5B041]">SUPER_ADMIN</code> to issue a live single-use token from <strong>Users &amp; Roles</strong>.
                 </p>
               </div>
             )}
@@ -85,10 +85,10 @@ export function ForgotPasswordPage() {
             </FormField>
 
             <div className="flex items-center justify-between text-xs">
-              <Link to="/reset-password" className="text-[#D8BD83] hover:underline">
+              <Link to="/reset-password" className="text-[#F5B041] hover:underline">
                 Already have a reset token?
               </Link>
-              <Link to="/login" className="text-[#A3A3A3] hover:text-[#F5F5F5]">
+              <Link to="/login" className="text-[#B8B8B8] hover:text-[#FFFFFF]">
                 Back to Sign In
               </Link>
             </div>

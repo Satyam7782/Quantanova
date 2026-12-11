@@ -80,7 +80,7 @@ export function PortalOverviewPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#B89A5A]">
+              <div className="flex items-center gap-2 text-[#D4AF37]">
                 <User className="h-4 w-4" aria-hidden="true" />
                 <span className="text-xs font-semibold uppercase tracking-wider">Profile Summary</span>
               </div>
@@ -91,16 +91,16 @@ export function PortalOverviewPage() {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <span className="block text-[#A3A3A3]">Student ID</span>
-              <span className="font-mono text-[#F5F5F5]">{user?.studentId || '—'}</span>
+              <span className="block text-[#B8B8B8]">Student ID</span>
+              <span className="font-mono text-[#FFFFFF]">{user?.studentId || '—'}</span>
             </div>
             <div>
-              <span className="block text-[#A3A3A3]">Department</span>
-              <span className="text-[#F5F5F5]">{user?.department || '—'}</span>
+              <span className="block text-[#B8B8B8]">Department</span>
+              <span className="text-[#FFFFFF]">{user?.department || '—'}</span>
             </div>
             <div>
-              <span className="block text-[#A3A3A3]">Academic Year</span>
-              <span className="text-[#F5F5F5]">{user?.academicYear || '—'}</span>
+              <span className="block text-[#B8B8B8]">Academic Year</span>
+              <span className="text-[#FFFFFF]">{user?.academicYear || '—'}</span>
             </div>
           </CardContent>
           <CardFooter>
@@ -113,7 +113,7 @@ export function PortalOverviewPage() {
         <Card goldAccent>
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#D8BD83]">
+              <div className="flex items-center gap-2 text-[#F5B041]">
                 <IdCard className="h-4 w-4" aria-hidden="true" />
                 <span className="text-xs font-semibold uppercase tracking-wider">Membership Status</span>
               </div>
@@ -149,7 +149,7 @@ export function PortalOverviewPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[#B89A5A]">
+              <div className="flex items-center gap-2 text-[#D4AF37]">
                 <Calendar className="h-4 w-4" aria-hidden="true" />
                 <CardTitle className="text-base">Your Active Event Registrations</CardTitle>
               </div>
@@ -170,11 +170,11 @@ export function PortalOverviewPage() {
                 {activeRegistrations.slice(0, 4).map((reg) => (
                   <li
                     key={reg.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-[#252525] bg-[#101010] px-4 py-3 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#D4AF37]/25 bg-[#000000] px-4 py-3 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-[#F5F5F5]">{reg.eventTitle}</p>
-                      <p className="text-[#A3A3A3] mt-0.5">
+                      <p className="font-semibold text-[#FFFFFF]">{reg.eventTitle}</p>
+                      <p className="text-[#B8B8B8] mt-0.5">
                         {reg.registrationType}
                         {reg.teamName ? ` · Team: ${reg.teamName}` : ''}
                       </p>
@@ -189,7 +189,7 @@ export function PortalOverviewPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2 text-[#B89A5A]">
+            <div className="flex items-center gap-2 text-[#D4AF37]">
               <Megaphone className="h-4 w-4" aria-hidden="true" />
               <CardTitle className="text-base">Recent Announcements</CardTitle>
             </div>
@@ -203,12 +203,12 @@ export function PortalOverviewPage() {
             ) : (
               <ul className="space-y-3">
                 {data.announcements.slice(0, 4).map((ann) => (
-                  <li key={ann.id} className="rounded-lg border border-[#252525] bg-[#101010] px-4 py-3 space-y-1">
+                  <li key={ann.id} className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] px-4 py-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#F5F5F5]">{ann.title}</p>
+                      <p className="text-sm font-semibold text-[#FFFFFF]">{ann.title}</p>
                       <Badge variant="outline">{ann.priority}</Badge>
                     </div>
-                    <p className="text-xs text-[#A3A3A3]">{ann.content}</p>
+                    <p className="text-xs text-[#B8B8B8]">{ann.content}</p>
                   </li>
                 ))}
               </ul>

@@ -83,7 +83,7 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#101010]/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/85 p-4 backdrop-blur-sm"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -97,30 +97,30 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${MODAL_SIZES[size] || MODAL_SIZES.md} max-h-[90vh] flex flex-col rounded-xl border border-[#252525] bg-[#161616] shadow-qn-elevated focus:outline-none`}
+        className={`w-full ${MODAL_SIZES[size] || MODAL_SIZES.md} max-h-[90vh] flex flex-col rounded-xl border border-[#D4AF37]/25 bg-[#0A0A0A] shadow-qn-elevated focus:outline-none`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#252525] px-6 py-4 shrink-0">
+        <div className="flex items-start justify-between gap-4 border-b border-[#D4AF37]/25 px-6 py-4 shrink-0">
           <div>
-            <h3 id={titleId} className="font-display text-lg font-semibold text-[#F5F5F5]">
+            <h3 id={titleId} className="font-display text-lg font-semibold text-[#FFFFFF]">
               {title}
             </h3>
-            {description && <p className="mt-1 text-xs text-[#A3A3A3]">{description}</p>}
+            {description && <p className="mt-1 text-xs text-[#B8B8B8]">{description}</p>}
           </div>
           <button
             ref={closeBtnRef}
             type="button"
             onClick={() => onCloseRef.current?.()}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#A3A3A3] hover:bg-[#252525] hover:text-[#F5F5F5] transition-colors"
+            className="rounded-lg p-1.5 text-[#B8B8B8] hover:bg-[#141414] hover:text-[#FFFFFF] transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-5 text-sm text-[#F5F5F5]">
+        <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-5 text-sm text-[#FFFFFF]">
           {children}
         </div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 border-t border-[#252525] px-6 py-4 shrink-0">
+          <div className="flex items-center justify-end gap-3 border-t border-[#D4AF37]/25 px-6 py-4 shrink-0">
             {footer}
           </div>
         )}

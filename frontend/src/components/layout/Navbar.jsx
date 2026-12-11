@@ -1,8 +1,9 @@
-import { Atom, ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { CLUB_IDENTITY, PUBLIC_SECTIONS } from '../../utils/constants';
+import { PUBLIC_SECTIONS } from '../../utils/constants';
+import { ClubEmblem } from '../quantum/ClubEmblem';
 import { Button } from '../ui/Button';
 
 export function Navbar() {
@@ -35,29 +36,29 @@ export function Navbar() {
   }, []);
 
   const navLinkClass = ({ isActive }) =>
-    `text-sm transition-colors ${
-      isActive ? 'text-[#D8BD83] font-medium' : 'text-[#A3A3A3] hover:text-[#F5F5F5]'
+    `text-sm transition-colors duration-150 ${
+      isActive ? 'text-[#F5B041] font-medium' : 'text-[#B8B8B8] hover:text-[#F5B041]'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#252525] bg-[#101010]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#D4AF37]/25 bg-[#000000]/92 backdrop-blur-md">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-[#B89A5A] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#101010]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-[#F5B041] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#000000]"
       >
         Skip to content
       </a>
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3.5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3">
         <Link to="/" className="flex items-center gap-3 shrink-0 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#B89A5A]/50 bg-[#161616] group-hover:border-[#D8BD83] transition-colors">
-            <Atom className="h-5 w-5 text-[#B89A5A]" aria-hidden="true" />
+          <div className="rounded-full p-0.5 transition-shadow duration-200 group-hover:shadow-[0_0_16px_rgba(245,176,65,0.4)]">
+            <ClubEmblem size={40} animated={false} decorative />
           </div>
           <div>
-            <span className="block font-display text-sm font-bold tracking-wider text-[#F5F5F5]">
-              {CLUB_IDENTITY.name}
+            <span className="block font-display text-sm font-bold tracking-wider uppercase text-[#FFFFFF] group-hover:text-[#F5B041] transition-colors">
+              MRU-<span className="text-[#F5B041]">QUANTANOVA CLUB</span>
             </span>
-            <span className="block text-[11px] text-[#A3A3A3]">Malla Reddy University</span>
+            <span className="block text-[11px] text-[#B8B8B8]">Malla Reddy University</span>
           </div>
         </Link>
 
@@ -74,11 +75,11 @@ export function Navbar() {
               aria-haspopup="menu"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 text-sm text-[#A3A3A3] hover:text-[#F5F5F5] transition-colors"
+              className="inline-flex items-center gap-1 text-sm text-[#B8B8B8] hover:text-[#F5B041] transition-colors"
             >
               <span>More</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180 text-[#D8BD83]' : ''}`}
+                className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180 text-[#F5B041]' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -86,7 +87,7 @@ export function Navbar() {
             {moreOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-3 w-52 rounded-xl border border-[#252525] bg-[#161616] p-1.5 shadow-qn-elevated"
+                className="absolute right-0 mt-3 w-56 rounded-xl border border-[#D4AF37]/30 bg-[#0A0A0A]/95 p-1.5 backdrop-blur-md shadow-qn-elevated"
               >
                 {secondaryLinks.map((item) => (
                   <NavLink
@@ -97,20 +98,20 @@ export function Navbar() {
                     className={({ isActive }) =>
                       `block rounded-lg px-3 py-2 text-sm transition-colors ${
                         isActive
-                          ? 'bg-[#B89A5A]/15 text-[#D8BD83] font-medium'
-                          : 'text-[#F5F5F5] hover:bg-[#252525]'
+                          ? 'bg-[#D4AF37]/15 text-[#F5B041] font-medium'
+                          : 'text-[#FFFFFF] hover:bg-[#D4AF37]/10 hover:text-[#F5B041]'
                       }`
                     }
                   >
                     {item.label}
                   </NavLink>
                 ))}
-                <div className="my-1 h-px bg-[#252525]" />
+                <div className="my-1 h-px bg-[#D4AF37]/20" />
                 <NavLink
                   to="/design-system"
                   role="menuitem"
                   onClick={() => setMoreOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-xs text-[#B89A5A] hover:bg-[#252525]"
+                  className="block rounded-lg px-3 py-2 text-xs text-[#D4AF37] hover:bg-[#D4AF37]/10 hover:text-[#F5B041]"
                 >
                   Design System Specimen
                 </NavLink>
@@ -151,14 +152,14 @@ export function Navbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileOpen}
-          className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg border border-[#252525] bg-[#161616] text-[#F5F5F5] hover:border-[#B89A5A]"
+          className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg border border-[#D4AF37]/35 bg-[#0A0A0A] text-[#FFFFFF] hover:border-[#F5B041] hover:text-[#F5B041] transition-colors"
         >
           {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-[#252525] bg-[#101010] px-4 py-4">
+        <div className="lg:hidden border-t border-[#D4AF37]/25 bg-[#000000]/95 backdrop-blur-md px-4 py-4">
           <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
             {PUBLIC_SECTIONS.map((item) => (
               <NavLink
@@ -169,8 +170,8 @@ export function Navbar() {
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
-                      ? 'bg-[#B89A5A]/15 text-[#D8BD83] font-medium'
-                      : 'text-[#A3A3A3] hover:bg-[#161616] hover:text-[#F5F5F5]'
+                      ? 'bg-[#D4AF37]/15 text-[#F5B041] font-medium border border-[#D4AF37]/30'
+                      : 'text-[#B8B8B8] hover:bg-[#0A0A0A] hover:text-[#F5B041]'
                   }`
                 }
               >
@@ -178,7 +179,7 @@ export function Navbar() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-[#252525] pt-4">
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-[#D4AF37]/20 pt-4">
             {isAuthenticated ? (
               <>
                 <Button to="/portal" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">

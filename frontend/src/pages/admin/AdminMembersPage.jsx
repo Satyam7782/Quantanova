@@ -130,15 +130,15 @@ export function AdminMembersPage() {
     {
       key: 'code',
       header: 'Member Code',
-      render: (row) => <span className="font-mono text-xs text-[#D8BD83]">{row.membershipCode}</span>,
+      render: (row) => <span className="font-mono text-xs text-[#F5B041]">{row.membershipCode}</span>,
     },
     {
       key: 'member',
       header: 'Member',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.fullName}</span>
-          <span className="block text-xs text-[#A3A3A3]">
+          <span className="block font-medium text-[#FFFFFF]">{row.fullName}</span>
+          <span className="block text-xs text-[#B8B8B8]">
             {row.studentId} · {row.email}
           </span>
         </div>
@@ -147,7 +147,7 @@ export function AdminMembersPage() {
     {
       key: 'department',
       header: 'Department',
-      render: (row) => <span className="text-xs text-[#A3A3A3]">{row.department}</span>,
+      render: (row) => <span className="text-xs text-[#B8B8B8]">{row.department}</span>,
     },
     {
       key: 'category',
@@ -264,40 +264,40 @@ export function AdminMembersPage() {
         ) : (
           profileData && (
             <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-lg border border-[#252525] bg-[#101010] p-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-4">
                 <div>
-                  <span className="block text-[#A3A3A3]">Department &amp; Year</span>
-                  <span className="text-[#F5F5F5]">
+                  <span className="block text-[#B8B8B8]">Department &amp; Year</span>
+                  <span className="text-[#FFFFFF]">
                     {profileData.member.department} ({profileData.academicYear || 'N/A'})
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[#A3A3A3]">Contact</span>
-                  <span className="text-[#F5F5F5]">{profileData.contactInfo || profileData.phone || '—'}</span>
+                  <span className="block text-[#B8B8B8]">Contact</span>
+                  <span className="text-[#FFFFFF]">{profileData.contactInfo || profileData.phone || '—'}</span>
                 </div>
                 <div>
-                  <span className="block text-[#A3A3A3]">Fee Policy</span>
-                  <span className="text-[#D8BD83]">
+                  <span className="block text-[#B8B8B8]">Fee Policy</span>
+                  <span className="text-[#F5B041]">
                     {profileData.member.feeRequired ? (profileData.member.feePaid ? 'Paid' : 'Pending') : 'Not Required (Fee Disabled)'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[#A3A3A3]">Joined Date</span>
-                  <span className="text-[#F5F5F5]">{profileData.member.joinedDate}</span>
+                  <span className="block text-[#B8B8B8]">Joined Date</span>
+                  <span className="text-[#FFFFFF]">{profileData.member.joinedDate}</span>
                 </div>
                 <div>
-                  <span className="block text-[#A3A3A3]">Valid Until</span>
-                  <span className="text-[#F5F5F5]">{profileData.member.validUntil || '—'}</span>
+                  <span className="block text-[#B8B8B8]">Valid Until</span>
+                  <span className="text-[#FFFFFF]">{profileData.member.validUntil || '—'}</span>
                 </div>
                 <div>
-                  <span className="block text-[#A3A3A3]">Category</span>
-                  <span className="text-[#F5F5F5]">{profileData.member.category}</span>
+                  <span className="block text-[#B8B8B8]">Category</span>
+                  <span className="text-[#FFFFFF]">{profileData.member.category}</span>
                 </div>
               </div>
 
               <div>
-                <span className="block font-medium text-[#D8BD83] mb-1">Areas of Interest</span>
-                <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+                <span className="block font-medium text-[#F5B041] mb-1">Areas of Interest</span>
+                <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                   {profileData.areasOfInterest}
                 </p>
               </div>
@@ -305,29 +305,29 @@ export function AdminMembersPage() {
               {(profileData.skills || profileData.experience) ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="block font-medium text-[#D8BD83] mb-1">Skills</span>
-                    <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+                    <span className="block font-medium text-[#F5B041] mb-1">Skills</span>
+                    <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                       {profileData.skills || '—'}
                     </p>
                   </div>
                   <div>
-                    <span className="block font-medium text-[#D8BD83] mb-1">Experience</span>
-                    <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+                    <span className="block font-medium text-[#F5B041] mb-1">Experience</span>
+                    <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                       {profileData.experience || '—'}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div>
-                  <span className="block font-medium text-[#D8BD83] mb-1">Skills &amp; Experience</span>
-                  <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+                  <span className="block font-medium text-[#F5B041] mb-1">Skills &amp; Experience</span>
+                  <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                     {profileData.skillsExperience}
                   </p>
                 </div>
               )}
 
               {profileData.reviewNotes && (
-                <p className="rounded-lg border border-[#B89A5A]/30 bg-[#101010] p-3 text-[#D8BD83]">
+                <p className="rounded-lg border border-[#D4AF37]/30 bg-[#000000] p-3 text-[#F5B041]">
                   Approval Remarks: {profileData.reviewNotes}
                 </p>
               )}

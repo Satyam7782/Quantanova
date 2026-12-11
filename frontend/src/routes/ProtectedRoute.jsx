@@ -24,10 +24,10 @@ export function ProtectedRoute({ children, requireAdmin = false }) {
       <div className="mx-auto max-w-xl px-6 py-20">
         <Card goldAccent>
           <CardHeader>
-            <ShieldAlert className="h-6 w-6 text-[#D8BD83] mb-2" aria-hidden="true" />
+            <ShieldAlert className="h-6 w-6 text-[#F5B041] mb-2" aria-hidden="true" />
             <CardTitle>403 — Access Denied</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm text-[#A3A3A3]">
+          <CardContent className="space-y-4 text-sm text-[#B8B8B8]">
             <p>
               Administrative permissions are required to access this workspace. Student and member accounts cannot
               access administration endpoints.

@@ -99,7 +99,7 @@ export function ResourcesPage() {
 
       {/* Beginner Learning Paths */}
       <section className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">Beginner Learning Paths</h3>
+        <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">Beginner Learning Paths</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {LEARNING_PATHS.map((path) => (
             <Card key={path.title} goldAccent>
@@ -110,10 +110,10 @@ export function ResourcesPage() {
                 <CardTitle className="text-base">{path.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <ol className="space-y-2 text-xs text-[#A3A3A3]">
+                <ol className="space-y-2 text-xs text-[#B8B8B8]">
                   {path.steps.map((step, i) => (
                     <li key={step} className="flex items-start gap-2">
-                      <span className="font-mono text-[#D8BD83]">{i + 1}.</span>
+                      <span className="font-mono text-[#F5B041]">{i + 1}.</span>
                       <span>{step}</span>
                     </li>
                   ))}
@@ -126,7 +126,7 @@ export function ResourcesPage() {
 
       {/* Curated Library */}
       <section className="space-y-6">
-        <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">
+        <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">
           Quantum Resources, Tutorials, Papers &amp; Documentation
         </h3>
 
@@ -137,7 +137,7 @@ export function ResourcesPage() {
 
         <div className="space-y-4">
           <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B8B8B8]" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -193,14 +193,14 @@ export function ResourcesPage() {
                   <CardDescription>{item.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs font-mono text-[#B89A5A]">{item.type}</span>
+                  <span className="text-xs font-mono text-[#D4AF37]">{item.type}</span>
                   <div className="flex flex-wrap items-center gap-3">
                     {item.filePath && (
                       <a
                         href={resolveMediaUrl(item.filePath)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         Download File
@@ -211,7 +211,7 @@ export function ResourcesPage() {
                         href={item.resourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
                       >
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         Open Resource
@@ -228,8 +228,8 @@ export function ResourcesPage() {
       {/* Recommended Platforms */}
       <section className="space-y-6">
         <div className="flex items-center gap-2.5">
-          <GraduationCap className="h-5 w-5 text-[#B89A5A]" aria-hidden="true" />
-          <h3 className="font-display text-2xl font-semibold text-[#F5F5F5]">
+          <GraduationCap className="h-5 w-5 text-[#D4AF37]" aria-hidden="true" />
+          <h3 className="font-display text-2xl font-semibold text-[#FFFFFF]">
             Recommended Free Learning Platforms
           </h3>
         </div>
@@ -240,14 +240,14 @@ export function ResourcesPage() {
                 <Badge variant="outline" className="mb-2">
                   {platform.cost}
                 </Badge>
-                <h4 className="font-display text-base font-semibold text-[#F5F5F5]">{platform.name}</h4>
-                <p className="text-xs text-[#A3A3A3] mt-1">{platform.category}</p>
+                <h4 className="font-display text-base font-semibold text-[#FFFFFF]">{platform.name}</h4>
+                <p className="text-xs text-[#B8B8B8] mt-1">{platform.category}</p>
               </div>
               <a
                 href={platform.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D8BD83] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
               >
                 <span>Open Platform</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

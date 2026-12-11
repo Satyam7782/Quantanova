@@ -121,8 +121,8 @@ export function AdminApplicationsPage() {
       header: 'Applicant',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.fullName}</span>
-          <span className="block text-xs text-[#A3A3A3]">
+          <span className="block font-medium text-[#FFFFFF]">{row.fullName}</span>
+          <span className="block text-xs text-[#B8B8B8]">
             {row.studentId} · {row.universityEmail}
           </span>
         </div>
@@ -132,7 +132,7 @@ export function AdminApplicationsPage() {
       key: 'academic',
       header: 'Department & Year',
       render: (row) => (
-        <span className="text-xs text-[#A3A3A3]">
+        <span className="text-xs text-[#B8B8B8]">
           {row.department} ({row.academicYear})
         </span>
       ),
@@ -281,45 +281,45 @@ export function AdminApplicationsPage() {
       >
         {selectedApp && (
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#252525] bg-[#101010] p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-4">
               <div>
-                <span className="block text-[#A3A3A3]">Department &amp; Year</span>
-                <span className="text-[#F5F5F5]">
+                <span className="block text-[#B8B8B8]">Department &amp; Year</span>
+                <span className="text-[#FFFFFF]">
                   {selectedApp.department} · {selectedApp.academicYear}
                 </span>
               </div>
               <div>
-                <span className="block text-[#A3A3A3]">Contact Info</span>
-                <span className="text-[#F5F5F5]">{selectedApp.contactInfo}</span>
+                <span className="block text-[#B8B8B8]">Contact Info</span>
+                <span className="text-[#FFFFFF]">{selectedApp.contactInfo}</span>
               </div>
               <div>
-                <span className="block text-[#A3A3A3]">Category</span>
-                <span className="text-[#D8BD83]">{selectedApp.membershipCategory}</span>
+                <span className="block text-[#B8B8B8]">Category</span>
+                <span className="text-[#F5B041]">{selectedApp.membershipCategory}</span>
               </div>
               <div>
-                <span className="block text-[#A3A3A3]">Current Status</span>
-                <span className="text-[#F5F5F5]">{selectedApp.status}</span>
+                <span className="block text-[#B8B8B8]">Current Status</span>
+                <span className="text-[#FFFFFF]">{selectedApp.status}</span>
               </div>
             </div>
 
             <div>
-              <span className="block font-medium text-[#D8BD83] mb-1">Areas of Interest</span>
-              <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+              <span className="block font-medium text-[#F5B041] mb-1">Areas of Interest</span>
+              <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                 {selectedApp.areasOfInterest}
               </p>
             </div>
 
             {selectedApp.skills && (
               <div>
-                <span className="block font-medium text-[#D8BD83] mb-1">Skills</span>
-                <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">{selectedApp.skills}</p>
+                <span className="block font-medium text-[#F5B041] mb-1">Skills</span>
+                <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">{selectedApp.skills}</p>
               </div>
             )}
 
             {selectedApp.experience && (
               <div>
-                <span className="block font-medium text-[#D8BD83] mb-1">Experience</span>
-                <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+                <span className="block font-medium text-[#F5B041] mb-1">Experience</span>
+                <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                   {selectedApp.experience}
                 </p>
               </div>
@@ -327,8 +327,8 @@ export function AdminApplicationsPage() {
 
             {!selectedApp.skills && !selectedApp.experience && (
               <div>
-                <span className="block font-medium text-[#D8BD83] mb-1">Skills &amp; Experience</span>
-                <p className="rounded-lg border border-[#252525] bg-[#101010] p-3 text-[#F5F5F5]">
+                <span className="block font-medium text-[#F5B041] mb-1">Skills &amp; Experience</span>
+                <p className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 text-[#FFFFFF]">
                   {selectedApp.skillsExperience}
                 </p>
               </div>

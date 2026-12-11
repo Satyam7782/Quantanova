@@ -180,8 +180,8 @@ export function AdminUsersPage() {
       header: 'Account',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.fullName}</span>
-          <span className="block text-xs text-[#A3A3A3]">
+          <span className="block font-medium text-[#FFFFFF]">{row.fullName}</span>
+          <span className="block text-xs text-[#B8B8B8]">
             {row.email} {row.studentId ? `· ${row.studentId}` : ''}
           </span>
         </div>
@@ -213,7 +213,7 @@ export function AdminUsersPage() {
             )}
           </div>
         ) : (
-          <span className="text-xs text-[#A3A3A3]">Super Admin Only</span>
+          <span className="text-xs text-[#B8B8B8]">Super Admin Only</span>
         ),
     },
   ];
@@ -234,10 +234,10 @@ export function AdminUsersPage() {
       </div>
 
       <Card className="p-4 flex items-start gap-3">
-        <ShieldAlert className="h-4 w-4 text-[#D8BD83] shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-xs text-[#A3A3A3]">
-          <strong className="text-[#F5F5F5]">Safeguard Active:</strong> Public registration cannot create admin accounts.
-          Demoting or disabling the last active <code className="text-[#D8BD83]">SUPER_ADMIN</code> is strictly blocked on the backend.
+        <ShieldAlert className="h-4 w-4 text-[#F5B041] shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="text-xs text-[#B8B8B8]">
+          <strong className="text-[#FFFFFF]">Safeguard Active:</strong> Public registration cannot create admin accounts.
+          Demoting or disabling the last active <code className="text-[#F5B041]">SUPER_ADMIN</code> is strictly blocked on the backend.
         </p>
       </Card>
 
@@ -366,18 +366,18 @@ export function AdminUsersPage() {
         }
       >
         {issuingRecovery ? (
-          <p className="text-sm text-[#A3A3A3]">Generating cryptographically random recovery token...</p>
+          <p className="text-sm text-[#B8B8B8]">Generating cryptographically random recovery token...</p>
         ) : recoveryResult ? (
           <div className="space-y-3 text-xs">
-            <p className="text-[#A3A3A3]">
-              Account: <span className="font-mono text-[#F5F5F5]">{recoveryResult.email}</span>
+            <p className="text-[#B8B8B8]">
+              Account: <span className="font-mono text-[#FFFFFF]">{recoveryResult.email}</span>
             </p>
-            <p className="text-[#A3A3A3]">
-              Expires at: <span className="font-mono text-[#D8BD83]">{recoveryResult.expiresAt}</span>
+            <p className="text-[#B8B8B8]">
+              Expires at: <span className="font-mono text-[#F5B041]">{recoveryResult.expiresAt}</span>
             </p>
-            <div className="rounded-lg border border-[#B89A5A]/40 bg-[#101010] p-3 space-y-2">
+            <div className="rounded-lg border border-[#D4AF37]/40 bg-[#000000] p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                <span className="text-[11px] uppercase tracking-wider text-[#B8B8B8]">
                   Single-Use Token (Shown Once)
                 </span>
                 <Button
@@ -390,13 +390,13 @@ export function AdminUsersPage() {
                   {copiedKind === 'token' ? 'Copied' : 'Copy Token'}
                 </Button>
               </div>
-              <code className="block break-all font-mono text-xs text-[#F5F5F5]">
+              <code className="block break-all font-mono text-xs text-[#FFFFFF]">
                 {recoveryResult.recoveryToken}
               </code>
             </div>
-            <div className="rounded-lg border border-[#252525] bg-[#101010] p-3 space-y-2">
+            <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                <span className="text-[11px] uppercase tracking-wider text-[#B8B8B8]">
                   Direct Reset Link
                 </span>
                 <div className="flex items-center gap-2">
@@ -418,17 +418,17 @@ export function AdminUsersPage() {
                     href={`/reset-password?token=${encodeURIComponent(recoveryResult.recoveryToken)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[#D8BD83] hover:underline"
+                    className="inline-flex items-center gap-1 text-[#F5B041] hover:underline"
                   >
                     Open <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
               </div>
-              <code className="block break-all font-mono text-[11px] text-[#A3A3A3]">
+              <code className="block break-all font-mono text-[11px] text-[#B8B8B8]">
                 {`${window.location.origin}/reset-password?token=${encodeURIComponent(recoveryResult.recoveryToken)}`}
               </code>
             </div>
-            <p className="text-[#A3A3A3]">
+            <p className="text-[#B8B8B8]">
               Generating a new token automatically supersedes any earlier token for this account. Only the SHA-256 hash is stored in MySQL.
             </p>
           </div>

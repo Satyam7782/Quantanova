@@ -20,27 +20,27 @@ export function Table({
   }
 
   return (
-    <div className={`w-full overflow-x-auto rounded-xl border border-[#252525] bg-[#161616] ${className}`}>
+    <div className={`w-full overflow-x-auto rounded-xl border border-[#D4AF37]/25 bg-[#0A0A0A] ${className}`}>
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
-          <tr className="border-b border-[#252525] bg-[#101010]">
+          <tr className="border-b border-[#D4AF37]/25 bg-[#000000]">
             {columns.map((col) => (
               <th
                 key={col.key}
                 scope="col"
-                className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#B89A5A] ${col.headerClassName || ''}`}
+                className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#D4AF37] ${col.headerClassName || ''}`}
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#252525]">
+        <tbody className="divide-y divide-[#D4AF37]/20">
           {data.map((row, rowIndex) => (
-            <tr key={row[keyField] ?? rowIndex} className="hover:bg-[#252525]/35 transition-colors">
+            <tr key={row[keyField] ?? rowIndex} className="hover:bg-[#141414]/35 transition-colors">
               {columns.map((col) => (
-                <td key={col.key} className={`px-4 py-3.5 text-[#F5F5F5] align-middle ${col.cellClassName || ''}`}>
+                <td key={col.key} className={`px-4 py-3.5 text-[#FFFFFF] align-middle ${col.cellClassName || ''}`}>
                   {col.render ? col.render(row) : row[col.key]}
                 </td>
               ))}

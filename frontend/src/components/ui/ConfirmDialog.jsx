@@ -28,9 +28,9 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="flex items-start gap-3 text-xs text-[#A3A3A3]">
-        <AlertTriangle className="h-5 w-5 text-[#D8BD83] shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="leading-relaxed text-[#F5F5F5]">{description}</p>
+      <div className="flex items-start gap-3 text-xs text-[#B8B8B8]">
+        <AlertTriangle className="h-5 w-5 text-[#F5B041] shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="leading-relaxed text-[#FFFFFF]">{description}</p>
       </div>
     </Modal>
   );

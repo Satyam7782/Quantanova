@@ -29,10 +29,10 @@ export function FormField({
   return (
     <div className={`space-y-1.5 ${className}`}>
       {label && (
-        <label htmlFor={fieldId} className="block text-sm font-medium text-[#F5F5F5]">
+        <label htmlFor={fieldId} className="block text-sm font-medium text-[#FFFFFF]">
           {label}
           {required && (
-            <span className="ml-1 text-[#D8BD83]" aria-hidden="true">
+            <span className="ml-1 text-[#F5B041]" aria-hidden="true">
               *
             </span>
           )}
@@ -40,12 +40,12 @@ export function FormField({
       )}
       {enhancedChild}
       {helperText && !error && (
-        <p id={helperId} className="text-xs text-[#A3A3A3]">
+        <p id={helperId} className="text-xs text-[#B8B8B8]">
           {helperText}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-[#D8BD83]">
+        <p id={errorId} role="alert" className="text-xs font-medium text-[#F5B041]">
           {error}
         </p>
       )}

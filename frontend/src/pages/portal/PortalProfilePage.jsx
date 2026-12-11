@@ -168,7 +168,7 @@ export function PortalProfilePage() {
               </FormField>
             </CardContent>
             <CardFooter>
-              <span className="text-xs text-[#A3A3A3]">Saved to MySQL users table</span>
+              <span className="text-xs text-[#B8B8B8]">Saved to MySQL users table</span>
               <Button type="submit" variant="primary" size="sm" loading={savingProfile} leftIcon={Save}>
                 Save Changes
               </Button>
@@ -209,7 +209,7 @@ export function PortalProfilePage() {
               </FormField>
             </CardContent>
             <CardFooter>
-              <span className="text-xs text-[#A3A3A3]">Hashed with BCrypt (cost 12)</span>
+              <span className="text-xs text-[#B8B8B8]">Hashed with BCrypt (cost 12)</span>
               <Button type="submit" variant="outline" size="sm" loading={savingPwd} leftIcon={KeyRound}>
                 Update Password
               </Button>

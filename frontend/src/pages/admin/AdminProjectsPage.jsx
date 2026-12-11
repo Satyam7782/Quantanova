@@ -197,8 +197,8 @@ export function AdminProjectsPage() {
       header: 'Project',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.title}</span>
-          <span className="block text-xs text-[#A3A3A3]">
+          <span className="block font-medium text-[#FFFFFF]">{row.title}</span>
+          <span className="block text-xs text-[#B8B8B8]">
             {row.domainName} · Leads: {row.leadNames}
           </span>
         </div>
@@ -207,7 +207,7 @@ export function AdminProjectsPage() {
     {
       key: 'tags',
       header: 'Tags',
-      render: (row) => <span className="text-xs text-[#A3A3A3]">{row.tags || '—'}</span>,
+      render: (row) => <span className="text-xs text-[#B8B8B8]">{row.tags || '—'}</span>,
     },
     {
       key: 'status',

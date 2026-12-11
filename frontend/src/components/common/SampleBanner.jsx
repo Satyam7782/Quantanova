@@ -5,9 +5,9 @@ export function SampleBanner({ source, label = 'Showing clearly labelled sample 
   return (
     <div
       role="note"
-      className="flex items-start gap-3 rounded-xl border border-[#B89A5A]/40 bg-[#161616] px-4 py-3 text-xs text-[#A3A3A3]"
+      className="flex items-start gap-3 rounded-xl border border-[#D4AF37]/40 bg-[#0A0A0A] px-4 py-3 text-xs text-[#B8B8B8]"
     >
-      <Info className="h-4 w-4 shrink-0 text-[#D8BD83] mt-0.5" aria-hidden="true" />
+      <Info className="h-4 w-4 shrink-0 text-[#F5B041] mt-0.5" aria-hidden="true" />
       <p>{label}</p>
     </div>
   );

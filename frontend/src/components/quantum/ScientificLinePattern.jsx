@@ -12,7 +12,7 @@ export function ScientificLinePattern({ className = '' }) {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 20%, rgba(184, 154, 90, 0.06) 0%, rgba(16, 16, 16, 0.92) 72%)',
+            'radial-gradient(circle at 50% 20%, rgba(245, 176, 65, 0.08) 0%, rgba(0, 0, 0, 0.94) 72%)',
         }}
       />
     </div>

@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 
 const VARIANTS = {
   primary:
-    'bg-[#B89A5A] text-[#101010] border border-[#B89A5A] hover:bg-[#D8BD83] hover:border-[#D8BD83] font-semibold',
+    'bg-gradient-to-r from-[#D4AF37] to-[#F5B041] text-[#000000] border border-[#F5B041]/80 hover:from-[#F5B041] hover:to-[#FFAA00] hover:shadow-[0_0_22px_-4px_rgba(245,176,65,0.45)] font-semibold',
   secondary:
-    'bg-[#252525] text-[#F5F5F5] border border-[#252525] hover:border-[#B89A5A] hover:text-[#D8BD83]',
+    'bg-[#0A0A0A] text-[#FFFFFF] border border-[#D4AF37]/30 hover:border-[#F5B041] hover:text-[#F5B041]',
   outline:
-    'bg-transparent text-[#D8BD83] border border-[#B89A5A]/60 hover:bg-[#B89A5A]/10 hover:border-[#D8BD83]',
+    'bg-transparent text-[#F5B041] border border-[#D4AF37]/55 hover:bg-[#D4AF37]/10 hover:border-[#F5B041] hover:shadow-[0_0_18px_-6px_rgba(245,176,65,0.35)]',
   ghost:
-    'bg-transparent text-[#A3A3A3] border border-transparent hover:text-[#F5F5F5] hover:bg-[#252525]/60',
+    'bg-transparent text-[#B8B8B8] border border-transparent hover:text-[#FFFFFF] hover:bg-[#D4AF37]/10',
 };
 
 const SIZES = {
@@ -19,7 +19,7 @@ const SIZES = {
 };
 
 /**
- * Primary interactive button (or router link when `to` is supplied) adhering strictly to the black/charcoal/gold palette.
+ * Primary interactive button (or router link when `to` is supplied) adhering to the luxury black and metallic gold palette.
  */
 export function Button({
   children,
@@ -35,7 +35,7 @@ export function Button({
   ...props
 }) {
   const isDisabled = disabled || loading;
-  const classes = `inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8BD83] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101010] ${
+  const classes = `inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B041] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000000] ${
     isDisabled ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''
   } ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`;
 

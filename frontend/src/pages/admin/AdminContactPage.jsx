@@ -110,8 +110,8 @@ export function AdminContactPage() {
       header: 'Sender',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.senderName}</span>
-          <span className="block text-xs text-[#A3A3A3]">{row.senderEmail}</span>
+          <span className="block font-medium text-[#FFFFFF]">{row.senderName}</span>
+          <span className="block text-xs text-[#B8B8B8]">{row.senderEmail}</span>
         </div>
       ),
     },
@@ -120,7 +120,7 @@ export function AdminContactPage() {
       header: 'Subject & Type',
       render: (row) => (
         <div>
-          <span className="block text-xs text-[#F5F5F5]">{row.subject}</span>
+          <span className="block text-xs text-[#FFFFFF]">{row.subject}</span>
           <Badge variant="outline" className="mt-1">
             {row.inquiryType || 'GENERAL'}
           </Badge>
@@ -243,7 +243,7 @@ export function AdminContactPage() {
       >
         {selected && (
           <div className="space-y-4 text-xs">
-            <div className="rounded-lg border border-[#252525] bg-[#101010] p-4 text-sm text-[#F5F5F5] whitespace-pre-wrap">
+            <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-4 text-sm text-[#FFFFFF] whitespace-pre-wrap">
               {selected.message}
             </div>
             <FormField label="Status">

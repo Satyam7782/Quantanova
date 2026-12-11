@@ -40,7 +40,7 @@ export function CollaborationsPage() {
           return (
             <Card key={track.title} interactive>
               <CardHeader>
-                <Icon className="h-5 w-5 text-[#B89A5A] mb-2" aria-hidden="true" />
+                <Icon className="h-5 w-5 text-[#D4AF37] mb-2" aria-hidden="true" />
                 <CardTitle>{track.title}</CardTitle>
                 <CardDescription>{track.description}</CardDescription>
               </CardHeader>
@@ -56,10 +56,10 @@ export function CollaborationsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <Badge variant="champagne">Partnership Enquiry</Badge>
-            <h3 className="font-display text-2xl font-bold text-[#F5F5F5]">
+            <h3 className="font-display text-2xl font-bold text-[#FFFFFF]">
               Collaborate with MRU–QuantaNova
             </h3>
-            <p className="text-sm text-[#A3A3A3] leading-relaxed">
+            <p className="text-sm text-[#B8B8B8] leading-relaxed">
               Interested in delivering a technical guest talk, mentoring a student research team, or co-hosting
               a workshop? Submit a partnership enquiry through our official contact channel.
             </p>

@@ -159,8 +159,8 @@ export function AdminAnnouncementsPage() {
       header: 'Announcement',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.title}</span>
-          <span className="block text-xs text-[#A3A3A3] line-clamp-1">{row.content}</span>
+          <span className="block font-medium text-[#FFFFFF]">{row.title}</span>
+          <span className="block text-xs text-[#B8B8B8] line-clamp-1">{row.content}</span>
         </div>
       ),
     },

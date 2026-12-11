@@ -23,25 +23,25 @@ export function ToastViewport() {
         const Icon = TONE_ICONS[toast.tone] || Info;
         const borderClass =
           toast.tone === 'success' || toast.tone === 'warning'
-            ? 'border-[#B89A5A]/70'
-            : 'border-[#252525]';
+            ? 'border-[#D4AF37]/70'
+            : 'border-[#D4AF37]/25';
 
         return (
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border ${borderClass} bg-[#161616] p-4 shadow-qn-elevated`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-xl border ${borderClass} bg-[#0A0A0A] p-4 shadow-qn-elevated`}
           >
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#D8BD83]" aria-hidden="true" />
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B041]" aria-hidden="true" />
             <div className="flex-1 text-sm">
-              {toast.title && <p className="font-semibold text-[#F5F5F5]">{toast.title}</p>}
-              {toast.message && <p className="mt-0.5 text-xs text-[#A3A3A3]">{toast.message}</p>}
+              {toast.title && <p className="font-semibold text-[#FFFFFF]">{toast.title}</p>}
+              {toast.message && <p className="mt-0.5 text-xs text-[#B8B8B8]">{toast.message}</p>}
             </div>
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss notification"
-              className="rounded p-1 text-[#A3A3A3] hover:bg-[#252525] hover:text-[#F5F5F5]"
+              className="rounded p-1 text-[#B8B8B8] hover:bg-[#141414] hover:text-[#FFFFFF]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

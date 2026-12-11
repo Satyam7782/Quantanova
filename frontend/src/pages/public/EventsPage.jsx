@@ -103,7 +103,7 @@ export function EventsPage() {
       />
 
       {/* Filter Toolbar */}
-      <div className="space-y-4 rounded-xl border border-[#252525] bg-[#141414] p-4">
+      <div className="space-y-4 rounded-xl border border-[#D4AF37]/25 bg-[#0A0A0A] p-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by timeline">
             {[
@@ -124,7 +124,7 @@ export function EventsPage() {
 
           <div className="relative w-full md:w-72">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B8B8B8]"
               aria-hidden="true"
             />
             <Input
@@ -138,7 +138,7 @@ export function EventsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-[#252525]" role="group" aria-label="Filter by category">
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-[#D4AF37]/25" role="group" aria-label="Filter by category">
           {EVENT_CATEGORIES.map((cat) => (
             <Button
               key={cat}
@@ -187,23 +187,23 @@ export function EventsPage() {
                 <CardDescription>{evt.description}</CardDescription>
               </CardHeader>
 
-              <CardContent className="space-y-2 text-xs text-[#A3A3A3]">
+              <CardContent className="space-y-2 text-xs text-[#B8B8B8]">
                 <p className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
+                  <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                   <span>{evt.dateDisplay}</span>
                 </p>
                 <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                   <span>{evt.venue}</span>
                 </p>
                 <p className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
+                  <Users className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                   <span>{evt.teamMode || `Limit: ${evt.seatLimit} participants`}</span>
                 </p>
               </CardContent>
 
               <CardFooter>
-                <span className="font-mono text-xs text-[#A3A3A3]">
+                <span className="font-mono text-xs text-[#B8B8B8]">
                   Seats: {evt.seatsRemaining ?? evt.seatLimit}/{evt.seatLimit}
                 </span>
                 <Button variant="outline" size="sm" onClick={() => setActiveEvent(evt)}>
@@ -232,24 +232,24 @@ export function EventsPage() {
         }
       >
         {activeEvent && (
-          <div className="space-y-3 text-sm text-[#A3A3A3]">
-            <p className="text-[#F5F5F5] leading-relaxed">{activeEvent.description}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#252525] bg-[#101010] p-4 text-xs">
+          <div className="space-y-3 text-sm text-[#B8B8B8]">
+            <p className="text-[#FFFFFF] leading-relaxed">{activeEvent.description}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-4 text-xs">
               <div>
-                <span className="block text-[#B89A5A] uppercase">Eligibility</span>
-                <span className="text-[#F5F5F5]">{activeEvent.eligibility}</span>
+                <span className="block text-[#D4AF37] uppercase">Eligibility</span>
+                <span className="text-[#FFFFFF]">{activeEvent.eligibility}</span>
               </div>
               <div>
-                <span className="block text-[#B89A5A] uppercase">Deadline</span>
-                <span className="text-[#F5F5F5]">{activeEvent.deadlineDisplay}</span>
+                <span className="block text-[#D4AF37] uppercase">Deadline</span>
+                <span className="text-[#FFFFFF]">{activeEvent.deadlineDisplay}</span>
               </div>
               <div>
-                <span className="block text-[#B89A5A] uppercase">Participation Mode</span>
-                <span className="text-[#F5F5F5]">{activeEvent.teamMode}</span>
+                <span className="block text-[#D4AF37] uppercase">Participation Mode</span>
+                <span className="text-[#FFFFFF]">{activeEvent.teamMode}</span>
               </div>
               <div>
-                <span className="block text-[#B89A5A] uppercase">Capacity</span>
-                <span className="text-[#F5F5F5]">{activeEvent.seatLimit} participants</span>
+                <span className="block text-[#D4AF37] uppercase">Capacity</span>
+                <span className="text-[#FFFFFF]">{activeEvent.seatLimit} participants</span>
               </div>
             </div>
           </div>

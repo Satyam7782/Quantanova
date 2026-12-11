@@ -129,7 +129,7 @@ export function ResetPasswordPage() {
             </FormField>
 
             <div className="text-xs">
-              <Link to="/login" className="text-[#A3A3A3] hover:text-[#F5F5F5]">
+              <Link to="/login" className="text-[#B8B8B8] hover:text-[#FFFFFF]">
                 Back to Sign In
               </Link>
             </div>

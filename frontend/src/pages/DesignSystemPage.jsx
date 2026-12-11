@@ -28,12 +28,13 @@ import {
 import { useToast } from '../hooks/useToast';
 
 const COLOR_TOKENS = [
-  { name: 'Deep Black', hex: '#101010', role: 'Primary background canvas' },
-  { name: 'Charcoal', hex: '#252525', role: 'Hairlines, borders, subtle surfaces' },
-  { name: 'Metallic Gold', hex: '#B89A5A', role: 'Primary accent, CTAs, active borders' },
-  { name: 'Champagne Gold', hex: '#D8BD83', role: 'Highlights, focus rings, key labels' },
-  { name: 'Off White', hex: '#F5F5F5', role: 'Primary readable text & headings' },
-  { name: 'Neutral Grey', hex: '#A3A3A3', role: 'Secondary & descriptive text' },
+  { name: 'Primary Obsidian', hex: '#000000', role: 'Primary background canvas' },
+  { name: 'Secondary Charcoal', hex: '#0A0A0A', role: 'Secondary & glassmorphism card surface' },
+  { name: 'Primary Gold', hex: '#D4AF37', role: 'Primary accent, circuit traces, borders' },
+  { name: 'Metallic Gold', hex: '#F5B041', role: 'Hero headline accent, CTAs, focus rings' },
+  { name: 'Amber Highlight', hex: '#FFAA00', role: 'Quantum core & restrained hover glow' },
+  { name: 'Primary Text', hex: '#FFFFFF', role: 'Primary readable text & headings' },
+  { name: 'Secondary Text', hex: '#B8B8B8', role: 'Secondary & descriptive copy' },
 ];
 
 const SPECIMEN_ROWS = [
@@ -82,18 +83,18 @@ export function DesignSystemPage() {
 
       {/* 1. Colour Palette */}
       <section className="space-y-6">
-        <h3 className="font-display text-xl font-semibold text-[#F5F5F5]">Approved Colour System</h3>
+        <h3 className="font-display text-xl font-semibold text-[#FFFFFF]">Approved Colour System</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {COLOR_TOKENS.map((token) => (
             <Card key={token.hex} className="p-4 flex items-center gap-4">
               <div
-                className="h-12 w-12 shrink-0 rounded-lg border border-[#252525]"
+                className="h-12 w-12 shrink-0 rounded-lg border border-[#D4AF37]/25"
                 style={{ backgroundColor: token.hex }}
               />
               <div>
-                <p className="text-sm font-semibold text-[#F5F5F5]">{token.name}</p>
-                <p className="font-mono text-xs text-[#D8BD83]">{token.hex}</p>
-                <p className="text-xs text-[#A3A3A3] mt-0.5">{token.role}</p>
+                <p className="text-sm font-semibold text-[#FFFFFF]">{token.name}</p>
+                <p className="font-mono text-xs text-[#F5B041]">{token.hex}</p>
+                <p className="text-xs text-[#B8B8B8] mt-0.5">{token.role}</p>
               </div>
             </Card>
           ))}
@@ -102,7 +103,7 @@ export function DesignSystemPage() {
 
       {/* 2. Buttons, Badges & Dropdown */}
       <section className="space-y-6">
-        <h3 className="font-display text-xl font-semibold text-[#F5F5F5]">Buttons, Badges &amp; Overlays</h3>
+        <h3 className="font-display text-xl font-semibold text-[#FFFFFF]">Buttons, Badges &amp; Overlays</h3>
         <Card>
           <CardContent className="pt-6 space-y-6">
             <div className="flex flex-wrap items-center gap-3">
@@ -130,7 +131,7 @@ export function DesignSystemPage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#252525]">
+            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#D4AF37]/25">
               <Badge variant="gold">Quantum Track</Badge>
               <Badge variant="champagne">Approved</Badge>
               <Badge variant="charcoal">Charcoal</Badge>
@@ -152,7 +153,7 @@ export function DesignSystemPage() {
 
       {/* 3. Form Controls */}
       <section className="space-y-6">
-        <h3 className="font-display text-xl font-semibold text-[#F5F5F5]">Form Controls &amp; Validation</h3>
+        <h3 className="font-display text-xl font-semibold text-[#FFFFFF]">Form Controls &amp; Validation</h3>
         <Card>
           <form onSubmit={handleValidateSpecimen}>
             <CardHeader>
@@ -201,7 +202,7 @@ export function DesignSystemPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <span className="text-xs text-[#A3A3A3]">Client-side validation demonstration</span>
+              <span className="text-xs text-[#B8B8B8]">Client-side validation demonstration</span>
               <Button type="submit" variant="primary" size="sm">
                 Validate Specimen
               </Button>
@@ -212,7 +213,7 @@ export function DesignSystemPage() {
 
       {/* 4. Data Table, Pagination & States */}
       <section className="space-y-6">
-        <h3 className="font-display text-xl font-semibold text-[#F5F5F5]">Tables, Pagination &amp; System States</h3>
+        <h3 className="font-display text-xl font-semibold text-[#FFFFFF]">Tables, Pagination &amp; System States</h3>
         <Table
           caption="Design system component inventory"
           columns={[
@@ -248,7 +249,7 @@ export function DesignSystemPage() {
 
       {/* 5. Scientific Visuals */}
       <section className="space-y-6">
-        <h3 className="font-display text-xl font-semibold text-[#F5F5F5]">Scientific Visual Elements</h3>
+        <h3 className="font-display text-xl font-semibold text-[#FFFFFF]">Scientific Visual Elements</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
           <TechnicalDiagram />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -281,8 +282,8 @@ export function DesignSystemPage() {
         }
       >
         <div className="flex items-start gap-3">
-          <Layers className="h-5 w-5 text-[#B89A5A] shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="text-sm text-[#A3A3A3] leading-relaxed">
+          <Layers className="h-5 w-5 text-[#D4AF37] shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-sm text-[#B8B8B8] leading-relaxed">
             Dialogs follow the strict Deep Black, Charcoal, and Gold contrast system for high readability across
             public, student, and admin views.
           </p>

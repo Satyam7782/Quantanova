@@ -56,7 +56,7 @@ export function DomainsPage() {
       {/* Domain Search & Filter Pills */}
       <div className="space-y-4">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A3A3]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B8B8B8]" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -108,12 +108,12 @@ export function DomainsPage() {
       <div className="space-y-8">
         {visibleDomains.map((domain, index) => (
           <Card key={domain.slug} id={domain.slug} className="overflow-hidden">
-            <CardHeader className="border-b border-[#252525] bg-[#141414]">
+            <CardHeader className="border-b border-[#D4AF37]/25 bg-[#0A0A0A]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2.5">
                     <Badge variant="gold">Domain {String(index + 1).padStart(2, '0')}</Badge>
-                    <span className="text-xs text-[#A3A3A3]">{domain.tagline}</span>
+                    <span className="text-xs text-[#B8B8B8]">{domain.tagline}</span>
                   </div>
                   <CardTitle className="text-xl sm:text-2xl pt-1">{domain.name}</CardTitle>
                 </div>
@@ -126,11 +126,11 @@ export function DomainsPage() {
 
             <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#D8BD83]">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F5B041]">
                   <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                   Applications
                 </h4>
-                <ul className="space-y-1.5 text-xs text-[#A3A3A3]">
+                <ul className="space-y-1.5 text-xs text-[#B8B8B8]">
                   {domain.applications.map((item) => (
                     <li key={item}>• {item}</li>
                   ))}
@@ -138,11 +138,11 @@ export function DomainsPage() {
               </div>
 
               <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#D8BD83]">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F5B041]">
                   <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   Learning Opportunities
                 </h4>
-                <ul className="space-y-1.5 text-xs text-[#A3A3A3]">
+                <ul className="space-y-1.5 text-xs text-[#B8B8B8]">
                   {domain.learningOpportunities.map((item) => (
                     <li key={item}>• {item}</li>
                   ))}
@@ -150,11 +150,11 @@ export function DomainsPage() {
               </div>
 
               <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#D8BD83]">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F5B041]">
                   <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
                   Club Activities
                 </h4>
-                <ul className="space-y-1.5 text-xs text-[#A3A3A3]">
+                <ul className="space-y-1.5 text-xs text-[#B8B8B8]">
                   {domain.activities.map((item) => (
                     <li key={item}>• {item}</li>
                   ))}
@@ -162,11 +162,11 @@ export function DomainsPage() {
               </div>
 
               <div className="space-y-2">
-                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#D8BD83]">
+                <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F5B041]">
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   Learning Resources
                 </h4>
-                <ul className="space-y-1.5 text-xs text-[#A3A3A3]">
+                <ul className="space-y-1.5 text-xs text-[#B8B8B8]">
                   {domain.learningResources.map((item) => (
                     <li key={item}>• {item}</li>
                   ))}
@@ -180,10 +180,10 @@ export function DomainsPage() {
 
       <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <Layers className="h-5 w-5 text-[#B89A5A] shrink-0 mt-0.5" aria-hidden="true" />
+          <Layers className="h-5 w-5 text-[#D4AF37] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h3 className="font-display text-base font-semibold text-[#F5F5F5]">New to these domains?</h3>
-            <p className="text-xs text-[#A3A3A3] mt-0.5">
+            <h3 className="font-display text-base font-semibold text-[#FFFFFF]">New to these domains?</h3>
+            <p className="text-xs text-[#B8B8B8] mt-0.5">
               Start with our zero-to-one beginner roadmaps and curated free learning platforms.
             </p>
           </div>

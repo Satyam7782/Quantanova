@@ -156,9 +156,9 @@ export function PortalMembershipPage() {
 
       {/* Fee Policy Banner */}
       <Card className="p-4 flex items-start gap-3">
-        <AlertCircle className="h-4 w-4 text-[#D8BD83] shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-xs text-[#A3A3A3]">
-          <strong className="text-[#F5F5F5]">Fee Status:</strong>{' '}
+        <AlertCircle className="h-4 w-4 text-[#F5B041] shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="text-xs text-[#B8B8B8]">
+          <strong className="text-[#FFFFFF]">Fee Status:</strong>{' '}
           {feeEnabled
             ? 'Annual membership fee is active.'
             : 'Proposed ₹500 annual membership fee is NOT officially approved yet. Payment processing is disabled.'}
@@ -170,7 +170,7 @@ export function PortalMembershipPage() {
         <Card goldAccent>
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#D8BD83]">
+              <div className="flex items-center gap-2 text-[#F5B041]">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 <span className="text-xs font-semibold uppercase tracking-wider">Membership Confirmed</span>
               </div>
@@ -178,33 +178,33 @@ export function PortalMembershipPage() {
             </div>
             <CardTitle className="text-2xl pt-1">{membership.fullName}</CardTitle>
             <CardDescription>
-              Membership Code: <span className="font-mono text-[#D8BD83]">{membership.membershipCode}</span>
+              Membership Code: <span className="font-mono text-[#F5B041]">{membership.membershipCode}</span>
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div>
-              <span className="block text-[#A3A3A3]">Category</span>
-              <span className="text-[#F5F5F5] font-medium">{membership.category}</span>
+              <span className="block text-[#B8B8B8]">Category</span>
+              <span className="text-[#FFFFFF] font-medium">{membership.category}</span>
             </div>
             <div>
-              <span className="block text-[#A3A3A3]">Student ID</span>
-              <span className="font-mono text-[#F5F5F5]">{membership.studentId}</span>
+              <span className="block text-[#B8B8B8]">Student ID</span>
+              <span className="font-mono text-[#FFFFFF]">{membership.studentId}</span>
             </div>
             <div>
-              <span className="block text-[#A3A3A3]">Joined Date</span>
-              <span className="text-[#F5F5F5]">{membership.joinedDate}</span>
+              <span className="block text-[#B8B8B8]">Joined Date</span>
+              <span className="text-[#FFFFFF]">{membership.joinedDate}</span>
             </div>
             <div>
-              <span className="block text-[#A3A3A3]">Valid Until</span>
-              <span className="text-[#F5F5F5]">{membership.validUntil || '1 Year'}</span>
+              <span className="block text-[#B8B8B8]">Valid Until</span>
+              <span className="text-[#FFFFFF]">{membership.validUntil || '1 Year'}</span>
             </div>
             <div>
-              <span className="block text-[#A3A3A3]">Fee Requirement</span>
-              <span className="text-[#D8BD83]">{membership.feeRequired ? (membership.feePaid ? 'Paid' : 'Pending') : 'Not Required'}</span>
+              <span className="block text-[#B8B8B8]">Fee Requirement</span>
+              <span className="text-[#F5B041]">{membership.feeRequired ? (membership.feePaid ? 'Paid' : 'Pending') : 'Not Required'}</span>
             </div>
           </CardContent>
           <CardFooter>
-            <span className="text-xs text-[#A3A3A3]">Official MRU–QuantaNova Member Credential</span>
+            <span className="text-xs text-[#B8B8B8]">Official MRU–QuantaNova Member Credential</span>
             <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
               Print Confirmation
             </Button>
@@ -215,34 +215,34 @@ export function PortalMembershipPage() {
       {/* Application History / Tracker */}
       {applications.length > 0 && (
         <div className="space-y-4">
-          <h3 className="font-display text-lg font-semibold text-[#F5F5F5]">Your Application History</h3>
+          <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">Your Application History</h3>
           <div className="space-y-3">
             {applications.map((app) => (
               <Card key={app.id} className="p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <FileCheck2 className="h-4 w-4 text-[#B89A5A]" aria-hidden="true" />
-                    <span className="text-sm font-semibold text-[#F5F5F5]">
+                    <FileCheck2 className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+                    <span className="text-sm font-semibold text-[#FFFFFF]">
                       Application #{app.id} · {app.membershipCategory}
                     </span>
                   </div>
                   <Badge variant={app.status === 'APPROVED' ? 'champagne' : 'gold'}>{app.status}</Badge>
                 </div>
-                <p className="text-xs text-[#A3A3A3]">
-                  Interests: <span className="text-[#F5F5F5]">{app.areasOfInterest}</span>
+                <p className="text-xs text-[#B8B8B8]">
+                  Interests: <span className="text-[#FFFFFF]">{app.areasOfInterest}</span>
                 </p>
                 {app.skills && (
-                  <p className="text-xs text-[#A3A3A3]">
-                    Skills: <span className="text-[#F5F5F5]">{app.skills}</span>
+                  <p className="text-xs text-[#B8B8B8]">
+                    Skills: <span className="text-[#FFFFFF]">{app.skills}</span>
                   </p>
                 )}
                 {app.experience && (
-                  <p className="text-xs text-[#A3A3A3]">
-                    Experience: <span className="text-[#F5F5F5]">{app.experience}</span>
+                  <p className="text-xs text-[#B8B8B8]">
+                    Experience: <span className="text-[#FFFFFF]">{app.experience}</span>
                   </p>
                 )}
                 {app.reviewNotes && (
-                  <p className="text-xs text-[#D8BD83] rounded-lg border border-[#252525] bg-[#101010] p-3">
+                  <p className="text-xs text-[#F5B041] rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-3">
                     Reviewer Notes: {app.reviewNotes}
                   </p>
                 )}
@@ -332,7 +332,7 @@ export function PortalMembershipPage() {
               </FormField>
             </CardContent>
             <CardFooter>
-              <span className="text-xs text-[#A3A3A3]">Reviewed by authorized club administrators</span>
+              <span className="text-xs text-[#B8B8B8]">Reviewed by authorized club administrators</span>
               <Button type="submit" variant="primary" loading={submitting}>
                 Submit Application
               </Button>

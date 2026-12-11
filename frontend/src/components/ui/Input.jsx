@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 
 const BASE_FIELD_CLASS =
-  'w-full rounded-lg border border-[#252525] bg-[#101010] px-3.5 py-2.5 text-sm text-[#F5F5F5] placeholder:text-[#A3A3A3]/70 transition-colors focus:border-[#B89A5A] focus:outline-none focus:ring-1 focus:ring-[#B89A5A] disabled:cursor-not-allowed disabled:opacity-50';
+  'w-full rounded-lg border border-[#D4AF37]/25 bg-[#000000] px-3.5 py-2.5 text-sm text-[#FFFFFF] placeholder:text-[#B8B8B8]/70 transition-colors focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37] disabled:cursor-not-allowed disabled:opacity-50';
 
 export const Input = forwardRef(function Input({ className = '', ...props }, ref) {
   return <input ref={ref} className={`${BASE_FIELD_CLASS} ${className}`} {...props} />;
@@ -25,11 +25,11 @@ export function Checkbox({ id, label, description, checked, onChange, disabled =
         checked={checked}
         onChange={onChange}
         disabled={disabled}
-        className="mt-0.5 h-4 w-4 rounded border-[#252525] bg-[#101010] accent-[#B89A5A] focus:ring-2 focus:ring-[#D8BD83]"
+        className="mt-0.5 h-4 w-4 rounded border-[#D4AF37]/25 bg-[#000000] accent-[#D4AF37] focus:ring-2 focus:ring-[#F5B041]"
       />
       <span className="text-sm leading-snug">
-        <span className="block font-medium text-[#F5F5F5]">{label}</span>
-        {description && <span className="block text-xs text-[#A3A3A3] mt-0.5">{description}</span>}
+        <span className="block font-medium text-[#FFFFFF]">{label}</span>
+        {description && <span className="block text-xs text-[#B8B8B8] mt-0.5">{description}</span>}
       </span>
     </label>
   );

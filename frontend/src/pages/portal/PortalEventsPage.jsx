@@ -104,7 +104,7 @@ export function PortalEventsPage() {
       {/* Available Events */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold text-[#F5F5F5]">Published Events</h3>
+          <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">Published Events</h3>
           <Button to="/portal/teams" variant="outline" size="sm">
             Team Registrations
           </Button>
@@ -163,9 +163,9 @@ export function PortalEventsPage() {
                     <CardTitle>{evt.title}</CardTitle>
                     <CardDescription>{evt.description}</CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-2 text-xs text-[#A3A3A3]">
+                  <CardContent className="space-y-2 text-xs text-[#B8B8B8]">
                     <p className="flex items-center gap-2">
-                      <Calendar className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
+                      <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                       <span>
                         {new Date(evt.eventDatetime).toLocaleString()}
                         {evt.eventEndDatetime
@@ -174,11 +174,11 @@ export function PortalEventsPage() {
                       </span>
                     </p>
                     <p className="flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
+                      <MapPin className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                       <span>{evt.venue}</span>
                     </p>
                     <p className="flex items-center gap-2">
-                      <Users className="h-3.5 w-3.5 text-[#B89A5A]" aria-hidden="true" />
+                      <Users className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                       <span>
                         Seats Remaining: {evt.seatsRemaining} / {evt.seatLimit}
                         {evt.allowTeamRegistration ? ` · Team (${evt.minTeamSize}–${evt.maxTeamSize})` : ' · Individual'}
@@ -216,7 +216,7 @@ export function PortalEventsPage() {
 
       {/* Personal Registrations */}
       <section className="space-y-4">
-        <h3 className="font-display text-lg font-semibold text-[#F5F5F5]">My Event Registrations</h3>
+        <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">My Event Registrations</h3>
         {!registrations.length ? (
           <EmptyState
             title="No Registrations Recorded"
@@ -228,11 +228,11 @@ export function PortalEventsPage() {
               <Card key={reg.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-[#F5F5F5]">{reg.eventTitle}</span>
+                    <span className="text-sm font-semibold text-[#FFFFFF]">{reg.eventTitle}</span>
                     <Badge variant="gold">{reg.status}</Badge>
                     <Badge variant="outline">Attendance: {reg.attendanceStatus}</Badge>
                   </div>
-                  <p className="text-xs text-[#A3A3A3]">
+                  <p className="text-xs text-[#B8B8B8]">
                     {reg.registrationType}
                     {reg.teamName ? ` · Team: ${reg.teamName}` : ''}
                   </p>
@@ -265,8 +265,8 @@ export function PortalEventsPage() {
         }
       >
         {selectedEvent && (
-          <div className="space-y-3 text-xs text-[#A3A3A3]">
-            <p className="text-sm text-[#F5F5F5]">{selectedEvent.description}</p>
+          <div className="space-y-3 text-xs text-[#B8B8B8]">
+            <p className="text-sm text-[#FFFFFF]">{selectedEvent.description}</p>
             <p>Eligibility: {selectedEvent.eligibility}</p>
             <p>Deadline: {new Date(selectedEvent.registrationDeadline).toLocaleString()}</p>
             <p>

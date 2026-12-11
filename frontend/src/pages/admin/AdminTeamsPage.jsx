@@ -134,20 +134,20 @@ export function AdminTeamsPage() {
                   <CardHeader>
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant={team.status === 'CONFIRMED' ? 'champagne' : 'gold'}>{team.status}</Badge>
-                      <span className="font-mono text-xs text-[#D8BD83]">
+                      <span className="font-mono text-xs text-[#F5B041]">
                         {team.memberCount} / {team.maxTeamSize} (min {team.minTeamSize})
                       </span>
                     </div>
                     <CardTitle className="pt-1">{team.teamName}</CardTitle>
                     <CardDescription>
-                      Invite Code: <span className="font-mono text-[#D8BD83]">{team.teamCode}</span>
+                      Invite Code: <span className="font-mono text-[#F5B041]">{team.teamCode}</span>
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-1.5 text-xs">
                       {(team.members || []).map((m) => (
-                        <li key={m.userId} className="flex items-center justify-between text-[#A3A3A3]">
-                          <span className="text-[#F5F5F5]">
+                        <li key={m.userId} className="flex items-center justify-between text-[#B8B8B8]">
+                          <span className="text-[#FFFFFF]">
                             {m.fullName} ({m.studentId})
                           </span>
                           <Badge variant="outline">{m.memberRole}</Badge>

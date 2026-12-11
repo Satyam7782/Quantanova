@@ -315,8 +315,8 @@ export function AdminEventsPage() {
       header: 'Event',
       render: (row) => (
         <div>
-          <span className="block font-medium text-[#F5F5F5]">{row.title}</span>
-          <span className="block text-xs text-[#A3A3A3]">
+          <span className="block font-medium text-[#FFFFFF]">{row.title}</span>
+          <span className="block text-xs text-[#B8B8B8]">
             {new Date(row.eventDatetime).toLocaleString()} · {row.venue}
           </span>
         </div>
@@ -326,7 +326,7 @@ export function AdminEventsPage() {
       key: 'capacity',
       header: 'Seats',
       render: (row) => (
-        <span className="font-mono text-xs text-[#D8BD83]">
+        <span className="font-mono text-xs text-[#F5B041]">
           {row.registeredCount} / {row.seatLimit}
         </span>
       ),
@@ -565,7 +565,7 @@ export function AdminEventsPage() {
             />
           </FormField>
 
-          <div className="sm:col-span-2 rounded-lg border border-[#252525] bg-[#101010] p-4 space-y-3">
+          <div className="sm:col-span-2 rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-4 space-y-3">
             <Checkbox
               label="Enable Team Registration (6–7 participants recommended for team events)"
               checked={eventForm.allowTeamRegistration}
@@ -623,7 +623,7 @@ export function AdminEventsPage() {
             />
           </FormField>
 
-          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#252525] bg-[#101010] p-4">
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-4">
             <Checkbox
               label="Allow student self-cancellation"
               checked={eventForm.cancellationAllowed}
@@ -668,29 +668,29 @@ export function AdminEventsPage() {
           <div className="space-y-5">
             {report && (
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-center">
-                <div className="rounded-lg border border-[#252525] bg-[#101010] p-2.5">
-                  <span className="block text-[10px] uppercase text-[#A3A3A3]">Registered</span>
-                  <span className="font-mono text-base font-bold text-[#F5F5F5]">{report.activeRegisteredCount}</span>
+                <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-2.5">
+                  <span className="block text-[10px] uppercase text-[#B8B8B8]">Registered</span>
+                  <span className="font-mono text-base font-bold text-[#FFFFFF]">{report.activeRegisteredCount}</span>
                 </div>
-                <div className="rounded-lg border border-[#252525] bg-[#101010] p-2.5">
-                  <span className="block text-[10px] uppercase text-[#A3A3A3]">Present</span>
-                  <span className="font-mono text-base font-bold text-[#D8BD83]">{report.presentCount}</span>
+                <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-2.5">
+                  <span className="block text-[10px] uppercase text-[#B8B8B8]">Present</span>
+                  <span className="font-mono text-base font-bold text-[#F5B041]">{report.presentCount}</span>
                 </div>
-                <div className="rounded-lg border border-[#252525] bg-[#101010] p-2.5">
-                  <span className="block text-[10px] uppercase text-[#A3A3A3]">Absent</span>
-                  <span className="font-mono text-base font-bold text-[#F5F5F5]">{report.absentCount}</span>
+                <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-2.5">
+                  <span className="block text-[10px] uppercase text-[#B8B8B8]">Absent</span>
+                  <span className="font-mono text-base font-bold text-[#FFFFFF]">{report.absentCount}</span>
                 </div>
-                <div className="rounded-lg border border-[#252525] bg-[#101010] p-2.5">
-                  <span className="block text-[10px] uppercase text-[#A3A3A3]">Pending</span>
-                  <span className="font-mono text-base font-bold text-[#A3A3A3]">{report.pendingCount}</span>
+                <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-2.5">
+                  <span className="block text-[10px] uppercase text-[#B8B8B8]">Pending</span>
+                  <span className="font-mono text-base font-bold text-[#B8B8B8]">{report.pendingCount}</span>
                 </div>
-                <div className="rounded-lg border border-[#252525] bg-[#101010] p-2.5">
-                  <span className="block text-[10px] uppercase text-[#A3A3A3]">Cancelled</span>
-                  <span className="font-mono text-base font-bold text-[#A3A3A3]">{report.cancelledCount}</span>
+                <div className="rounded-lg border border-[#D4AF37]/25 bg-[#000000] p-2.5">
+                  <span className="block text-[10px] uppercase text-[#B8B8B8]">Cancelled</span>
+                  <span className="font-mono text-base font-bold text-[#B8B8B8]">{report.cancelledCount}</span>
                 </div>
-                <div className="rounded-lg border border-[#B89A5A]/40 bg-[#101010] p-2.5">
-                  <span className="block text-[10px] uppercase text-[#B89A5A]">Attendance Rate</span>
-                  <span className="font-mono text-base font-bold text-[#D8BD83]">{report.attendanceRatePercent}%</span>
+                <div className="rounded-lg border border-[#D4AF37]/40 bg-[#000000] p-2.5">
+                  <span className="block text-[10px] uppercase text-[#D4AF37]">Attendance Rate</span>
+                  <span className="font-mono text-base font-bold text-[#F5B041]">{report.attendanceRatePercent}%</span>
                 </div>
               </div>
             )}
@@ -738,11 +738,11 @@ export function AdminEventsPage() {
             </div>
 
             {!visibleParticipants.length ? (
-              <p className="text-xs text-[#A3A3A3] py-6 text-center">No participant registrations recorded yet.</p>
+              <p className="text-xs text-[#B8B8B8] py-6 text-center">No participant registrations recorded yet.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-[#252525]">
+              <div className="overflow-x-auto rounded-lg border border-[#D4AF37]/25">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#101010] border-b border-[#252525] text-[#B89A5A] uppercase">
+                  <thead className="bg-[#000000] border-b border-[#D4AF37]/25 text-[#D4AF37] uppercase">
                     <tr>
                       <th className="p-3 w-8">Pick</th>
                       <th className="p-3">Participant</th>
@@ -752,7 +752,7 @@ export function AdminEventsPage() {
                       <th className="p-3">Manual Mark</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#252525] bg-[#161616]">
+                  <tbody className="divide-y divide-[#D4AF37]/20 bg-[#0A0A0A]">
                     {visibleParticipants.map((p) => {
                       const isActive = p.status === 'REGISTERED';
                       const checked = selectedIds.includes(p.id);
@@ -773,12 +773,12 @@ export function AdminEventsPage() {
                             )}
                           </td>
                           <td className="p-3">
-                            <span className="block font-medium text-[#F5F5F5]">{p.participantName}</span>
-                            <span className="block text-[#A3A3A3]">
+                            <span className="block font-medium text-[#FFFFFF]">{p.participantName}</span>
+                            <span className="block text-[#B8B8B8]">
                               {p.studentId} · {p.email}
                             </span>
                           </td>
-                          <td className="p-3 text-[#A3A3A3]">
+                          <td className="p-3 text-[#B8B8B8]">
                             {p.registrationType}
                             {p.teamName ? ` (${p.teamName})` : ''}
                           </td>
@@ -811,7 +811,7 @@ export function AdminEventsPage() {
                                 </Button>
                               </div>
                             ) : (
-                              <span className="text-[#A3A3A3]">Cancelled</span>
+                              <span className="text-[#B8B8B8]">Cancelled</span>
                             )}
                           </td>
                         </tr>

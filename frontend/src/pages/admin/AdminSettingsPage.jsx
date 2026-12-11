@@ -92,7 +92,7 @@ export function AdminSettingsPage() {
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <Lock className="h-4 w-4 text-[#B89A5A]" aria-hidden="true" />
+              <Lock className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
               <span>Protected Institutional Branding (Read-Only)</span>
             </CardTitle>
             <Badge variant="gold">University Policy Locked</Badge>
@@ -103,28 +103,28 @@ export function AdminSettingsPage() {
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div>
-            <span className="block text-[#A3A3A3]">Official Club Name</span>
-            <span className="text-[#F5F5F5] font-medium">{CLUB_IDENTITY.name}</span>
+            <span className="block text-[#B8B8B8]">Official Club Name</span>
+            <span className="text-[#FFFFFF] font-medium">{CLUB_IDENTITY.name}</span>
           </div>
           <div>
-            <span className="block text-[#A3A3A3]">Institution</span>
-            <span className="text-[#F5F5F5] font-medium">{CLUB_IDENTITY.institution}</span>
+            <span className="block text-[#B8B8B8]">Institution</span>
+            <span className="text-[#FFFFFF] font-medium">{CLUB_IDENTITY.institution}</span>
           </div>
           <div>
-            <span className="block text-[#A3A3A3]">Tagline</span>
-            <span className="text-[#D8BD83] font-medium">{CLUB_IDENTITY.tagline}</span>
+            <span className="block text-[#B8B8B8]">Tagline</span>
+            <span className="text-[#F5B041] font-medium">{CLUB_IDENTITY.tagline}</span>
           </div>
           <div>
-            <span className="block text-[#A3A3A3]">Brand Statement</span>
-            <span className="text-[#F5F5F5]">{CLUB_IDENTITY.brandStatement}</span>
+            <span className="block text-[#B8B8B8]">Brand Statement</span>
+            <span className="text-[#FFFFFF]">{CLUB_IDENTITY.brandStatement}</span>
           </div>
         </CardContent>
       </Card>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg font-semibold text-[#F5F5F5] flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-[#B89A5A]" aria-hidden="true" />
+          <h3 className="font-display text-lg font-semibold text-[#FFFFFF] flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
             <span>Dynamic Website &amp; Policy Keys</span>
           </h3>
           {!canEdit && <Badge variant="outline">Read-Only (President View)</Badge>}
@@ -135,8 +135,8 @@ export function AdminSettingsPage() {
             <Card key={s.settingKey} className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs text-[#D8BD83]">{s.settingKey}</p>
-                  <p className="text-xs text-[#A3A3A3] mt-0.5">{s.description}</p>
+                  <p className="font-mono text-xs text-[#F5B041]">{s.settingKey}</p>
+                  <p className="text-xs text-[#B8B8B8] mt-0.5">{s.description}</p>
                 </div>
               </div>
               <FormField label="Configured Value">
