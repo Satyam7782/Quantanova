@@ -83,6 +83,12 @@ public class AdminService {
     @org.springframework.beans.factory.annotation.Value("${app.membership.fee-policy-approved:false}")
     private boolean feePolicyApproved;
 
+    @org.springframework.beans.factory.annotation.Value("${app.storage.type:local}")
+    private String storageType = "local";
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.uploads-enabled:true}")
+    private boolean uploadsEnabled = true;
+
     @Transactional(readOnly = true)
     public PublicConfigDto getPublicConfig() {
         boolean feeEnabled = getBooleanSetting("membership_fee_enabled", false);
@@ -102,9 +108,17 @@ public class AdminService {
                 feeEnabled,
                 feeAmount,
                 regOpen,
-                Map.of("feePolicy", feeEnabled
-                        ? "Active"
-                        : "Provisional INR " + feeAmount + " fee is disabled pending official university approval"),
+                Map.of(
+                        "feePolicy", feeEnabled
+                                ? "Active"
+                                : "Provisional INR " + feeAmount + " fee is disabled pending official university approval",
+                        "uploadsEnabled", String.valueOf(uploadsEnabled),
+                        "storagePolicy", uploadsEnabled
+                                ? ("local".equalsIgnoreCase(storageType)
+                                        ? "Temporary local storage (ephemeral across container restarts)"
+                                        : "Persistent S3-compatible object storage")
+                                : "Production file uploads are restricted until persistent storage is configured; external HTTPS URLs remain supported"
+                ),
                 siteSettings
         );
     }

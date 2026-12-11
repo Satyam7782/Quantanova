@@ -35,6 +35,8 @@ app:
     same-site: ${COOKIE_SAME_SITE:None}
   frontend:
     base-url: ${FRONTEND_BASE_URL}
+  storage:
+    uploads-enabled: ${UPLOADS_ENABLED:false}
   membership:
     fee-enabled: false
     fee-policy-approved: ${MEMBERSHIP_FEE_POLICY_APPROVED:false}

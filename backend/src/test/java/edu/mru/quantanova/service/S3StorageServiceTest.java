@@ -1,17 +1,23 @@
 package edu.mru.quantanova.service;
 
+import edu.mru.quantanova.controller.UploadController;
 import edu.mru.quantanova.dto.admin.AdminDtos.UploadFileResponse;
+import edu.mru.quantanova.entity.enums.Role;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
+import edu.mru.quantanova.repository.UserRepository;
+import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.service.StorageService.StorageRangeSlice;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.AbortableInputStream;
@@ -207,5 +213,24 @@ class S3StorageServiceTest {
         verify(s3Client).deleteObject(deleteCaptor.capture());
         assertEquals("quantanova-media", deleteCaptor.getValue().bucket());
         assertEquals("gallery/" + filename, deleteCaptor.getValue().key());
+    }
+
+    @Test
+    void uploadControllerRejectsBinaryUploadsWhenDisabledForEphemeralProdStorage() throws Exception {
+        StorageService storage = Mockito.mock(StorageService.class);
+        AuditService audit = Mockito.mock(AuditService.class);
+        UserRepository users = Mockito.mock(UserRepository.class);
+        UploadController controller = new UploadController(storage, audit, users);
+        ReflectionTestUtils.setField(controller, "uploadsEnabled", false);
+
+        CustomUserDetails principal = Mockito.mock(CustomUserDetails.class);
+        when(principal.getRole()).thenReturn(Role.SUPER_ADMIN);
+        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", validPngBytes());
+
+        BusinessRuleException ex = assertThrows(
+                BusinessRuleException.class,
+                () -> controller.upload(principal, "gallery", file));
+        assertEquals("UPLOADS_DISABLED_EPHEMERAL_STORAGE", ex.getCode());
+        verify(storage, never()).store(any(), any());
     }
 }

@@ -1,6 +1,8 @@
 # DEPLOYMENT GUIDE — MRU–QuantaNova (Strict ₹0 Card-Free Architecture)
 
-**Target Topology:** React + Vite SPA (`frontend/dist` on **Vercel Hobby**) + Spring Boot 3.4 + Java 21 Docker Web Service (`backend/Dockerfile` on **Render Free**) + External **TiDB Cloud Starter** (`quantanova_db`, TLS MySQL-compatible) + **Backblaze B2 Private Bucket** (`S3StorageService`)
+**Target Topology (Stage 1 — ₹0 Temporary Storage):** React + Vite SPA (`frontend/dist` on **Vercel Hobby**) + Spring Boot 3.4 + Java 21 Docker Web Service (`backend/Dockerfile` on **Render Free**) + External **TiDB Cloud Starter** (`quantanova_db`, TLS MySQL-compatible)
+
+> **Stage 1 Temporary Ephemeral Storage Warning:** Object storage (Backblaze B2 / S3) is currently deferred. On **Render Free**, `STORAGE_TYPE=local` uses ephemeral `/tmp/uploads` (wiped on every container sleep, restart, or redeploy), so `UPLOADS_ENABLED=false` is enforced in production to prevent silent upload loss. External HTTPS media/document links remain fully functional across Gallery, Events, Committee, Projects, and Resources.
 
 > **Governance & Budget Rules:**
 > - **₹0 / Card-Free Policy:** Deploy using free tiers that require **zero credit/debit cards** and **zero paid subscriptions**. Never purchase a custom domain or activate billing.
@@ -87,13 +89,9 @@ QuantaNova keeps uploaded files **private** inside Backblaze B2 (`S3StorageServi
 | `COOKIE_SECURE` / `COOKIE_SAME_SITE` | `true` / `None` | Cross-origin HTTPS refresh & CSRF cookies (Vercel ↔ Render) |
 | `CORS_ALLOWED_ORIGINS` | `https://<your-vercel-app>.vercel.app` | Exact Vercel HTTPS origin (no trailing slash or wildcard) |
 | `FRONTEND_BASE_URL` | `https://<your-vercel-app>.vercel.app` | Password-recovery base URL |
-| `STORAGE_TYPE` | `s3` | Activates `S3StorageService` (use `local` only for local dev) |
-| `S3_ENDPOINT` | `https://s3.<region>.backblazeb2.com` | From your Backblaze B2 bucket details |
-| `S3_REGION` | `<region>` (e.g. `us-east-005`) | Matches your Backblaze B2 S3 endpoint |
-| `S3_BUCKET` | Your private bucket name | Must remain **Private** |
-| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Restricted B2 `keyID` & `applicationKey` | Enter directly in Render UI; never commit or expose to Vite |
-| `S3_PATH_STYLE_ACCESS` | `true` | Required for Backblaze B2 S3 API compatibility |
-| `FILE_UPLOAD_DIR` | `/tmp/uploads` | Ephemeral local scratch path when `STORAGE_TYPE=s3` |
+| `STORAGE_TYPE` | `local` (Stage 1 temporary) / `s3` (Stage 2 persistent) | `local` uses ephemeral `/tmp/uploads`; switch to `s3` only when persistent storage is configured |
+| `UPLOADS_ENABLED` | `false` (Stage 1 prod) / `true` (local dev or Stage 2 `s3`) | Rejects binary uploads in prod while storage is ephemeral; preserves external HTTPS URLs |
+| `FILE_UPLOAD_DIR` | `/tmp/uploads` | Ephemeral temporary directory on Render Free |
 | `MEMBERSHIP_FEE_ENABLED` / `MEMBERSHIP_FEE_POLICY_APPROVED` | `false` / `false` | Keeps provisional ₹500 fee disabled |
 | `ADMIN_BOOTSTRAP_ENABLED` | `false` | Never expose public admin provisioning |
 | `SPRINGDOC_ENABLED` | `false` | Disables `/swagger-ui.html` and `/v3/api-docs` in prod |

@@ -2,6 +2,7 @@ package edu.mru.quantanova.controller;
 
 import edu.mru.quantanova.dto.ApiResponse;
 import edu.mru.quantanova.dto.admin.AdminDtos.UploadFileResponse;
+import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.repository.UserRepository;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.security.RolePermissions;
@@ -15,6 +16,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -43,6 +45,9 @@ public class UploadController {
     private final AuditService auditService;
     private final UserRepository userRepository;
 
+    @Value("${app.storage.uploads-enabled:true}")
+    private boolean uploadsEnabled = true;
+
     public UploadController(StorageService storageService, AuditService auditService, UserRepository userRepository) {
         this.storageService = storageService;
         this.auditService = auditService;
@@ -64,6 +69,11 @@ public class UploadController {
         };
         if (principal == null || !RolePermissions.hasPermission(principal.getRole(), required)) {
             throw new AccessDeniedException("Missing upload permission for folder " + folder);
+        }
+        if (!uploadsEnabled) {
+            throw new BusinessRuleException(
+                    "UPLOADS_DISABLED_EPHEMERAL_STORAGE",
+                    "Production file uploads are currently disabled because temporary local storage is ephemeral. Please provide an external HTTPS media URL or configure persistent storage.");
         }
 
         UploadFileResponse stored = storageService.store(folder, file);

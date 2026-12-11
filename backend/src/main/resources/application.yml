@@ -50,6 +50,7 @@ app:
     same-site: ${COOKIE_SAME_SITE:Strict}
   storage:
     type: ${STORAGE_TYPE:local}
+    uploads-enabled: ${UPLOADS_ENABLED:true}
     upload-dir: ${FILE_UPLOAD_DIR:./uploads}
     max-image-size-mb: ${MAX_IMAGE_SIZE_MB:100}
     max-doc-size-mb: ${MAX_DOC_SIZE_MB:10}

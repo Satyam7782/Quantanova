@@ -3,6 +3,7 @@ package edu.mru.quantanova.service;
 import edu.mru.quantanova.dto.admin.AdminDtos.UploadFileResponse;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -10,10 +11,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -23,6 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
 @ConditionalOnProperty(name = "app.storage.type", havingValue = "local", matchIfMissing = true)
 public class LocalDiskStorageService implements StorageService {
 
+    private static final Logger log = LoggerFactory.getLogger(LocalDiskStorageService.class);
+
     private static final long DEFAULT_MAX_IMAGE_MB = 100L;
     private static final long DEFAULT_MAX_DOC_MB = 10L;
     private static final long DEFAULT_MAX_VIDEO_MB = 500L;
@@ -31,6 +38,12 @@ public class LocalDiskStorageService implements StorageService {
     private final Path rootLocation;
     private final UploadValidator validator;
     private final long minFreeSpaceBytes;
+
+    @Autowired(required = false)
+    private Environment environment;
+
+    @Value("${app.storage.uploads-enabled:true}")
+    private boolean uploadsEnabled = true;
 
     public LocalDiskStorageService(String uploadDir) {
         this(uploadDir, DEFAULT_MAX_IMAGE_MB, DEFAULT_MAX_DOC_MB, DEFAULT_MAX_VIDEO_MB, DEFAULT_MIN_FREE_MB);
@@ -46,6 +59,14 @@ public class LocalDiskStorageService implements StorageService {
         this.rootLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.validator = new UploadValidator(maxImageSizeMb, maxDocSizeMb, maxVideoSizeMb);
         this.minFreeSpaceBytes = Math.max(0L, minFreeSpaceMb) * 1024L * 1024L;
+    }
+
+    @PostConstruct
+    void warnIfEphemeralProdStorage() {
+        if (environment != null && Arrays.asList(environment.getActiveProfiles()).contains("prod")) {
+            log.warn("STORAGE_TYPE=local is active in production under {}. Local disk storage on Render Free is temporary/ephemeral and uploaded files will not persist across restarts (UPLOADS_ENABLED={}).",
+                    rootLocation, uploadsEnabled);
+        }
     }
 
     @Override
