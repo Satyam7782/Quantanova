@@ -1,6 +1,6 @@
 export const SOCIAL_PLACEHOLDERS = [
   { label: 'Instagram', handle: '@mru_quanta_nova', href: 'https://www.instagram.com/mru_quanta_nova/' },
-  { label: 'LinkedIn', handle: 'MRU-QuantaNova Admin', href: '' },
+  { label: 'LinkedIn', handle: 'MRU-QuantaNova Admin', href: 'https://www.linkedin.com/in/mru-quantanova-admin-408582423' },
   { label: 'GitHub', handle: 'github.com/Satyam7782/Quantanova', href: '' },
 ];
 

@@ -272,12 +272,17 @@ describe('Phase 3 Public Website (12 Sections)', () => {
       expect(link).toHaveAttribute('href', 'https://www.instagram.com/mru_quanta_nova/');
     });
 
-    expect(screen.getAllByText('MRU-QuantaNova Admin').length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByRole('link', { name: /MRU-QuantaNova Admin/i })).not.toBeInTheDocument();
+    const linkedinLinks = screen.getAllByRole('link', { name: /MRU-QuantaNova Admin/i });
+    expect(linkedinLinks.length).toBeGreaterThanOrEqual(1);
+    linkedinLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://www.linkedin.com/in/mru-quantanova-admin-408582423');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
     expect(screen.getByText(/© MRU-QuantaNova Club\. All rights reserved\./i)).toBeInTheDocument();
   });
 
-  it('ignores legacy placeholder system_settings overrides so official email and Instagram links remain accurate', async () => {
+  it('ignores legacy placeholder system_settings overrides so official email, Instagram, and LinkedIn links remain accurate', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const target = String(url);
       if (target.includes('/admin/public-config')) {
@@ -307,5 +312,7 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(emailLinks[0]).toHaveAttribute('href', 'mailto:mruquantanovaclub@gmail.com');
     const instaLinks = screen.getAllByRole('link', { name: /@mru_quanta_nova/i });
     expect(instaLinks[0]).toHaveAttribute('href', 'https://www.instagram.com/mru_quanta_nova/');
+    const linkedinLinks = screen.getAllByRole('link', { name: /MRU-QuantaNova Admin/i });
+    expect(linkedinLinks[0]).toHaveAttribute('href', 'https://www.linkedin.com/in/mru-quantanova-admin-408582423');
   });
 });

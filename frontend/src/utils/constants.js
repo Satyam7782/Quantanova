@@ -13,7 +13,7 @@ export const OFFICIAL_CONTACT = {
   instagramHandle: '@mru_quanta_nova',
   instagramUrl: 'https://www.instagram.com/mru_quanta_nova/',
   linkedinLabel: 'MRU-QuantaNova Admin',
-  linkedinUrl: '',
+  linkedinUrl: 'https://www.linkedin.com/in/mru-quantanova-admin-408582423',
 };
 
 const isLegacyPlaceholder = (value, legacyDefaults = []) => {
