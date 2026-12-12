@@ -144,7 +144,8 @@ export function GalleryPage() {
                   <MediaFrame
                     src={videoItem ? undefined : mediaSrc}
                     alt={item.title}
-                    ratio="16/9"
+                    ratio="4/3"
+                    fit="contain"
                     placeholderLabel={`${item.category} · ${item.mediaType || 'Media'}`}
                   />
                   <CardHeader>
@@ -179,7 +180,7 @@ export function GalleryPage() {
             ? `${activeMedia.category} · ${activeMedia.albumName || activeMedia.mediaType || 'Media'}`
             : ''
         }
-        size="lg"
+        size="xl"
         footer={
           <Button variant="primary" size="sm" onClick={() => setActiveMedia(null)}>
             Close Preview
@@ -192,13 +193,22 @@ export function GalleryPage() {
               <video
                 src={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 controls
-                className="w-full rounded-xl border border-[#D4AF37]/25 bg-[#000000] aspect-video"
+                className="max-h-[68vh] w-full rounded-xl border border-[#D4AF37]/25 bg-[#000000] object-contain"
               />
+            ) : !isVideoMedia(activeMedia) && (activeMedia.filePath || activeMedia.imageUrl) ? (
+              <div className="flex min-h-[200px] max-h-[70vh] w-full items-center justify-center rounded-xl border border-[#D4AF37]/25 bg-[#000000] p-2">
+                <img
+                  src={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
+                  alt={activeMedia.title}
+                  className="max-h-[66vh] max-w-full w-auto h-auto object-contain object-center"
+                />
+              </div>
             ) : (
               <MediaFrame
-                src={isVideoMedia(activeMedia) ? undefined : activeMedia.filePath || activeMedia.imageUrl}
+                src={undefined}
                 alt={activeMedia.title}
-                ratio="16/9"
+                ratio="4/3"
+                fit="contain"
                 placeholderLabel={`${activeMedia.category} · ${activeMedia.mediaType || 'Preview'}`}
               />
             )}

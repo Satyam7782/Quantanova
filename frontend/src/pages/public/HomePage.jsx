@@ -1,5 +1,5 @@
 import { ArrowRight, Award, Calendar, Compass, Cpu, Instagram, Linkedin, Mail, Sparkles, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
@@ -20,11 +20,13 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  EmptyState,
+  ErrorState,
   LoadingState,
   SectionHeading,
 } from '../../components/ui';
 import { ABOUT_CONTENT, DOMAIN_DETAILS, MEMBERSHIP_CONTENT } from '../../data/publicContent';
-import { SAMPLE_ACHIEVEMENTS, SAMPLE_EVENTS, SAMPLE_PROJECTS } from '../../data/sampleData';
+import { SAMPLE_ACHIEVEMENTS, SAMPLE_PROJECTS } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { CLUB_IDENTITY, resolveOfficialContact } from '../../utils/constants';
@@ -67,40 +69,90 @@ export function HomePage() {
       'MRU-QUANTANOVA CLUB — Future & Emerging Technologies Club at Malla Reddy University, Hyderabad. Building the Future, Together.',
   });
 
-  const [eventsState, setEventsState] = useState({ items: [], source: 'api', loading: true });
+  const [eventsState, setEventsState] = useState({ items: [], status: 'loading', error: '' });
   const [projectsState, setProjectsState] = useState({ items: [], source: 'api', loading: true });
   const [achievementsState, setAchievementsState] = useState({ items: [], source: 'api', loading: true });
   const [siteSettings, setSiteSettings] = useState({});
 
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([
-      publicService.getEvents(SAMPLE_EVENTS),
-      publicService.getProjects(SAMPLE_PROJECTS),
-      publicService.getAchievements(SAMPLE_ACHIEVEMENTS),
-      publicService.getPublicConfig().catch(() => null),
-    ]).then(([evtRes, projRes, achRes, configRes]) => {
-      if (!mounted) return;
-      setEventsState({ items: evtRes.items, source: evtRes.source, loading: false });
-      setProjectsState({ items: projRes.items, source: projRes.source, loading: false });
-      setAchievementsState({ items: achRes.items, source: achRes.source, loading: false });
-      if (configRes?.data?.siteSettings) {
-        setSiteSettings(configRes.data.siteSettings);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
+  const mountedRef = useRef(true);
+  const eventsAbortRef = useRef(null);
+  const eventsReqSeqRef = useRef(0);
+
+  const loadUpcomingEvents = useCallback(async () => {
+    eventsAbortRef.current?.abort();
+    const controller = new AbortController();
+    eventsAbortRef.current = controller;
+    eventsReqSeqRef.current += 1;
+    const reqId = eventsReqSeqRef.current;
+
+    setEventsState({ items: [], status: 'loading', error: '' });
+    try {
+      const rawEvents = await publicService.getLiveEvents({ signal: controller.signal });
+      if (!mountedRef.current || reqId !== eventsReqSeqRef.current) return;
+      const upcomingItems = rawEvents
+        .map((e) => ({
+          ...e,
+          category: e.category || (e.allowTeamRegistration ? 'Team Event' : 'Workshop'),
+          dateDisplay: e.dateDisplay || (e.eventDatetime ? new Date(e.eventDatetime).toLocaleDateString() : 'TBD'),
+        }))
+        .filter((e) => {
+          if (e.eventStatus === 'COMPLETED' || e.eventStatus === 'CANCELLED' || e.eventStatus === 'DRAFT') {
+            return false;
+          }
+          return (e.timeline || 'UPCOMING') === 'UPCOMING';
+        })
+        .slice(0, 3);
+
+      setEventsState({
+        items: upcomingItems,
+        status: upcomingItems.length > 0 ? 'success' : 'empty',
+        error: '',
+      });
+    } catch (err) {
+      if (!mountedRef.current || reqId !== eventsReqSeqRef.current) return;
+      if (controller.signal.aborted && !err?.isTimeout) return;
+      setEventsState({
+        items: [],
+        status: 'error',
+        error: err?.isTimeout
+          ? 'The server is taking longer than expected to respond. Please try again in a moment.'
+          : err?.message || 'Unable to load upcoming events right now.',
+      });
+    }
   }, []);
 
-  const upcomingPreview = eventsState.items
-    .map((e) => ({
-      ...e,
-      category: e.category || (e.allowTeamRegistration ? 'Team Event' : 'Workshop'),
-      dateDisplay: e.dateDisplay || (e.eventDatetime ? new Date(e.eventDatetime).toLocaleDateString() : 'TBD'),
-    }))
-    .filter((e) => (e.timeline || (e.eventStatus === 'COMPLETED' ? 'PAST' : 'UPCOMING')) === 'UPCOMING')
-    .slice(0, 3);
+  useEffect(() => {
+    mountedRef.current = true;
+    loadUpcomingEvents();
+
+    Promise.allSettled([
+      publicService.getProjects(SAMPLE_PROJECTS),
+      publicService.getAchievements(SAMPLE_ACHIEVEMENTS),
+      publicService.getPublicConfig(),
+    ]).then(([projResult, achResult, configResult]) => {
+      if (!mountedRef.current) return;
+      if (projResult.status === 'fulfilled' && projResult.value) {
+        setProjectsState({ items: projResult.value.items, source: projResult.value.source, loading: false });
+      } else {
+        setProjectsState({ items: SAMPLE_PROJECTS, source: 'sample', loading: false });
+      }
+      if (achResult.status === 'fulfilled' && achResult.value) {
+        setAchievementsState({ items: achResult.value.items, source: achResult.value.source, loading: false });
+      } else {
+        setAchievementsState({ items: SAMPLE_ACHIEVEMENTS, source: 'sample', loading: false });
+      }
+      if (configResult.status === 'fulfilled' && configResult.value?.data?.siteSettings) {
+        setSiteSettings(configResult.value.data.siteSettings);
+      }
+    });
+
+    return () => {
+      mountedRef.current = false;
+      eventsAbortRef.current?.abort();
+    };
+  }, [loadUpcomingEvents]);
+
+  const upcomingPreview = eventsState.items;
   const featuredProjects = projectsState.items.slice(0, 3).map((p) => ({
     ...p,
     domain: p.domain || p.domainName || 'Emerging Tech',
@@ -326,14 +378,32 @@ export function HomePage() {
           </Button>
         </div>
 
-        <SampleBanner
-          source={eventsState.source}
-          label="Backend events endpoint is currently unreachable; displaying clearly labelled [Sample] event previews."
-        />
-
-        {eventsState.loading ? (
+        {eventsState.status === 'loading' && (
           <LoadingState message="Checking upcoming club events..." />
-        ) : (
+        )}
+
+        {eventsState.status === 'error' && (
+          <ErrorState
+            title="Unable to Load Upcoming Events"
+            message={eventsState.error}
+            onRetry={loadUpcomingEvents}
+          />
+        )}
+
+        {eventsState.status === 'empty' && (
+          <EmptyState
+            icon={Calendar}
+            title="No Upcoming Events Scheduled"
+            description="No upcoming workshops, buildathons, or colloquia are currently scheduled. Explore past sessions or check back soon."
+            action={
+              <Button to="/events" variant="outline" size="sm">
+                Browse Events Calendar
+              </Button>
+            }
+          />
+        )}
+
+        {eventsState.status === 'success' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {upcomingPreview.map((evt) => (
               <Card key={evt.id} interactive className="flex flex-col justify-between">

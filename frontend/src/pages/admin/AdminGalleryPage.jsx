@@ -246,7 +246,7 @@ export function AdminGalleryPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
             <Card key={item.id}>
-              <div className="h-44 bg-[#000000] border-b border-[#D4AF37]/25 overflow-hidden flex items-center justify-center">
+              <div className="h-52 bg-[#000000] border-b border-[#D4AF37]/25 overflow-hidden flex items-center justify-center p-2">
                 {item.mediaType === 'VIDEO' ? (
                   (item.filePath || item.imageUrl || '').startsWith('/api/v1/uploads/files/') ||
                   /\.(mp4|webm)(\?|#|$)/i.test(item.filePath || item.imageUrl || '') ? (
@@ -254,7 +254,7 @@ export function AdminGalleryPage() {
                       src={resolveMediaUrl(item.filePath || item.imageUrl)}
                       controls
                       preload="metadata"
-                      className="h-full w-full object-cover"
+                      className="max-h-full max-w-full w-auto h-auto object-contain object-center"
                     />
                   ) : (
                     <div className="flex flex-col items-center gap-2 text-[#F5B041] text-xs p-4 text-center">
@@ -264,9 +264,9 @@ export function AdminGalleryPage() {
                   )
                 ) : (
                   <img
-                    src={resolveMediaUrl(item.imageUrl)}
+                    src={resolveMediaUrl(item.filePath || item.imageUrl)}
                     alt={item.title}
-                    className="h-full w-full object-cover"
+                    className="max-h-full max-w-full w-auto h-auto object-contain object-center"
                     loading="lazy"
                   />
                 )}

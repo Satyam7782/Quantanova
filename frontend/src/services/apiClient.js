@@ -55,8 +55,17 @@ export async function ensureCsrfCookie() {
   return getCookie('XSRF-TOKEN') || csrfTokenCache;
 }
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 20000;
+
 export async function apiRequest(path, options = {}) {
-  const { skipAuthRetry = false, skipAuthHeader = false, headers = {}, ...rest } = options;
+  const {
+    skipAuthRetry = false,
+    skipAuthHeader = false,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    signal: externalSignal,
+    headers = {},
+    ...rest
+  } = options;
   const method = (rest.method || 'GET').toUpperCase();
 
   const requestHeaders = {
@@ -78,12 +87,51 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    credentials: 'include',
-    ...rest,
-    method,
-    headers: requestHeaders,
-  });
+  const controller = new AbortController();
+  let timedOut = false;
+  let timeoutId = null;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  if (timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      credentials: 'include',
+      ...rest,
+      method,
+      headers: requestHeaders,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (timedOut) {
+      const timeoutError = new Error('Request timed out while waiting for the server. Please try again.');
+      timeoutError.code = 'REQUEST_TIMEOUT';
+      timeoutError.isTimeout = true;
+      throw timeoutError;
+    }
+    throw err;
+  } finally {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 
   if (response.status === 401 && !skipAuthRetry && refreshHandler) {
     if (!refreshInFlight) {

@@ -41,7 +41,7 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline in test'));
     renderRoute(path);
     expect(await screen.findByRole('heading', { name: headingRegex })).toBeInTheDocument();
-    expect(document.title).toMatch(titleRegex);
+    await waitFor(() => expect(document.title).toMatch(titleRegex));
   });
 
   it('filters domains on DomainsPage and displays all 5 required subsections', async () => {
@@ -325,5 +325,201 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(screen.getByRole('link', { name: /Explore Events/i })).toHaveAttribute('href', '/events');
     expect(screen.queryByText(/Design Layout Ready/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Inspect Design System/i })).not.toBeInTheDocument();
+  });
+
+  it('transitions Upcoming Events from loading to empty state independently when /events returns []', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.endsWith('/events')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({ success: true, data: { content: [], totalElements: 0 } }),
+        });
+      }
+      // Keep secondary endpoints pending to verify /events does not remain blocked by them
+      return new Promise(() => {});
+    });
+
+    renderRoute('/');
+    expect(await screen.findByText(/No Upcoming Events Scheduled/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Checking upcoming club events\.\.\./i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Browse Events Calendar/i })).toHaveAttribute('href', '/events');
+  });
+
+  it('displays upcoming events and excludes completed/cancelled events on HomePage success', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.endsWith('/events')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            success: true,
+            data: {
+              content: [
+                {
+                  id: 101,
+                  title: 'Quantum Circuit Design Lab',
+                  description: 'Hands-on Qiskit gates session.',
+                  seatLimit: 60,
+                  eventDatetime: '2027-03-10T10:00:00Z',
+                  eventStatus: 'UPCOMING',
+                  allowTeamRegistration: false,
+                },
+                {
+                  id: 102,
+                  title: 'Cancelled Old Session',
+                  description: 'Should not show in upcoming.',
+                  seatLimit: 30,
+                  eventDatetime: '2026-01-10T10:00:00Z',
+                  eventStatus: 'CANCELLED',
+                  allowTeamRegistration: false,
+                },
+              ],
+            },
+          }),
+        });
+      }
+      return Promise.reject(new Error('Offline secondary'));
+    });
+
+    renderRoute('/');
+    expect(await screen.findByText('Quantum Circuit Design Lab')).toBeInTheDocument();
+    expect(screen.queryByText('Cancelled Old Session')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Checking upcoming club events\.\.\./i)).not.toBeInTheDocument();
+  });
+
+  it('renders Upcoming Events error state with working retry instead of staying stuck loading', async () => {
+    let eventAttempt = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.endsWith('/events')) {
+        eventAttempt += 1;
+        if (eventAttempt === 1) {
+          return Promise.reject(new Error('Network unavailable'));
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          json: async () => ({
+            success: true,
+            data: {
+              content: [
+                {
+                  id: 201,
+                  title: 'Recovered Buildathon',
+                  description: 'Loaded after retry.',
+                  seatLimit: 80,
+                  eventDatetime: '2027-04-01T10:00:00Z',
+                  eventStatus: 'UPCOMING',
+                  allowTeamRegistration: true,
+                },
+              ],
+            },
+          }),
+        });
+      }
+      return Promise.reject(new Error('Offline secondary'));
+    });
+
+    renderRoute('/');
+    expect(await screen.findByText(/Unable to Load Upcoming Events/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Checking upcoming club events\.\.\./i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Try Again/i }));
+    expect(await screen.findByText('Recovered Buildathon')).toBeInTheDocument();
+  });
+
+  it('aborts hanging apiRequest calls cleanly when timeoutMs elapses', async () => {
+    const { apiRequest } = await import('../services/apiClient');
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const abortErr = new Error('Aborted');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        });
+      });
+    });
+
+    await expect(apiRequest('/events', { timeoutMs: 25, skipAuthRetry: true })).rejects.toMatchObject({
+      code: 'REQUEST_TIMEOUT',
+      isTimeout: true,
+    });
+  });
+
+  it('displays full uncropped portrait, landscape, square, and high-res Gallery images in cards and Open Preview modal', async () => {
+    const samplePhotos = [
+      {
+        id: 60001,
+        title: 'photo',
+        category: 'Workshops',
+        mediaType: 'IMAGE',
+        albumName: 'Event 2026',
+        imageUrl: '/api/v1/uploads/files/gallery/ede846d3-d348-421d-94fc-a0d107fafb89.png',
+        filePath: '/api/v1/uploads/files/gallery/ede846d3-d348-421d-94fc-a0d107fafb89.png',
+      },
+      {
+        id: 60002,
+        title: 'Portrait Event Capture',
+        category: 'Events',
+        mediaType: 'IMAGE',
+        imageUrl: '/api/v1/uploads/files/gallery/portrait.jpg',
+      },
+      {
+        id: 60003,
+        title: 'Square Competition Moment',
+        category: 'Competitions',
+        mediaType: 'IMAGE',
+        imageUrl: '/api/v1/uploads/files/gallery/square.webp',
+      },
+    ];
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      json: async () => ({
+        success: true,
+        data: { content: samplePhotos, totalPages: 1 },
+      }),
+    });
+
+    renderRoute('/gallery');
+    const cardImg = await screen.findByAltText('photo');
+    expect(cardImg).toHaveClass('object-contain', 'object-center', 'max-h-full', 'max-w-full', 'w-auto', 'h-auto');
+    expect(cardImg).not.toHaveClass('object-cover');
+    expect(cardImg.parentElement).toHaveClass('bg-[#000000]', 'flex', 'items-center', 'justify-center');
+
+    for (const title of ['Portrait Event Capture', 'Square Competition Moment']) {
+      const img = screen.getByAltText(title);
+      expect(img).toHaveClass('object-contain', 'object-center');
+      expect(img).not.toHaveClass('object-cover');
+    }
+
+    // Filter category check then return to All and open Preview
+    fireEvent.click(screen.getByRole('button', { name: 'Workshops' }));
+    expect(screen.getByAltText('photo')).toBeInTheDocument();
+    expect(screen.queryByAltText('Portrait Event Capture')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Open Preview/i }));
+    const dialog = screen.getByRole('dialog');
+    const previewImgs = dialog.querySelectorAll('img');
+    expect(previewImgs).toHaveLength(1);
+    const previewImg = previewImgs[0];
+    expect(previewImg).toHaveClass('object-contain', 'object-center', 'max-w-full', 'w-auto', 'h-auto', 'max-h-[66vh]');
+    expect(previewImg).not.toHaveClass('object-cover', 'aspect-video');
+    expect(previewImg.parentElement).toHaveClass('bg-[#000000]', 'flex', 'items-center', 'justify-center');
+    expect(screen.getByRole('link', { name: /Open Original Media/i })).toHaveAttribute(
+      'href',
+      '/api/v1/uploads/files/gallery/ede846d3-d348-421d-94fc-a0d107fafb89.png',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Close Preview/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

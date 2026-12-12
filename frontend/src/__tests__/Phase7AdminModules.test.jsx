@@ -473,6 +473,9 @@ describe('Phase 7 Complete Admin Dashboard & Content Management', () => {
     );
 
     expect(await screen.findByText('Legacy Archive Photo')).toBeInTheDocument();
+    const adminImg = screen.getByAltText('Legacy Archive Photo');
+    expect(adminImg).toHaveClass('object-contain', 'object-center');
+    expect(adminImg).not.toHaveClass('object-cover');
     fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
     const categorySelect = screen.getByLabelText(/^Category/i);
     expect(categorySelect.value).toBe('Team');

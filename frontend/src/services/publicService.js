@@ -1,5 +1,12 @@
 import { apiRequest } from './apiClient';
 
+function extractListItems(response) {
+  const data = response?.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.content)) return data.content;
+  return [];
+}
+
 /**
  * Fetches dynamic public resources from the Spring Boot API when available.
  * Supports both list and PagedResponse envelopes.
@@ -7,13 +14,7 @@ import { apiRequest } from './apiClient';
 async function fetchWithSampleFallback(path, sampleItems) {
   try {
     const response = await apiRequest(path, { skipAuthRetry: true });
-    const data = response?.data;
-    const items = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.content)
-        ? data.content
-        : [];
-    return { items, source: 'api', error: null };
+    return { items: extractListItems(response), source: 'api', error: null };
   } catch (err) {
     return {
       items: sampleItems,
@@ -26,6 +27,10 @@ async function fetchWithSampleFallback(path, sampleItems) {
 export const publicService = {
   getDomains: (sampleItems) => fetchWithSampleFallback('/domains', sampleItems),
   getEvents: (sampleItems) => fetchWithSampleFallback('/events', sampleItems),
+  getLiveEvents: async (options = {}) => {
+    const response = await apiRequest('/events', { skipAuthRetry: true, ...options });
+    return extractListItems(response);
+  },
   getProjects: (sampleItems) => fetchWithSampleFallback('/projects', sampleItems),
   getCommittee: (sampleItems) => fetchWithSampleFallback('/committee', sampleItems),
   getCommitteeArchive: () => fetchWithSampleFallback('/committee?includeInactive=true', []),
