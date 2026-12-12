@@ -315,4 +315,15 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     const linkedinLinks = screen.getAllByRole('link', { name: /MRU-QuantaNova Admin/i });
     expect(linkedinLinks[0]).toHaveAttribute('href', 'https://www.linkedin.com/in/mru-quantanova-admin-408582423');
   });
+
+  it('renders production NotFoundPage without development scaffolding copy on unknown routes', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline in test'));
+    renderRoute('/unknown-p1-route');
+
+    expect(await screen.findByRole('heading', { level: 1, name: /404 — Page Not Found/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Back to Home/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /Explore Events/i })).toHaveAttribute('href', '/events');
+    expect(screen.queryByText(/Design Layout Ready/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Inspect Design System/i })).not.toBeInTheDocument();
+  });
 });

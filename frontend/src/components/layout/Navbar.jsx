@@ -127,7 +127,7 @@ export function Navbar() {
                 Student Portal
               </Button>
               {isAdmin && (
-                <Button to="/admin" variant="secondary" size="sm">
+                <Button to="/admin" variant="primary" size="sm">
                   Admin
                 </Button>
               )}
@@ -182,11 +182,11 @@ export function Navbar() {
           <div className="mt-4 flex flex-wrap gap-2 border-t border-[#D4AF37]/20 pt-4">
             {isAuthenticated ? (
               <>
-                <Button to="/portal" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">
+                <Button to="/portal" onClick={() => setMobileOpen(false)} variant="outline" size="sm" className="flex-1">
                   Student Portal
                 </Button>
                 {isAdmin && (
-                  <Button to="/admin" onClick={() => setMobileOpen(false)} variant="secondary" size="sm" className="flex-1">
+                  <Button to="/admin" onClick={() => setMobileOpen(false)} variant="primary" size="sm" className="flex-1">
                     Admin Console
                   </Button>
                 )}

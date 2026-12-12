@@ -271,4 +271,27 @@ describe('Phase 5 Authentication & Student Portal', () => {
     await apiRequest('/auth/logout', { method: 'POST', skipAuthRetry: true });
     expect(capturedXsrfHeader).toBe('cross-origin-xsrf-123');
   });
+
+  it('shows pre-submit Automated Recovery Email Disabled notice on ForgotPasswordPage when mailDeliveryEnabled is false', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/auth/refresh')) return Promise.resolve(jsonResponse({ success: false }, 401));
+      if (target.includes('/admin/public-config')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              membershipFeeEnabled: false,
+              notes: { mailDeliveryEnabled: 'false' },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    renderWithRouter('/forgot-password');
+    expect(await screen.findByText(/Automated Recovery Email Disabled/i)).toBeInTheDocument();
+    expect(screen.getByText(/Users & Roles/i)).toBeInTheDocument();
+  });
 });

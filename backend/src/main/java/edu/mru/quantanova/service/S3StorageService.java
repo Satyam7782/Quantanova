@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -40,6 +42,8 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 @Service
 @ConditionalOnProperty(name = "app.storage.type", havingValue = "s3")
 public class S3StorageService implements StorageService {
+
+    private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
 
     private final S3Client s3Client;
     private final String bucket;
@@ -96,7 +100,7 @@ public class S3StorageService implements StorageService {
 
         Path tempFile = null;
         try {
-            tempFile = Files.createTempFile("qn-r2-upload-", extension);
+            tempFile = Files.createTempFile("qn-s3-upload-", extension);
             try (InputStream is = file.getInputStream()) {
                 Files.copy(is, tempFile, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -114,7 +118,12 @@ public class S3StorageService implements StorageService {
                     UploadValidator.FILES_URL_PREFIX + key,
                     detectedMime,
                     file.getSize());
-        } catch (IOException | S3Exception ex) {
+        } catch (S3Exception ex) {
+            logS3Failure("putObject", key, ex, false);
+            throw new BusinessRuleException("STORAGE_WRITE_FAILED", "Failed to store uploaded file in object storage");
+        } catch (IOException ex) {
+            log.error("S3 upload I/O failure [operation=putObject, bucket={}, key={}, reason={}]",
+                    bucket, key, ex.getClass().getSimpleName());
             throw new BusinessRuleException("STORAGE_WRITE_FAILED", "Failed to store uploaded file in object storage");
         } finally {
             if (tempFile != null) {
@@ -144,6 +153,7 @@ public class S3StorageService implements StorageService {
             if (ex.statusCode() == 404) {
                 throw new ResourceNotFoundException("File not found");
             }
+            logS3Failure("getObject", key, ex, false);
             throw new BusinessRuleException("STORAGE_READ_FAILED", "Unable to retrieve media from object storage");
         }
     }
@@ -161,6 +171,7 @@ public class S3StorageService implements StorageService {
             if (ex.statusCode() == 404) {
                 throw new ResourceNotFoundException("File not found");
             }
+            logS3Failure("headObject", key, ex, false);
             throw new BusinessRuleException("STORAGE_READ_FAILED", "Unable to query media metadata from object storage");
         }
     }
@@ -193,6 +204,7 @@ public class S3StorageService implements StorageService {
             if (ex.statusCode() == 404) {
                 throw new ResourceNotFoundException("File not found");
             }
+            logS3Failure("getObjectRange", key, ex, false);
             throw new BusinessRuleException("STORAGE_READ_FAILED", "Unable to stream media range from object storage");
         }
     }
@@ -203,13 +215,28 @@ public class S3StorageService implements StorageService {
         if (parts == null) {
             return;
         }
+        String key = parts[0] + "/" + parts[1];
         try {
             s3Client.deleteObject(DeleteObjectRequest.builder()
                     .bucket(bucket)
-                    .key(parts[0] + "/" + parts[1])
+                    .key(key)
                     .build());
-        } catch (S3Exception ignored) {
+        } catch (S3Exception ex) {
             // Non-fatal cleanup best-effort
+            logS3Failure("deleteObject", key, ex, true);
+        }
+    }
+
+    private void logS3Failure(String operation, String key, S3Exception ex, boolean warnOnly) {
+        String awsCode = ex.awsErrorDetails() != null && ex.awsErrorDetails().errorCode() != null
+                ? ex.awsErrorDetails().errorCode()
+                : "unknown";
+        if (warnOnly) {
+            log.warn("Non-fatal S3 storage failure [operation={}, bucket={}, key={}, statusCode={}, awsErrorCode={}]",
+                    operation, bucket, key, ex.statusCode(), awsCode);
+        } else {
+            log.error("S3 storage failure [operation={}, bucket={}, key={}, statusCode={}, awsErrorCode={}]",
+                    operation, bucket, key, ex.statusCode(), awsCode);
         }
     }
 

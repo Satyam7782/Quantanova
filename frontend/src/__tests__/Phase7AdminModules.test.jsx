@@ -367,6 +367,10 @@ describe('Phase 7 Complete Admin Dashboard & Content Management', () => {
       'Other',
     ]);
     expect(screen.getByText(/Max 100 MB for JPG\/JPEG\/PNG\/WebP images; max 500 MB for MP4\/WebM videos\./i)).toBeInTheDocument();
+    const mediaTypeSelect = screen.getByLabelText(/^Media Type/i);
+    fireEvent.change(mediaTypeSelect, { target: { value: 'VIDEO' } });
+    expect(screen.getByRole('note')).toHaveTextContent(/Large Video Advisory:.*50 MB/i);
+    fireEvent.change(mediaTypeSelect, { target: { value: 'IMAGE' } });
     const fileInput = document.querySelector('input[type="file"]');
 
     // > 100 MB image rejected client-side

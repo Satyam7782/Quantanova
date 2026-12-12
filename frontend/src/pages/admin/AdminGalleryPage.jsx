@@ -344,7 +344,7 @@ export function AdminGalleryPage() {
           <FormField
             label="Media URL or Uploaded File"
             required
-            helperText="Max 100 MB for JPG/JPEG/PNG/WebP images; max 500 MB for MP4/WebM videos."
+            helperText="Max 100 MB for JPG/JPEG/PNG/WebP images; max 500 MB for MP4/WebM videos. Keep direct videos below 50 MB on Render Free, or use an external HTTPS link."
             className="sm:col-span-2"
           >
             <div className="flex flex-col sm:flex-row gap-2">
@@ -367,6 +367,11 @@ export function AdminGalleryPage() {
                 }
               />
             </div>
+            {form.mediaType === 'VIDEO' && (
+              <p role="note" className="mt-2 rounded-lg border border-[#D4AF37]/35 bg-[#0A0A0A] px-3 py-2 text-xs text-[#B8B8B8]">
+                <strong className="text-[#F5B041]">Large Video Advisory:</strong> For best reliability on Render Free hosting, keep direct MP4/WebM uploads under <strong className="text-[#FFFFFF]">50 MB</strong> or provide an external HTTPS video link above.
+              </p>
+            )}
           </FormField>
           <FormField label="Caption" className="sm:col-span-2">
             <Textarea rows={2} value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} />

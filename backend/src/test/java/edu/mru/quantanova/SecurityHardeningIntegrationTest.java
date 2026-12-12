@@ -259,6 +259,17 @@ class SecurityHardeningIntegrationTest {
                 .andExpect(jsonPath("$.code").value("INVALID_PAYLOAD"));
     }
 
+    @Test
+    void exposesMailDeliveryDisabledFlagInPublicConfigAndMapsMissingStaticPathsTo404() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/public-config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.notes.mailDeliveryEnabled").value("false"));
+
+        mockMvc.perform(get("/v3/api-docs/nonexistent-p1-probe"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
     private User createUser(String email, String studentId, Role role) {
         User u = new User();
         u.setFullName("Test User");

@@ -57,4 +57,44 @@ describe('Three Interface Layouts & Responsive Navigation', () => {
     expect(screen.getByText('Control Center')).toBeInTheDocument();
     expect(screen.getByText('Audit Logs')).toBeInTheDocument();
   });
+
+  it('renders high-contrast primary gold Admin CTA in desktop and mobile PublicLayout navbars', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      if (String(url).includes('/auth/refresh')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                accessToken: 'admin-jwt',
+                user: { id: 1, fullName: 'Super Admin', email: 'super@mru.edu.in', role: 'SUPER_ADMIN' },
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify({ success: true, data: {} }), { status: 200 }));
+    });
+
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <PublicLayout>
+            <div>Authenticated Home</div>
+          </PublicLayout>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+
+    const desktopAdminLink = await screen.findByRole('link', { name: /^Admin$/i });
+    expect(desktopAdminLink.className).toMatch(/from-\[#D4AF37\]/);
+    expect(desktopAdminLink.className).toMatch(/text-\[#000000\]/);
+    expect(desktopAdminLink.className).not.toMatch(/bg-\[#0A0A0A\]/);
+
+    fireEvent.click(screen.getByRole('button', { name: /Open navigation menu/i }));
+    const mobileAdminLink = screen.getByRole('link', { name: /Admin Console/i });
+    expect(mobileAdminLink.className).toMatch(/from-\[#D4AF37\]/);
+    expect(mobileAdminLink.className).toMatch(/text-\[#000000\]/);
+  });
 });

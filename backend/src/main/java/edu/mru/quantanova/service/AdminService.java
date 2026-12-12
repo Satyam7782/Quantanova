@@ -89,11 +89,18 @@ public class AdminService {
     @org.springframework.beans.factory.annotation.Value("${app.storage.uploads-enabled:true}")
     private boolean uploadsEnabled = true;
 
+    @org.springframework.beans.factory.annotation.Value("${app.mail.enabled:false}")
+    private boolean mailEnabled;
+
+    @org.springframework.beans.factory.annotation.Value("${app.mail.host:}")
+    private String mailHost = "";
+
     @Transactional(readOnly = true)
     public PublicConfigDto getPublicConfig() {
         boolean feeEnabled = getBooleanSetting("membership_fee_enabled", false);
         String feeAmount = getStringSetting("membership_fee_amount_inr", "500");
         boolean regOpen = getBooleanSetting("public_registration_open", true);
+        boolean mailDeliveryEnabled = mailEnabled && mailHost != null && !mailHost.isBlank();
 
         Map<String, String> siteSettings = new LinkedHashMap<>();
         siteSettings.put("officialContactEmail", getStringSetting("official_contact_email", "quantanova@mru.edu.in"));
@@ -117,7 +124,8 @@ public class AdminService {
                                 ? ("local".equalsIgnoreCase(storageType)
                                         ? "Temporary local storage (ephemeral across container restarts)"
                                         : "Persistent S3-compatible object storage")
-                                : "Production file uploads are restricted until persistent storage is configured; external HTTPS URLs remain supported"
+                                : "Production file uploads are restricted until persistent storage is configured; external HTTPS URLs remain supported",
+                        "mailDeliveryEnabled", String.valueOf(mailDeliveryEnabled)
                 ),
                 siteSettings
         );

@@ -30,6 +30,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -232,5 +233,22 @@ class S3StorageServiceTest {
                 () -> controller.upload(principal, "gallery", file));
         assertEquals("UPLOADS_DISABLED_EPHEMERAL_STORAGE", ex.getCode());
         verify(storage, never()).store(any(), any());
+    }
+
+    @Test
+    void handlesS3FailuresCleanlyWithoutCrashingNonFatalDeletes() throws Exception {
+        S3StorageService service = createService();
+        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", validPngBytes());
+
+        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenThrow(S3Exception.builder().statusCode(403).message("Denied").build());
+
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class, () -> service.store("gallery", file));
+        assertEquals("STORAGE_WRITE_FAILED", ex.getCode());
+
+        Mockito.doThrow(S3Exception.builder().statusCode(500).message("Transient").build())
+                .when(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        service.deleteIfStoredLocally("/api/v1/uploads/files/gallery/33333333-3333-3333-3333-333333333333.webp");
+        verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
     }
 }

@@ -11,7 +11,7 @@ const lazyPage = (importer, exportName) =>
   lazy(() => importer().then((mod) => ({ default: mod[exportName] })));
 
 const DesignSystemPage = lazyPage(() => import('../pages/DesignSystemPage'), 'DesignSystemPage');
-const SectionShellPage = lazyPage(() => import('../pages/SectionShellPage'), 'SectionShellPage');
+const NotFoundPage = lazyPage(() => import('../pages/public/NotFoundPage'), 'NotFoundPage');
 const AboutPage = lazyPage(() => import('../pages/public/AboutPage'), 'AboutPage');
 const AchievementsPage = lazyPage(() => import('../pages/public/AchievementsPage'), 'AchievementsPage');
 const CollaborationsPage = lazyPage(() => import('../pages/public/CollaborationsPage'), 'CollaborationsPage');
@@ -303,12 +303,7 @@ export function AppRoutes() {
         path="*"
         element={
           <PublicLayout>
-            <SectionShellPage
-              eyebrow="404"
-              title="Page Not Found"
-              description="The requested route does not exist on the MRU–QuantaNova platform."
-              phaseTarget="Navigation"
-            />
+            <NotFoundPage />
           </PublicLayout>
         }
       />

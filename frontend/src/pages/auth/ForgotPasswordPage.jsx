@@ -1,5 +1,5 @@
-import { KeyRound } from 'lucide-react';
-import { useState } from 'react';
+import { Info, KeyRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Badge,
@@ -17,6 +17,7 @@ import {
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { authService } from '../../services/authService';
+import { publicService } from '../../services/publicService';
 
 export function ForgotPasswordPage() {
   usePageMeta({
@@ -30,6 +31,26 @@ export function ForgotPasswordPage() {
   const [serverError, setServerError] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [mailDeliveryEnabled, setMailDeliveryEnabled] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    publicService
+      .getPublicConfig()
+      .then((res) => {
+        if (!active) return;
+        const flag = res?.data?.notes?.mailDeliveryEnabled;
+        if (flag === 'false') {
+          setMailDeliveryEnabled(false);
+        } else if (flag === 'true') {
+          setMailDeliveryEnabled(true);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -65,6 +86,20 @@ export function ForgotPasswordPage() {
           </CardHeader>
 
           <CardContent className="space-y-4">
+            {mailDeliveryEnabled === false && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-lg border border-[#D4AF37]/40 bg-[#0A0A0A] p-3 text-xs text-[#B8B8B8]"
+              >
+                <Info className="h-4 w-4 text-[#F5B041] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="font-medium text-[#F5B041]">Automated Recovery Email Disabled</p>
+                  <p className="mt-0.5">
+                    Outbound recovery email is currently inactive in this environment. Submit your request below or contact a club <code className="text-[#F5B041]">SUPER_ADMIN</code> for a single-use 15-minute reset token via <strong>Users &amp; Roles</strong>.
+                  </p>
+                </div>
+              </div>
+            )}
             {serverError && <ErrorState title="Recovery Failed" message={serverError} />}
             {submittedMsg && (
               <div className="space-y-1.5 rounded-lg border border-[#D4AF37]/50 bg-[#000000] p-3.5 text-xs text-[#F5B041]">
