@@ -1,5 +1,5 @@
 import { Info, KeyRound } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ServerStatusBanner } from '../../components/auth/ServerStatusBanner';
 import {
@@ -15,11 +15,11 @@ import {
   FormField,
   Input,
 } from '../../components/ui';
+import { usePublicConfig } from '../../contexts/PublicConfigContext';
 import { useBackendReadiness } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { authService, formatAuthError } from '../../services/authService';
-import { publicService } from '../../services/publicService';
 
 export function ForgotPasswordPage() {
   usePageMeta({
@@ -29,32 +29,15 @@ export function ForgotPasswordPage() {
 
   const { addToast } = useToast();
   const readiness = useBackendReadiness({ autoCheck: true });
+  const { notes } = usePublicConfig();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [serverError, setServerError] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
-  const [mailDeliveryEnabled, setMailDeliveryEnabled] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    publicService
-      .getPublicConfig()
-      .then((res) => {
-        if (!active) return;
-        const flag = res?.data?.notes?.mailDeliveryEnabled;
-        if (flag === 'false') {
-          setMailDeliveryEnabled(false);
-        } else if (flag === 'true') {
-          setMailDeliveryEnabled(true);
-        }
-      })
-      .catch(() => null);
-    return () => {
-      active = false;
-    };
-  }, []);
+  const mailFlag = notes?.mailDeliveryEnabled;
+  const mailDeliveryEnabled = mailFlag === 'false' ? false : mailFlag === 'true' ? true : null;
 
   async function handleSubmit(e) {
     e.preventDefault();

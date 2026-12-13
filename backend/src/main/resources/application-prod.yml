@@ -21,7 +21,9 @@ spring:
     validate-on-migrate: true
 
 server:
-  forward-headers-strategy: framework
+  # Keep ForwardedHeaderFilter disabled so untrusted leftmost X-Forwarded-For entries never mutate request.getRemoteAddr().
+  # RateLimitingFilter extracts the rightmost untrusted hop strictly from trusted proxy peers.
+  forward-headers-strategy: none
   compression:
     enabled: true
     min-response-size: 1024
@@ -44,6 +46,8 @@ app:
     fee-enabled: false
     fee-policy-approved: ${MEMBERSHIP_FEE_POLICY_APPROVED:false}
   rate-limit:
+    max-requests-per-minute: ${RATE_LIMIT_MAX_PER_MIN:120}
+    strict-max-requests-per-minute: ${RATE_LIMIT_STRICT_MAX_PER_MIN:20}
     trust-forwarded-headers: ${RATE_LIMIT_TRUST_FORWARDED_HEADERS:true}
     trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:^(127\.0\.0\.1|::1|0:0:0:0:0:0:0:1|10\..*|172\.(1[6-9]|2[0-9]|3[01])\..*|192\.168\..*)$}
   admin:

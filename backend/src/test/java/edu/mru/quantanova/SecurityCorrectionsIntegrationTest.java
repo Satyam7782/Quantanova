@@ -517,8 +517,12 @@ class SecurityCorrectionsIntegrationTest {
         JsonNode pdfJson = objectMapper.readTree(pdfUpload.getResponse().getContentAsString());
         String pdfUrl = pdfJson.path("data").path("url").asText();
 
+        // Unlinked resources/ files require authorized retrieval and strict no-store privacy headers
         mockMvc.perform(get(pdfUrl))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(pdfUrl).with(user(new CustomUserDetails(techAdmin))))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Content-Security-Policy", "default-src 'none'; sandbox"))
                 .andExpect(header().string("Content-Disposition", containsString("attachment")));

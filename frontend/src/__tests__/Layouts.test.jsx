@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuthProvider } from '../contexts/AuthContext';
+import { AuthProvider, clearSessionHint, setSessionHint } from '../contexts/AuthContext';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
 
 afterEach(() => {
+  clearSessionHint();
   vi.restoreAllMocks();
 });
 
@@ -59,6 +60,7 @@ describe('Three Interface Layouts & Responsive Navigation', () => {
   });
 
   it('renders high-contrast primary gold Admin CTA in desktop and mobile PublicLayout navbars', async () => {
+    setSessionHint();
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       if (String(url).includes('/auth/refresh')) {
         return Promise.resolve(

@@ -1,13 +1,36 @@
 import { ShieldAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Button, Card, CardContent, CardHeader, CardTitle, LoadingState } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 
 export function ProtectedRoute({ children, requireAdmin = false }) {
-  const { isAuthenticated, isAdmin, initializing } = useAuth();
+  const { isAuthenticated, isAdmin, initializing, ensureSession } = useAuth();
   const location = useLocation();
+  const [probeDone, setProbeDone] = useState(() => isAuthenticated);
+  const probeStartedRef = useRef(false);
 
-  if (initializing) {
+  useEffect(() => {
+    if (isAuthenticated) {
+      setProbeDone(true);
+      return undefined;
+    }
+    if (initializing || probeStartedRef.current || typeof ensureSession !== 'function') {
+      return undefined;
+    }
+    probeStartedRef.current = true;
+    let active = true;
+    ensureSession().finally(() => {
+      if (active) {
+        setProbeDone(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [initializing, isAuthenticated, ensureSession]);
+
+  if (initializing || (!isAuthenticated && !probeDone && typeof ensureSession === 'function')) {
     return (
       <div className="mx-auto max-w-xl px-6 py-20">
         <LoadingState message="Verifying authenticated session..." />

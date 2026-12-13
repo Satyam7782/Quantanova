@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.core.ResponseInputStream;
@@ -250,5 +251,45 @@ class S3StorageServiceTest {
                 .when(s3Client).deleteObject(any(DeleteObjectRequest.class));
         service.deleteIfStoredLocally("/api/v1/uploads/files/gallery/33333333-3333-3333-3333-333333333333.webp");
         verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+    }
+
+    @Test
+    void uploadControllerRangeRequestTriggersSingleHeadObjectAndImmutableCacheHeaders() throws Exception {
+        S3StorageService service = createService();
+        UploadController controller = new UploadController(service, Mockito.mock(AuditService.class), Mockito.mock(UserRepository.class));
+        String filename = "44444444-4444-4444-4444-444444444444.mp4";
+        byte[] chunkBytes = "video-slice".getBytes(StandardCharsets.UTF_8);
+
+        when(s3Client.headObject(any(HeadObjectRequest.class)))
+                .thenReturn(HeadObjectResponse.builder().contentLength(5_000_000L).build());
+        when(s3Client.getObject(any(GetObjectRequest.class)))
+                .thenReturn(new ResponseInputStream<>(
+                        GetObjectResponse.builder().contentLength((long) chunkBytes.length).build(),
+                        AbortableInputStream.create(new ByteArrayInputStream(chunkBytes))));
+
+        var response = controller.serveFile(null, "gallery", filename, "bytes=0-10");
+        assertEquals(206, response.getStatusCode().value());
+        String cacheControl = response.getHeaders().getCacheControl();
+        assertTrue(cacheControl != null && cacheControl.contains("max-age=31536000") && cacheControl.contains("immutable"));
+        verify(s3Client, Mockito.times(1)).headObject(any(HeadObjectRequest.class));
+        verify(s3Client, Mockito.times(1)).getObject(any(GetObjectRequest.class));
+    }
+
+    @Test
+    void uploadControllerHeadRequestUsesHeadObjectOnlyWithoutOpeningGetObjectStream() throws Exception {
+        S3StorageService service = createService();
+        UploadController controller = new UploadController(service, Mockito.mock(AuditService.class), Mockito.mock(UserRepository.class));
+        String filename = "55555555-5555-5555-5555-555555555555.mp4";
+
+        when(s3Client.headObject(any(HeadObjectRequest.class)))
+                .thenReturn(HeadObjectResponse.builder().contentLength(2_048_000L).build());
+
+        var response = controller.serveFile(null, "gallery", filename, null, HttpMethod.HEAD);
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(2_048_000L, response.getHeaders().getContentLength());
+        String cacheControl = response.getHeaders().getCacheControl();
+        assertTrue(cacheControl != null && cacheControl.contains("max-age=31536000") && cacheControl.contains("immutable"));
+        verify(s3Client, Mockito.times(1)).headObject(any(HeadObjectRequest.class));
+        verify(s3Client, never()).getObject(any(GetObjectRequest.class));
     }
 }

@@ -19,6 +19,27 @@ public interface MembershipApplicationRepository extends JpaRepository<Membershi
 
     @Query("""
             SELECT a FROM MembershipApplication a
+            JOIN FETCH a.user u
+            LEFT JOIN FETCH a.reviewedBy rb
+            WHERE u.id = :userId
+            ORDER BY a.createdAt DESC
+            """)
+    List<MembershipApplication> findByUserIdWithDetailsOrderByCreatedAtDesc(@Param("userId") Long userId);
+
+    @Query(value = """
+            SELECT a FROM MembershipApplication a
+            JOIN FETCH a.user u
+            LEFT JOIN FETCH a.reviewedBy rb
+            WHERE (:status IS NULL OR a.status = :status)
+              AND (:category IS NULL OR a.membershipCategory = :category)
+              AND (:q IS NULL OR :q = ''
+                   OR LOWER(a.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
+                   OR LOWER(a.universityEmail) LIKE LOWER(CONCAT('%', :q, '%'))
+                   OR LOWER(a.studentId) LIKE LOWER(CONCAT('%', :q, '%'))
+                   OR LOWER(a.department) LIKE LOWER(CONCAT('%', :q, '%')))
+            """,
+            countQuery = """
+            SELECT COUNT(a) FROM MembershipApplication a
             WHERE (:status IS NULL OR a.status = :status)
               AND (:category IS NULL OR a.membershipCategory = :category)
               AND (:q IS NULL OR :q = ''

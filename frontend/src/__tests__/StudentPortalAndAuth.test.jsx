@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastViewport } from '../components/ui/ToastViewport';
-import { AuthProvider } from '../contexts/AuthContext';
+import { AuthProvider, clearSessionHint, setSessionHint } from '../contexts/AuthContext';
 import { ToastProvider } from '../contexts/ToastContext';
 import { AppRoutes } from '../routes/AppRoutes';
 import { resetCsrfTokenCache } from '../services/apiClient';
@@ -31,6 +31,7 @@ function jsonResponse(body, status = 200) {
 afterEach(() => {
   resetBackendReadiness();
   resetCsrfTokenCache();
+  clearSessionHint();
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -179,6 +180,7 @@ describe('Phase 5 Authentication & Student Portal', () => {
   });
 
   it('deduplicates concurrent StrictMode mount refresh calls to prevent token replay', async () => {
+    setSessionHint();
     let refreshCallCount = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const target = String(url);

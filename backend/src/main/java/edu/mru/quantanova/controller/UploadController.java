@@ -2,7 +2,12 @@ package edu.mru.quantanova.controller;
 
 import edu.mru.quantanova.dto.ApiResponse;
 import edu.mru.quantanova.dto.admin.AdminDtos.UploadFileResponse;
+import edu.mru.quantanova.entity.LearningResource;
+import edu.mru.quantanova.entity.enums.Role;
 import edu.mru.quantanova.exception.BusinessRuleException;
+import edu.mru.quantanova.exception.ResourceNotFoundException;
+import edu.mru.quantanova.exception.UnauthorizedException;
+import edu.mru.quantanova.repository.LearningResourceRepository;
 import edu.mru.quantanova.repository.UserRepository;
 import edu.mru.quantanova.security.CustomUserDetails;
 import edu.mru.quantanova.security.RolePermissions;
@@ -16,22 +21,27 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRange;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,6 +54,7 @@ public class UploadController {
     private final StorageService storageService;
     private final AuditService auditService;
     private final UserRepository userRepository;
+    private LearningResourceRepository learningResourceRepository;
 
     @Value("${app.storage.uploads-enabled:true}")
     private boolean uploadsEnabled = true;
@@ -52,6 +63,11 @@ public class UploadController {
         this.storageService = storageService;
         this.auditService = auditService;
         this.userRepository = userRepository;
+    }
+
+    @Autowired(required = false)
+    public void setLearningResourceRepository(LearningResourceRepository learningResourceRepository) {
+        this.learningResourceRepository = learningResourceRepository;
     }
 
     @PostMapping(value = "/{folder}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -93,17 +109,43 @@ public class UploadController {
     );
 
     private static final long VIDEO_RANGE_CHUNK_BYTES = 1024L * 1024L; // 1 MiB streaming slice
+    private static final Set<String> PUBLIC_SHOWCASE_FOLDERS = Set.of("posters", "committee", "gallery", "projects");
+    private static final Pattern SAFE_UUID_FILENAME = Pattern.compile(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|pdf|mp4|webm)$");
 
-    @GetMapping("/files/{folder}/{filename}")
-    @Operation(summary = "Serve stored uploaded media or document safely with HTTP Range support")
+    private record MediaPolicy(boolean publicAsset, CacheControl cacheControl) {}
+
     public ResponseEntity<Resource> serveFile(
+            CustomUserDetails principal,
+            String folder,
+            String filename,
+            String rangeHeader) throws IOException {
+        return serveFile(principal, folder, filename, rangeHeader, HttpMethod.GET);
+    }
+
+    @RequestMapping(value = "/files/{folder}/{filename}", method = {RequestMethod.GET, RequestMethod.HEAD})
+    @Operation(summary = "Serve stored uploaded media or document safely with privacy checks and HTTP Range support")
+    public ResponseEntity<Resource> serveFile(
+            @AuthenticationPrincipal CustomUserDetails principal,
             @PathVariable String folder,
             @PathVariable String filename,
-            @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader) throws IOException {
+            @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader,
+            HttpMethod httpMethod) throws IOException {
+        MediaPolicy mediaPolicy = authorizeAndResolveMediaPolicy(folder, filename, principal);
         MediaType mediaType = resolveStrictMediaType(filename);
         ContentDisposition disposition = ("image".equals(mediaType.getType()) || "video".equals(mediaType.getType()))
                 ? ContentDisposition.inline().filename(filename).build()
                 : ContentDisposition.attachment().filename(filename).build();
+
+        if (HttpMethod.HEAD.equals(httpMethod) && (rangeHeader == null || rangeHeader.isBlank())) {
+            long contentLength = storageService.contentLength(folder, filename);
+            ResponseEntity.BodyBuilder headBuilder = applyMediaHeaders(
+                    ResponseEntity.ok(), mediaPolicy, filename, disposition);
+            return headBuilder
+                    .contentLength(contentLength)
+                    .contentType(mediaType)
+                    .build();
+        }
 
         if (rangeHeader != null && !rangeHeader.isBlank()) {
             long contentLength = storageService.contentLength(folder, filename);
@@ -119,15 +161,12 @@ public class UploadController {
                                 .build();
                     }
                     long requestedEnd = Math.min(end, start + VIDEO_RANGE_CHUNK_BYTES - 1);
-                    StorageRangeSlice slice = storageService.loadRange(folder, filename, start, requestedEnd);
-                    return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
-                            .cacheControl(CacheControl.noCache())
-                            .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    StorageRangeSlice slice = storageService.loadRange(folder, filename, contentLength, start, requestedEnd);
+                    ResponseEntity.BodyBuilder rangeBuilder = applyMediaHeaders(
+                            ResponseEntity.status(HttpStatus.PARTIAL_CONTENT), mediaPolicy, filename, disposition)
                             .header(HttpHeaders.CONTENT_RANGE,
-                                    "bytes " + slice.rangeStart() + "-" + slice.rangeEnd() + "/" + slice.totalLength())
-                            .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                            .header("X-Content-Type-Options", "nosniff")
-                            .header("Content-Security-Policy", "default-src 'none'; sandbox")
+                                    "bytes " + slice.rangeStart() + "-" + slice.rangeEnd() + "/" + slice.totalLength());
+                    return rangeBuilder
                             .contentLength(slice.rangeEnd() - slice.rangeStart() + 1)
                             .contentType(mediaType)
                             .body(slice.resource());
@@ -140,14 +179,70 @@ public class UploadController {
         }
 
         Resource resource = storageService.loadAsResource(folder, filename);
-        return ResponseEntity.ok()
-                .cacheControl(CacheControl.noCache())
+        ResponseEntity.BodyBuilder okBuilder = applyMediaHeaders(
+                ResponseEntity.ok(), mediaPolicy, filename, disposition);
+        return okBuilder
+                .contentType(mediaType)
+                .body(resource);
+    }
+
+    private static ResponseEntity.BodyBuilder applyMediaHeaders(
+            ResponseEntity.BodyBuilder builder,
+            MediaPolicy mediaPolicy,
+            String filename,
+            ContentDisposition disposition) {
+        builder.cacheControl(mediaPolicy.cacheControl())
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .header("Content-Security-Policy", "default-src 'none'; sandbox")
-                .contentType(mediaType)
-                .body(resource);
+                .header("Content-Security-Policy", "default-src 'none'; sandbox");
+        if (mediaPolicy.publicAsset()) {
+            builder.eTag("\"" + filename + "\"");
+        } else {
+            builder.header(HttpHeaders.VARY, HttpHeaders.AUTHORIZATION);
+        }
+        return builder;
+    }
+
+    private MediaPolicy authorizeAndResolveMediaPolicy(
+            String folder, String filename, CustomUserDetails principal) {
+        if (filename == null || !SAFE_UUID_FILENAME.matcher(filename).matches()) {
+            throw new ResourceNotFoundException("File not found");
+        }
+        String normalizedFolder = folder != null ? folder.trim().toLowerCase(Locale.ROOT) : "";
+        if (PUBLIC_SHOWCASE_FOLDERS.contains(normalizedFolder)) {
+            return new MediaPolicy(true, CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable());
+        }
+        if ("resources".equals(normalizedFolder)) {
+            if (learningResourceRepository != null) {
+                String path = "/api/v1/uploads/files/resources/" + filename;
+                List<LearningResource> linked = learningResourceRepository.findByFilePath(path);
+                if (!linked.isEmpty() && linked.stream().allMatch(r -> r.isPublished() && !r.isMembersOnly())) {
+                    return new MediaPolicy(true, CacheControl.maxAge(300, TimeUnit.SECONDS).cachePublic().mustRevalidate());
+                }
+                if (principal == null) {
+                    throw new UnauthorizedException("Authentication required to access restricted learning resources");
+                }
+                boolean hasUnpublishedOrUnattached = linked.isEmpty() || linked.stream().anyMatch(r -> !r.isPublished());
+                if (hasUnpublishedOrUnattached
+                        && !RolePermissions.hasPermission(principal.getRole(), Permission.TECHNICAL_CONTENT_MANAGE)) {
+                    throw new AccessDeniedException("Only technical content managers can access unpublished resources");
+                }
+                boolean hasMembersOnly = linked.stream().anyMatch(LearningResource::isMembersOnly);
+                if (hasMembersOnly && !(principal.getRole() == Role.MEMBER || principal.getRole().isAdmin())) {
+                    throw new AccessDeniedException("Active membership required to access members-only resources");
+                }
+                return new MediaPolicy(false, CacheControl.noStore());
+            }
+        }
+        if (principal == null) {
+            throw new UnauthorizedException("Authentication required to access this file");
+        }
+        if (!RolePermissions.hasPermission(principal.getRole(), Permission.SETTINGS_MANAGE)
+                && !RolePermissions.hasPermission(principal.getRole(), Permission.TECHNICAL_CONTENT_MANAGE)) {
+            throw new AccessDeniedException("Insufficient permissions to access this file");
+        }
+        return new MediaPolicy(false, CacheControl.noStore());
     }
 
     private static MediaType resolveStrictMediaType(String filename) {

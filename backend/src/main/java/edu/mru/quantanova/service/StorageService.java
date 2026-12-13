@@ -21,5 +21,10 @@ public interface StorageService {
 
     StorageRangeSlice loadRange(String folder, String filename, long start, long end) throws IOException;
 
+    default StorageRangeSlice loadRange(String folder, String filename, long totalLength, long start, long end)
+            throws IOException {
+        return loadRange(folder, filename, start, end);
+    }
+
     void deleteIfStoredLocally(String urlOrPath);
 }

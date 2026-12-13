@@ -18,8 +18,9 @@ import {
 import { LEARNING_PATHS, RECOMMENDED_PLATFORMS } from '../../data/publicContent';
 import { SAMPLE_RESOURCES } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { useToast } from '../../hooks/useToast';
 import { publicService } from '../../services/publicService';
-import { resolveMediaUrl } from '../../services/apiClient';
+import { downloadAuthorizedFile, resolveMediaUrl } from '../../services/apiClient';
 
 const RESOURCE_TYPES = [
   'All',
@@ -46,9 +47,36 @@ export function ResourcesPage() {
       'Beginner learning paths, quantum computing guides, tutorials, research papers, technical documentation, and free platforms.',
   });
 
+  const { addToast } = useToast();
   const [state, setState] = useState({ items: [], source: 'api', loading: true });
   const [resourceType, setResourceType] = useState('All');
   const [query, setQuery] = useState('');
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  async function handleAuthorizedDownload(item) {
+    if (downloadingId === item.id) return;
+    setDownloadingId(item.id);
+    const fallbackName = item.filePath?.split('/').pop() || 'resource-file';
+    try {
+      await downloadAuthorizedFile(item.filePath, fallbackName);
+    } catch (err) {
+      let title = 'Download Failed';
+      let message = 'Unable to download this file right now. Please check your connection and try again.';
+      if (err?.status === 401) {
+        title = 'Sign In Required';
+        message = 'Your session expired or you are not signed in. Please sign in to download member resources.';
+      } else if (err?.status === 403) {
+        title = 'Access Restricted';
+        message = 'Active club membership or authorized permissions are required to download this file.';
+      } else if (err?.status === 404) {
+        title = 'File Not Found';
+        message = 'This resource file is unavailable or has been removed.';
+      }
+      addToast({ title, message, tone: 'warning' });
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -196,15 +224,27 @@ export function ResourcesPage() {
                   <span className="text-xs font-mono text-[#D4AF37]">{item.type}</span>
                   <div className="flex flex-wrap items-center gap-3">
                     {item.filePath && (
-                      <a
-                        href={resolveMediaUrl(item.filePath)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Download File
-                      </a>
+                      item.membersOnly ? (
+                        <button
+                          type="button"
+                          disabled={downloadingId === item.id}
+                          onClick={() => handleAuthorizedDownload(item)}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline disabled:opacity-60"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          {downloadingId === item.id ? 'Downloading...' : 'Download Member File'}
+                        </button>
+                      ) : (
+                        <a
+                          href={resolveMediaUrl(item.filePath)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Download File
+                        </a>
+                      )
                     )}
                     {item.resourceUrl && (
                       <a

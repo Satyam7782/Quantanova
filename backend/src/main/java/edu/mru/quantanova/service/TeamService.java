@@ -1,5 +1,7 @@
 package edu.mru.quantanova.service;
 
+import edu.mru.quantanova.config.AfterCommitCacheInvalidator;
+import edu.mru.quantanova.config.CacheConfig;
 import edu.mru.quantanova.dto.event.EventDtos.AddTeamMemberRequest;
 import edu.mru.quantanova.dto.event.EventDtos.CreateTeamRequest;
 import edu.mru.quantanova.dto.event.EventDtos.JoinTeamRequest;
@@ -27,7 +29,11 @@ import edu.mru.quantanova.repository.TeamMemberRepository;
 import edu.mru.quantanova.repository.TeamRepository;
 import edu.mru.quantanova.repository.UserRepository;
 import java.security.SecureRandom;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +51,18 @@ public class TeamService {
     private final EventService eventService;
     private final DomainMapper mapper;
     private final AuditService auditService;
+    private AfterCommitCacheInvalidator cacheInvalidator;
+
+    @Autowired(required = false)
+    public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
+        this.cacheInvalidator = cacheInvalidator;
+    }
+
+    private void evictPublicEventsAfterCommit() {
+        if (cacheInvalidator != null) {
+            cacheInvalidator.evictAfterCommit(CacheConfig.CACHE_PUBLIC_EVENTS);
+        }
+    }
 
     public TeamService(
             TeamRepository teamRepository,
@@ -100,7 +118,8 @@ public class TeamService {
 
         registerTeamParticipant(event, leader, savedTeam);
         auditService.record(leader, "TEAM_CREATED", "teams", savedTeam.getId().toString(), null);
-        return mapper.toTeamDto(savedTeam, teamMemberRepository.findByTeamId(savedTeam.getId()));
+        evictPublicEventsAfterCommit();
+        return mapper.toTeamDto(savedTeam, teamMemberRepository.findByTeamIdWithDetails(savedTeam.getId()));
     }
 
     @Transactional
@@ -148,22 +167,36 @@ public class TeamService {
 
         registerTeamParticipant(event, user, team);
         auditService.record(user, "TEAM_JOINED", "teams", team.getId().toString(), null);
-        return mapper.toTeamDto(team, teamMemberRepository.findByTeamId(team.getId()));
+        evictPublicEventsAfterCommit();
+        return mapper.toTeamDto(team, teamMemberRepository.findByTeamIdWithDetails(team.getId()));
     }
 
     @Transactional(readOnly = true)
     public List<TeamDto> getMyTeams(Long userId) {
-        return teamMemberRepository.findByUserId(userId)
+        List<Long> teamIds = teamMemberRepository.findTeamIdsByUserId(userId);
+        if (teamIds.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<TeamMember>> membersByTeam = teamMemberRepository.findByTeamIdInWithDetails(teamIds)
                 .stream()
-                .map(tm -> mapper.toTeamDto(tm.getTeam(), teamMemberRepository.findByTeamId(tm.getTeam().getId())))
+                .collect(Collectors.groupingBy(tm -> tm.getTeam().getId(), LinkedHashMap::new, Collectors.toList()));
+        return membersByTeam.values().stream()
+                .map(members -> mapper.toTeamDto(members.get(0).getTeam(), members))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<TeamDto> getTeamsByEvent(Long eventId) {
-        return teamRepository.findByEventId(eventId)
+        List<Team> teams = teamRepository.findByEventIdWithDetails(eventId);
+        if (teams.isEmpty()) {
+            return List.of();
+        }
+        List<Long> teamIds = teams.stream().map(Team::getId).toList();
+        Map<Long, List<TeamMember>> membersByTeam = teamMemberRepository.findByTeamIdInWithDetails(teamIds)
                 .stream()
-                .map(t -> mapper.toTeamDto(t, teamMemberRepository.findByTeamId(t.getId())))
+                .collect(Collectors.groupingBy(tm -> tm.getTeam().getId(), LinkedHashMap::new, Collectors.toList()));
+        return teams.stream()
+                .map(t -> mapper.toTeamDto(t, membersByTeam.getOrDefault(t.getId(), List.of())))
                 .toList();
     }
 
@@ -221,7 +254,8 @@ public class TeamService {
         registerTeamParticipant(event, target, team);
         auditService.record(actor, "TEAM_MEMBER_ADDED", "teams", team.getId().toString(),
                 "{\"addedUserId\":" + target.getId() + "}");
-        return mapper.toTeamDto(team, teamMemberRepository.findByTeamId(team.getId()));
+        evictPublicEventsAfterCommit();
+        return mapper.toTeamDto(team, teamMemberRepository.findByTeamIdWithDetails(team.getId()));
     }
 
     @Transactional
@@ -234,7 +268,8 @@ public class TeamService {
         Team saved = teamRepository.save(team);
         auditService.record(actor, "TEAM_STATUS_UPDATED", "teams", saved.getId().toString(),
                 "{\"status\":\"" + request.status().name() + "\"}");
-        return mapper.toTeamDto(saved, teamMemberRepository.findByTeamId(saved.getId()));
+        evictPublicEventsAfterCommit();
+        return mapper.toTeamDto(saved, teamMemberRepository.findByTeamIdWithDetails(saved.getId()));
     }
 
     private void ensureNotAlreadyRegistered(Long eventId, Long userId) {

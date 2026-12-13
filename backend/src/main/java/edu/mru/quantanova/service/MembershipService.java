@@ -105,7 +105,7 @@ public class MembershipService {
 
     @Transactional(readOnly = true)
     public List<MembershipApplicationDto> getMyApplications(Long userId) {
-        return applicationRepository.findByUserIdOrderByCreatedAtDesc(userId)
+        return applicationRepository.findByUserIdWithDetailsOrderByCreatedAtDesc(userId)
                 .stream()
                 .map(mapper::toApplicationDto)
                 .toList();
@@ -176,7 +176,7 @@ public class MembershipService {
 
     @Transactional(readOnly = true)
     public MemberDto getMyMembership(Long userId) {
-        Member member = memberRepository.findByUserId(userId)
+        Member member = memberRepository.findByUserIdWithUser(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Confirmed membership record not found"));
         return mapper.toMemberDto(member);
     }
@@ -196,7 +196,7 @@ public class MembershipService {
 
     @Transactional(readOnly = true)
     public MemberProfileDto getMemberProfile(Long memberId) {
-        Member member = memberRepository.findById(memberId)
+        Member member = memberRepository.findByIdWithDetails(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
         MembershipApplication app = member.getApplication();
         User u = member.getUser();

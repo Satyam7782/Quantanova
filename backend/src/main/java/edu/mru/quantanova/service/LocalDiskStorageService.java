@@ -168,7 +168,20 @@ public class LocalDiskStorageService implements StorageService {
     public StorageRangeSlice loadRange(String folder, String filename, long start, long end) throws IOException {
         Resource resource = loadAsResource(folder, filename);
         long totalLength = resource.contentLength();
-        long sliceLength = end - start + 1;
+        return sliceFromResource(resource, totalLength, start, end);
+    }
+
+    @Override
+    public StorageRangeSlice loadRange(String folder, String filename, long totalLength, long start, long end)
+            throws IOException {
+        Resource resource = loadAsResource(folder, filename);
+        return sliceFromResource(resource, totalLength, start, end);
+    }
+
+    private static StorageRangeSlice sliceFromResource(Resource resource, long totalLength, long start, long end)
+            throws IOException {
+        long clampedEnd = Math.min(end, Math.max(0L, totalLength - 1));
+        long sliceLength = Math.max(0L, clampedEnd - start + 1);
         InputStream raw = resource.getInputStream();
         try {
             raw.skipNBytes(start);
@@ -180,7 +193,7 @@ public class LocalDiskStorageService implements StorageService {
                 UploadValidator.boundedInputStreamResource(raw, sliceLength),
                 totalLength,
                 start,
-                end);
+                clampedEnd);
     }
 
     @Override
