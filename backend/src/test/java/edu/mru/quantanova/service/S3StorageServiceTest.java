@@ -292,4 +292,21 @@ class S3StorageServiceTest {
         verify(s3Client, Mockito.times(1)).headObject(any(HeadObjectRequest.class));
         verify(s3Client, never()).getObject(any(GetObjectRequest.class));
     }
+
+    @Test
+    void uploadControllerConditionalEtagReturns304WithoutOpeningGetObjectStream() throws Exception {
+        S3StorageService service = createService();
+        UploadController controller = new UploadController(service, Mockito.mock(AuditService.class), Mockito.mock(UserRepository.class));
+        String filename = "66666666-6666-6666-6666-666666666666.png";
+
+        when(s3Client.headObject(any(HeadObjectRequest.class)))
+                .thenReturn(HeadObjectResponse.builder().contentLength(8_122_375L).build());
+
+        var response = controller.serveFile(null, "gallery", filename, null, "\"" + filename + "\"", HttpMethod.GET);
+        assertEquals(304, response.getStatusCode().value());
+        assertEquals(null, response.getBody());
+        assertEquals("\"" + filename + "\"", response.getHeaders().getETag());
+        verify(s3Client, Mockito.times(1)).headObject(any(HeadObjectRequest.class));
+        verify(s3Client, never()).getObject(any(GetObjectRequest.class));
+    }
 }
