@@ -18,16 +18,56 @@ function resolveApiOrigin(baseUrl) {
   }
 }
 
-export function resolveMediaUrl(url) {
+export function resolveMediaUrl(url, baseUrl = API_BASE_URL) {
   if (!url || typeof url !== 'string') return url;
   if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
-  const apiOrigin = resolveApiOrigin(API_BASE_URL);
+  const apiOrigin = resolveApiOrigin(baseUrl);
   if (apiOrigin && url.startsWith('/api/')) {
     return `${apiOrigin}${url}`;
   }
   return url;
+}
+
+function resolveBrowserOrigin() {
+  return typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'http://localhost';
+}
+
+export function resolveAuthorizedDownloadTarget(path, baseUrl = API_BASE_URL) {
+  if (!path || typeof path !== 'string' || !path.trim()) {
+    const error = new Error('Download URL is missing.');
+    error.code = 'INVALID_DOWNLOAD_URL';
+    throw error;
+  }
+  const trimmed = path.trim();
+  const normalizedInput = trimmed.startsWith('api/') ? `/${trimmed}` : trimmed;
+
+  let targetUrl;
+  if (/^https?:\/\//i.test(normalizedInput) || normalizedInput.startsWith('//')) {
+    targetUrl = normalizedInput;
+  } else if (normalizedInput.startsWith('/api/')) {
+    targetUrl = resolveMediaUrl(normalizedInput, baseUrl);
+  } else {
+    const base = (baseUrl || '/api/v1').replace(/\/+$/, '');
+    const rel = normalizedInput.startsWith('/') ? normalizedInput : `/${normalizedInput}`;
+    targetUrl = `${base}${rel}`;
+  }
+
+  const browserOrigin = resolveBrowserOrigin();
+  const parsedTarget = new URL(targetUrl, browserOrigin);
+  if (parsedTarget.protocol !== 'http:' && parsedTarget.protocol !== 'https:') {
+    const error = new Error('Unsupported download protocol.');
+    error.code = 'INVALID_DOWNLOAD_URL';
+    throw error;
+  }
+  const parsedApiBase = new URL(baseUrl || '/api/v1', browserOrigin);
+  const isApiOrigin = parsedTarget.origin === parsedApiBase.origin;
+
+  return {
+    targetUrl,
+    isApiOrigin,
+  };
 }
 
 export function configureAuthTransport({ getToken, onRefresh }) {
@@ -320,21 +360,46 @@ export async function uploadMultipartFile(folder, file, options = {}) {
   return result.payload;
 }
 
-export async function downloadAuthorizedFile(path, fallbackFilename) {
-  const token = tokenAccessor();
-  const headers = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+export async function downloadAuthorizedFile(path, fallbackFilename, options = {}) {
+  const { baseUrl = API_BASE_URL } = options;
+  const { targetUrl, isApiOrigin } = resolveAuthorizedDownloadTarget(path, baseUrl);
+
+  const executeAttempt = () => {
+    const headers = {};
+    if (isApiOrigin) {
+      const token = tokenAccessor();
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+    return fetch(targetUrl, {
+      method: 'GET',
+      credentials: isApiOrigin ? 'include' : 'omit',
+      headers,
+    });
+  };
+
+  let response = await executeAttempt();
+  if (response.status === 401 && isApiOrigin && refreshHandler) {
+    if (!refreshInFlight) {
+      refreshInFlight = refreshHandler().finally(() => {
+        refreshInFlight = null;
+      });
+    }
+    const refreshedToken = await refreshInFlight;
+    if (refreshedToken) {
+      response = await executeAttempt();
+    }
   }
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'GET',
-    credentials: 'include',
-    headers,
-  });
+
   if (!response.ok) {
-    const payload = await response.json().catch(() => null);
+    const contentType = response.headers?.get?.('content-type') || '';
+    const payload = contentType.includes('application/json')
+      ? await response.json().catch(() => null)
+      : null;
     const error = new Error(payload?.message || 'Download failed');
     error.status = response.status;
+    error.code = payload?.code || 'DOWNLOAD_ERROR';
     throw error;
   }
   const blob = await response.blob();

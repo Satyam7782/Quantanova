@@ -4,6 +4,8 @@ import { authService } from '../services/authService';
 
 export const AuthContext = createContext(null);
 
+export const SESSION_HINT_KEY = 'qn_session_hint';
+
 const ADMIN_ROLES = new Set([
   'SUPER_ADMIN',
   'PRESIDENT',
@@ -13,11 +15,55 @@ const ADMIN_ROLES = new Set([
   'MEDIA_ADMIN',
 ]);
 
+export function hasSessionHint() {
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_HINT_KEY) === '1') {
+      return true;
+    }
+  } catch {
+    // Ignore storage restriction errors in sandboxed contexts
+  }
+  if (typeof document !== 'undefined') {
+    return document.cookie.split('; ').some((entry) => entry === `${SESSION_HINT_KEY}=1`);
+  }
+  return false;
+}
+
+export function setSessionHint() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(SESSION_HINT_KEY, '1');
+    }
+  } catch {
+    // Ignore storage restriction errors
+  }
+  if (typeof document !== 'undefined') {
+    const secureSuffix =
+      typeof window !== 'undefined' && window.location?.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${SESSION_HINT_KEY}=1; Path=/; SameSite=Lax; Max-Age=604800${secureSuffix}`;
+  }
+}
+
+export function clearSessionHint() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Ignore storage restriction errors
+  }
+  if (typeof document !== 'undefined') {
+    document.cookie = `${SESSION_HINT_KEY}=; Path=/; SameSite=Lax; Max-Age=0`;
+  }
+}
+
 export function AuthProvider({ children }) {
   // Tokens remain strictly in React memory; HttpOnly refresh cookies handle session continuity.
+  // A non-sensitive session hint avoids wasted /auth/csrf + /auth/refresh calls for anonymous visitors.
   const [user, setUser] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
-  const [initializing, setInitializing] = useState(true);
+  const [initializing, setInitializing] = useState(() => hasSessionHint());
+  const [sessionChecked, setSessionChecked] = useState(() => !hasSessionHint());
   const tokenRef = useRef(null);
 
   const applySession = useCallback((authData) => {
@@ -26,6 +72,10 @@ export function AuthProvider({ children }) {
     tokenRef.current = nextToken;
     setAccessToken(nextToken);
     setUser(nextUser);
+    if (nextToken && nextUser) {
+      setSessionHint();
+    }
+    setSessionChecked(true);
     return nextToken;
   }, []);
 
@@ -33,6 +83,8 @@ export function AuthProvider({ children }) {
     tokenRef.current = null;
     setAccessToken(null);
     setUser(null);
+    clearSessionHint();
+    setSessionChecked(true);
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -45,6 +97,13 @@ export function AuthProvider({ children }) {
     }
   }, [applySession, clearSession]);
 
+  const ensureSession = useCallback(async () => {
+    if (tokenRef.current) {
+      return tokenRef.current;
+    }
+    return refreshSession();
+  }, [refreshSession]);
+
   useEffect(() => {
     configureAuthTransport({
       getToken: () => tokenRef.current,
@@ -53,6 +112,10 @@ export function AuthProvider({ children }) {
   }, [refreshSession]);
 
   useEffect(() => {
+    if (!hasSessionHint()) {
+      setInitializing(false);
+      return undefined;
+    }
     let mounted = true;
     refreshSession().finally(() => {
       if (mounted) setInitializing(false);
@@ -103,17 +166,19 @@ export function AuthProvider({ children }) {
       user,
       accessToken,
       initializing,
+      sessionChecked,
       isAuthenticated: Boolean(user && accessToken),
       isAdmin: Boolean(user?.role && ADMIN_ROLES.has(user.role)),
       login,
       register,
       logout,
       refreshSession,
+      ensureSession,
       refreshProfile,
       setSession: (nextUser, nextToken) => applySession({ user: nextUser, accessToken: nextToken }),
       clearSession,
     }),
-    [user, accessToken, initializing, login, register, logout, refreshSession, refreshProfile, applySession, clearSession],
+    [user, accessToken, initializing, sessionChecked, login, register, logout, refreshSession, ensureSession, refreshProfile, applySession, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,7 +1,6 @@
 import { Instagram, Linkedin, Mail } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { publicService } from '../../services/publicService';
+import { usePublicConfig } from '../../contexts/PublicConfigContext';
 import { CLUB_IDENTITY, PUBLIC_SECTIONS, resolveOfficialContact } from '../../utils/constants';
 import { CircuitCorners } from '../quantum/CircuitCorners';
 import { ClubEmblem } from '../quantum/ClubEmblem';
@@ -9,22 +8,7 @@ import { ClubEmblem } from '../quantum/ClubEmblem';
 export function Footer() {
   const firstHalf = PUBLIC_SECTIONS.slice(0, 6);
   const secondHalf = PUBLIC_SECTIONS.slice(6);
-  const [siteSettings, setSiteSettings] = useState({});
-
-  useEffect(() => {
-    let mounted = true;
-    publicService
-      .getPublicConfig()
-      .then((res) => {
-        if (mounted && res?.data?.siteSettings) {
-          setSiteSettings(res.data.siteSettings);
-        }
-      })
-      .catch(() => null);
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { siteSettings } = usePublicConfig();
 
   const {
     email: contactEmail,

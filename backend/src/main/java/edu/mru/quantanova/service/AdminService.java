@@ -1,5 +1,7 @@
 package edu.mru.quantanova.service;
 
+import edu.mru.quantanova.config.AfterCommitCacheInvalidator;
+import edu.mru.quantanova.config.CacheConfig;
 import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.admin.AdminDtos.AdminDashboardStatsDto;
 import edu.mru.quantanova.dto.admin.AdminDtos.AuditLogDto;
@@ -31,6 +33,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -50,6 +55,12 @@ public class AdminService {
     private final AuditLogRepository auditLogRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
+    private AfterCommitCacheInvalidator cacheInvalidator;
+
+    @Autowired(required = false)
+    public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
+        this.cacheInvalidator = cacheInvalidator;
+    }
 
     public AdminService(
             UserRepository userRepository,
@@ -95,21 +106,28 @@ public class AdminService {
     @org.springframework.beans.factory.annotation.Value("${app.mail.host:}")
     private String mailHost = "";
 
+    @Cacheable(cacheNames = CacheConfig.CACHE_PUBLIC_CONFIG, key = "'default'")
     @Transactional(readOnly = true)
     public PublicConfigDto getPublicConfig() {
-        boolean feeEnabled = getBooleanSetting("membership_fee_enabled", false);
-        String feeAmount = getStringSetting("membership_fee_amount_inr", "500");
-        boolean regOpen = getBooleanSetting("public_registration_open", true);
+        Map<String, String> settings = settingRepository.findAll().stream()
+                .collect(Collectors.toMap(
+                        SystemSetting::getSettingKey,
+                        s -> s.getSettingValue() != null ? s.getSettingValue() : "",
+                        (first, second) -> second));
+
+        boolean feeEnabled = getBooleanSetting(settings, "membership_fee_enabled", false);
+        String feeAmount = getStringSetting(settings, "membership_fee_amount_inr", "500");
+        boolean regOpen = getBooleanSetting(settings, "public_registration_open", true);
         boolean mailDeliveryEnabled = mailEnabled && mailHost != null && !mailHost.isBlank();
 
         Map<String, String> siteSettings = new LinkedHashMap<>();
-        siteSettings.put("officialContactEmail", getStringSetting("official_contact_email", "quantanova@mru.edu.in"));
-        siteSettings.put("officialContactPhone", getStringSetting("official_contact_phone", "+91-000-000-0000 (Official Placeholder)"));
-        siteSettings.put("socialLinkedinUrl", getStringSetting("social_linkedin_url", ""));
-        siteSettings.put("socialGithubUrl", getStringSetting("social_github_url", ""));
-        siteSettings.put("socialInstagramUrl", getStringSetting("social_instagram_url", ""));
+        siteSettings.put("officialContactEmail", getStringSetting(settings, "official_contact_email", "quantanova@mru.edu.in"));
+        siteSettings.put("officialContactPhone", getStringSetting(settings, "official_contact_phone", "+91-000-000-0000 (Official Placeholder)"));
+        siteSettings.put("socialLinkedinUrl", getStringSetting(settings, "social_linkedin_url", ""));
+        siteSettings.put("socialGithubUrl", getStringSetting(settings, "social_github_url", ""));
+        siteSettings.put("socialInstagramUrl", getStringSetting(settings, "social_instagram_url", ""));
         siteSettings.put("homepageAnnouncementBanner", getStringSetting(
-                "homepage_announcement_banner", "INNOVATE. RESEARCH. COLLABORATE. LEAD. — Building the Future, Together."));
+                settings, "homepage_announcement_banner", "INNOVATE. RESEARCH. COLLABORATE. LEAD. — Building the Future, Together."));
 
         return new PublicConfigDto(
                 feeEnabled,
@@ -179,6 +197,9 @@ public class AdminService {
         SystemSetting saved = settingRepository.save(setting);
         auditService.record(actor, "SYSTEM_SETTING_UPDATED", "system_settings", key,
                 "{\"value\":\"" + saved.getSettingValue().replace("\"", "") + "\"}");
+        if (cacheInvalidator != null) {
+            cacheInvalidator.evictAfterCommit(CacheConfig.CACHE_PUBLIC_CONFIG, CacheConfig.CACHE_HEALTH_STATUS);
+        }
         return mapper.toSettingDto(saved);
     }
 
@@ -199,7 +220,7 @@ public class AdminService {
         if (!eventRepository.existsById(eventId)) {
             throw new ResourceNotFoundException("Event not found");
         }
-        List<EventRegistration> regs = registrationRepository.findByEventIdOrderByRegisteredAtAsc(eventId);
+        List<EventRegistration> regs = registrationRepository.findByEventIdWithDetailsOrderByRegisteredAtAsc(eventId);
         StringBuilder sb = new StringBuilder("RegistrationID,ParticipantName,StudentID,Email,Type,TeamName,Status,Attendance,RegisteredAt\n");
         for (EventRegistration r : regs) {
             sb.append(r.getId()).append(',')
@@ -217,9 +238,7 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public String exportMembersCsv(MemberStatus status) {
-        List<Member> members = status != null
-                ? memberRepository.searchMembers(status, null, null, Pageable.unpaged()).getContent()
-                : memberRepository.findAll();
+        List<Member> members = memberRepository.findAllWithUserByStatus(status);
         StringBuilder sb = new StringBuilder("MembershipCode,FullName,StudentID,Email,Department,Category,Status,JoinedDate,ValidUntil\n");
         for (Member m : members) {
             sb.append(csvCell(m.getMembershipCode())).append(',')
@@ -241,8 +260,14 @@ public class AdminService {
                 .orElse(fallback);
     }
 
-    private String getStringSetting(String key, String fallback) {
-        return settingRepository.findById(key).map(SystemSetting::getSettingValue).orElse(fallback);
+    private static boolean getBooleanSetting(Map<String, String> settings, String key, boolean fallback) {
+        String raw = settings.get(key);
+        return raw != null && !raw.isBlank() ? Boolean.parseBoolean(raw) : fallback;
+    }
+
+    private static String getStringSetting(Map<String, String> settings, String key, String fallback) {
+        String raw = settings.get(key);
+        return raw != null ? raw : fallback;
     }
 
     private static String csvCell(String raw) {

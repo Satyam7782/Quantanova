@@ -1,5 +1,11 @@
 import { apiRequest } from './apiClient';
 
+let publicConfigInFlight = null;
+
+export function resetPublicConfigInFlight() {
+  publicConfigInFlight = null;
+}
+
 function extractListItems(response) {
   const data = response?.data;
   if (Array.isArray(data)) return data;
@@ -37,7 +43,14 @@ export const publicService = {
   getAchievements: (sampleItems) => fetchWithSampleFallback('/achievements', sampleItems),
   getResources: (sampleItems) => fetchWithSampleFallback('/resources', sampleItems),
   getGallery: (sampleItems) => fetchWithSampleFallback('/gallery', sampleItems),
-  getPublicConfig: () => apiRequest('/admin/public-config', { skipAuthRetry: true }),
+  getPublicConfig: () => {
+    if (!publicConfigInFlight) {
+      publicConfigInFlight = apiRequest('/admin/public-config', { skipAuthRetry: true }).finally(() => {
+        publicConfigInFlight = null;
+      });
+    }
+    return publicConfigInFlight;
+  },
   submitContact: (payload) =>
     apiRequest('/contact', {
       method: 'POST',

@@ -193,6 +193,7 @@ export function GalleryPage() {
               <video
                 src={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 controls
+                preload="metadata"
                 className="max-h-[68vh] w-full rounded-xl border border-[#D4AF37]/25 bg-[#000000] object-contain"
               />
             ) : !isVideoMedia(activeMedia) && (activeMedia.filePath || activeMedia.imageUrl) ? (

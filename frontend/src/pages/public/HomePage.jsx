@@ -27,6 +27,7 @@ import {
 } from '../../components/ui';
 import { ABOUT_CONTENT, DOMAIN_DETAILS, MEMBERSHIP_CONTENT } from '../../data/publicContent';
 import { SAMPLE_ACHIEVEMENTS, SAMPLE_PROJECTS } from '../../data/sampleData';
+import { usePublicConfig } from '../../contexts/PublicConfigContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { CLUB_IDENTITY, resolveOfficialContact } from '../../utils/constants';
@@ -72,7 +73,7 @@ export function HomePage() {
   const [eventsState, setEventsState] = useState({ items: [], status: 'loading', error: '' });
   const [projectsState, setProjectsState] = useState({ items: [], source: 'api', loading: true });
   const [achievementsState, setAchievementsState] = useState({ items: [], source: 'api', loading: true });
-  const [siteSettings, setSiteSettings] = useState({});
+  const { siteSettings } = usePublicConfig();
 
   const mountedRef = useRef(true);
   const eventsAbortRef = useRef(null);
@@ -128,8 +129,7 @@ export function HomePage() {
     Promise.allSettled([
       publicService.getProjects(SAMPLE_PROJECTS),
       publicService.getAchievements(SAMPLE_ACHIEVEMENTS),
-      publicService.getPublicConfig(),
-    ]).then(([projResult, achResult, configResult]) => {
+    ]).then(([projResult, achResult]) => {
       if (!mountedRef.current) return;
       if (projResult.status === 'fulfilled' && projResult.value) {
         setProjectsState({ items: projResult.value.items, source: projResult.value.source, loading: false });
@@ -140,9 +140,6 @@ export function HomePage() {
         setAchievementsState({ items: achResult.value.items, source: achResult.value.source, loading: false });
       } else {
         setAchievementsState({ items: SAMPLE_ACHIEVEMENTS, source: 'sample', loading: false });
-      }
-      if (configResult.status === 'fulfilled' && configResult.value?.data?.siteSettings) {
-        setSiteSettings(configResult.value.data.siteSettings);
       }
     });
 

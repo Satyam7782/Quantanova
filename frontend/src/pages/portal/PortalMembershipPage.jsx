@@ -17,10 +17,10 @@ import {
   Select,
   Textarea,
 } from '../../components/ui';
+import { usePublicConfig } from '../../contexts/PublicConfigContext';
 import { useAuth } from '../../hooks/useAuth';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
-import { publicService } from '../../services/publicService';
 import { studentService } from '../../services/studentService';
 
 const CATEGORIES = [
@@ -37,13 +37,13 @@ export function PortalMembershipPage() {
   });
 
   const { user, refreshProfile } = useAuth();
+  const { membershipFeeEnabled: feeEnabled } = usePublicConfig();
   const { addToast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [applications, setApplications] = useState([]);
   const [membership, setMembership] = useState(null);
-  const [feeEnabled, setFeeEnabled] = useState(false);
 
   const [form, setForm] = useState({
     fullName: user?.fullName || '',
@@ -64,14 +64,12 @@ export function PortalMembershipPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const [appsRes, memRes, cfgRes] = await Promise.all([
+      const [appsRes, memRes] = await Promise.all([
         studentService.getMyApplications(),
         studentService.getMyMembership().catch(() => null),
-        publicService.getPublicConfig().catch(() => null),
       ]);
       setApplications(appsRes?.data || []);
       setMembership(memRes?.data || null);
-      setFeeEnabled(Boolean(cfgRes?.data?.membershipFeeEnabled));
     } catch (err) {
       setLoadError(err?.message || 'Unable to load membership data.');
     } finally {

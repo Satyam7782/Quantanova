@@ -19,6 +19,7 @@ import {
   Textarea,
 } from '../../components/ui';
 import { CONTACT_INFO } from '../../data/publicContent';
+import { usePublicConfig } from '../../contexts/PublicConfigContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { publicService } from '../../services/publicService';
@@ -47,27 +48,13 @@ export function ContactPage() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [siteSettings, setSiteSettings] = useState({});
+  const { siteSettings } = usePublicConfig();
 
   useEffect(() => {
     if (searchParams.get('type') === 'collaboration') {
       setInquiryType('collaboration');
     }
   }, [searchParams]);
-
-  useEffect(() => {
-    let mounted = true;
-    publicService
-      .getPublicConfig()
-      .then((res) => {
-        if (!mounted || !res?.data?.siteSettings) return;
-        setSiteSettings(res.data.siteSettings);
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const {
     email: officialEmail,

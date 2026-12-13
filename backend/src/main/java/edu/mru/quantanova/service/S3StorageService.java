@@ -9,6 +9,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -76,6 +78,10 @@ public class S3StorageService implements StorageService {
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(accessKey.trim(), secretKey.trim())))
                 .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(pathStyleAccess).build())
+                .overrideConfiguration(ClientOverrideConfiguration.builder()
+                        .apiCallAttemptTimeout(Duration.ofSeconds(15))
+                        .apiCallTimeout(Duration.ofSeconds(45))
+                        .build())
                 .build();
     }
 
@@ -178,11 +184,14 @@ public class S3StorageService implements StorageService {
 
     @Override
     public StorageRangeSlice loadRange(String folder, String filename, long start, long end) {
+        long totalLength = contentLength(folder, filename);
+        return loadRange(folder, filename, totalLength, start, end);
+    }
+
+    @Override
+    public StorageRangeSlice loadRange(String folder, String filename, long totalLength, long start, long end) {
         String key = validatedKey(folder, filename);
         try {
-            HeadObjectResponse head = s3Client.headObject(
-                    HeadObjectRequest.builder().bucket(bucket).key(key).build());
-            long totalLength = head.contentLength() != null ? head.contentLength() : 0L;
             long clampedEnd = Math.min(end, Math.max(0L, totalLength - 1));
             long sliceLength = Math.max(0L, clampedEnd - start + 1);
             ResponseInputStream<GetObjectResponse> stream = s3Client.getObject(

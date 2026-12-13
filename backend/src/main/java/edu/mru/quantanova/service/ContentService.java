@@ -1,5 +1,7 @@
 package edu.mru.quantanova.service;
 
+import edu.mru.quantanova.config.AfterCommitCacheInvalidator;
+import edu.mru.quantanova.config.CacheConfig;
 import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.content.ContentDtos.AchievementDto;
 import edu.mru.quantanova.dto.content.ContentDtos.AchievementRequest;
@@ -41,6 +43,8 @@ import edu.mru.quantanova.security.RolePermissions;
 import edu.mru.quantanova.security.RolePermissions.Permission;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -61,6 +65,18 @@ public class ContentService {
     private final DomainMapper mapper;
     private final AuditService auditService;
     private final StorageService storageService;
+    private AfterCommitCacheInvalidator cacheInvalidator;
+
+    @Autowired(required = false)
+    public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
+        this.cacheInvalidator = cacheInvalidator;
+    }
+
+    private void evictCachesAfterCommit(String... cacheNames) {
+        if (cacheInvalidator != null) {
+            cacheInvalidator.evictAfterCommit(cacheNames);
+        }
+    }
 
     public ContentService(
             TechnologyDomainRepository domainRepository,
@@ -90,6 +106,7 @@ public class ContentService {
     }
 
     // --- Domains ---
+    @Cacheable(cacheNames = CacheConfig.CACHE_DOMAINS, key = "'active'")
     @Transactional(readOnly = true)
     public List<TechnologyDomainDto> listDomains() {
         return domainRepository.findByActiveTrueOrderByDisplayOrderAsc().stream()
@@ -98,6 +115,11 @@ public class ContentService {
     }
 
     // --- Projects ---
+    @Cacheable(
+            cacheNames = CacheConfig.CACHE_PUBLIC_PROJECTS,
+            key = "{#domainSlug, #status, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString()}",
+            condition = "#publishedOnly && (#q == null || #q.isBlank())"
+    )
     @Transactional(readOnly = true)
     public PagedResponse<ProjectDto> listProjects(
             boolean publishedOnly, String domainSlug, ProjectStatus status, String q, Pageable pageable) {
@@ -112,7 +134,7 @@ public class ContentService {
 
     @Transactional(readOnly = true)
     public ProjectDto getProject(Long id, boolean includeUnpublished) {
-        Project project = projectRepository.findById(id)
+        Project project = projectRepository.findByIdWithDomain(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
         if (!project.isPublished() && !includeUnpublished) {
             throw new ResourceNotFoundException("Project not found");
@@ -140,6 +162,7 @@ public class ContentService {
         }
         Project saved = projectRepository.save(p);
         auditService.record(actor, "PROJECT_CREATED", "projects", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_PROJECTS);
         return mapper.toProjectDto(saved);
     }
 
@@ -157,6 +180,7 @@ public class ContentService {
         }
         Project saved = projectRepository.save(p);
         auditService.record(actor, "PROJECT_UPDATED", "projects", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_PROJECTS);
         return mapper.toProjectDto(saved);
     }
 
@@ -172,6 +196,7 @@ public class ContentService {
         Project saved = projectRepository.save(p);
         auditService.record(actor, published ? "PROJECT_PUBLISHED" : "PROJECT_UNPUBLISHED",
                 "projects", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_PROJECTS);
         return mapper.toProjectDto(saved);
     }
 
@@ -183,6 +208,7 @@ public class ContentService {
         storageService.deleteIfStoredLocally(p.getImageUrl());
         projectRepository.delete(p);
         auditService.record(actor, "PROJECT_DELETED", "projects", projectId.toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_PROJECTS);
     }
 
     private static void applyProjectFields(Project p, ProjectRequest request) {
@@ -228,6 +254,7 @@ public class ContentService {
             "General"
     );
 
+    @Cacheable(cacheNames = CacheConfig.CACHE_COMMITTEE, key = "#includeInactive")
     @Transactional(readOnly = true)
     public List<CommitteeMemberDto> listCommittee(boolean includeInactive) {
         List<CommitteeMember> list = includeInactive
@@ -243,6 +270,7 @@ public class ContentService {
         applyCommitteeFields(cm, request, null, null);
         CommitteeMember saved = committeeRepository.save(cm);
         auditService.record(actor, "COMMITTEE_CREATED", "committee_members", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_COMMITTEE);
         return mapper.toCommitteeDto(saved);
     }
 
@@ -254,6 +282,7 @@ public class ContentService {
         applyCommitteeFields(cm, request, cm.getDesignation(), cm.getDomainFocus());
         CommitteeMember saved = committeeRepository.save(cm);
         auditService.record(actor, "COMMITTEE_UPDATED", "committee_members", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_COMMITTEE);
         return mapper.toCommitteeDto(saved);
     }
 
@@ -265,6 +294,7 @@ public class ContentService {
         storageService.deleteIfStoredLocally(cm.getPhotoUrl());
         committeeRepository.delete(cm);
         auditService.record(actor, "COMMITTEE_DELETED", "committee_members", id.toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_COMMITTEE);
     }
 
     private void applyCommitteeFields(
@@ -320,6 +350,11 @@ public class ContentService {
     }
 
     // --- Achievements ---
+    @Cacheable(
+            cacheNames = CacheConfig.CACHE_PUBLIC_ACHIEVEMENTS,
+            key = "{#category, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString()}",
+            condition = "#publishedOnly && (#q == null || #q.isBlank())"
+    )
     @Transactional(readOnly = true)
     public PagedResponse<AchievementDto> listAchievements(
             boolean publishedOnly, String category, String q, Pageable pageable) {
@@ -339,6 +374,7 @@ public class ContentService {
         a.setPublished(request.published() == null || request.published());
         Achievement saved = achievementRepository.save(a);
         auditService.record(actor, "ACHIEVEMENT_CREATED", "achievements", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_ACHIEVEMENTS);
         return mapper.toAchievementDto(saved);
     }
 
@@ -353,6 +389,7 @@ public class ContentService {
         }
         Achievement saved = achievementRepository.save(a);
         auditService.record(actor, "ACHIEVEMENT_UPDATED", "achievements", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_ACHIEVEMENTS);
         return mapper.toAchievementDto(saved);
     }
 
@@ -365,6 +402,7 @@ public class ContentService {
         Achievement saved = achievementRepository.save(a);
         auditService.record(actor, published ? "ACHIEVEMENT_PUBLISHED" : "ACHIEVEMENT_UNPUBLISHED",
                 "achievements", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_ACHIEVEMENTS);
         return mapper.toAchievementDto(saved);
     }
 
@@ -376,6 +414,7 @@ public class ContentService {
         }
         achievementRepository.deleteById(id);
         auditService.record(actor, "ACHIEVEMENT_DELETED", "achievements", id.toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_ACHIEVEMENTS);
     }
 
     private static void applyAchievementFields(Achievement a, AchievementRequest request) {
@@ -388,6 +427,7 @@ public class ContentService {
     }
 
     // --- Announcements ---
+    @Cacheable(cacheNames = CacheConfig.CACHE_ANNOUNCEMENTS, key = "'active'")
     @Transactional(readOnly = true)
     public List<AnnouncementDto> listActiveAnnouncements() {
         return announcementRepository.findActivePublished(Instant.now()).stream()
@@ -415,6 +455,7 @@ public class ContentService {
         a.setCreatedBy(actor);
         Announcement saved = announcementRepository.save(a);
         auditService.record(actor, "ANNOUNCEMENT_CREATED", "announcements", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_ANNOUNCEMENTS);
         return mapper.toAnnouncementDto(saved);
     }
 
@@ -433,6 +474,7 @@ public class ContentService {
         a.setExpiresAt(request.expiresAt());
         Announcement saved = announcementRepository.save(a);
         auditService.record(actor, "ANNOUNCEMENT_UPDATED", "announcements", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_ANNOUNCEMENTS);
         return mapper.toAnnouncementDto(saved);
     }
 
@@ -448,6 +490,7 @@ public class ContentService {
         }
         Announcement saved = announcementRepository.save(a);
         auditService.record(actor, "ANNOUNCEMENT_STATE_UPDATED", "announcements", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_ANNOUNCEMENTS);
         return mapper.toAnnouncementDto(saved);
     }
 
@@ -459,9 +502,14 @@ public class ContentService {
         }
         announcementRepository.deleteById(id);
         auditService.record(actor, "ANNOUNCEMENT_DELETED", "announcements", id.toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_ANNOUNCEMENTS);
     }
 
     // --- Gallery ---
+    @Cacheable(
+            cacheNames = CacheConfig.CACHE_PUBLIC_GALLERY,
+            key = "{#category, #albumName, #mediaType, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString()}"
+    )
     @Transactional(readOnly = true)
     public PagedResponse<GalleryItemDto> listGallery(String category, String albumName, String mediaType, Pageable pageable) {
         Page<GalleryItem> page = galleryRepository.searchGallery(
@@ -490,6 +538,7 @@ public class ContentService {
         applyGalleryFields(item, request, null);
         GalleryItem saved = galleryRepository.save(item);
         auditService.record(actor, "GALLERY_CREATED", "gallery", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_GALLERY);
         return mapper.toGalleryDto(saved);
     }
 
@@ -501,6 +550,7 @@ public class ContentService {
         applyGalleryFields(item, request, item.getCategory());
         GalleryItem saved = galleryRepository.save(item);
         auditService.record(actor, "GALLERY_UPDATED", "gallery", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_GALLERY);
         return mapper.toGalleryDto(saved);
     }
 
@@ -513,6 +563,7 @@ public class ContentService {
         storageService.deleteIfStoredLocally(item.getFilePath());
         galleryRepository.delete(item);
         auditService.record(actor, "GALLERY_DELETED", "gallery", id.toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_GALLERY);
     }
 
     private void applyGalleryFields(GalleryItem item, GalleryRequest request, String existingCategory) {
@@ -552,6 +603,11 @@ public class ContentService {
     }
 
     // --- Resources ---
+    @Cacheable(
+            cacheNames = CacheConfig.CACHE_PUBLIC_RESOURCES,
+            key = "{#domainSlug, #includeMembersOnly, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString()}",
+            condition = "#publishedOnly && (#q == null || #q.isBlank())"
+    )
     @Transactional(readOnly = true)
     public PagedResponse<ResourceDto> listResources(
             boolean publishedOnly, String domainSlug, boolean includeMembersOnly, String q, Pageable pageable) {
@@ -575,6 +631,7 @@ public class ContentService {
         r.setPublished(request.published() == null || request.published());
         LearningResource saved = resourceRepository.save(r);
         auditService.record(actor, "RESOURCE_CREATED", "resources", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_RESOURCES);
         return mapper.toResourceDto(saved);
     }
 
@@ -592,6 +649,7 @@ public class ContentService {
         }
         LearningResource saved = resourceRepository.save(r);
         auditService.record(actor, "RESOURCE_UPDATED", "resources", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_RESOURCES);
         return mapper.toResourceDto(saved);
     }
 
@@ -604,6 +662,7 @@ public class ContentService {
         LearningResource saved = resourceRepository.save(r);
         auditService.record(actor, published ? "RESOURCE_PUBLISHED" : "RESOURCE_UNPUBLISHED",
                 "resources", saved.getId().toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_RESOURCES);
         return mapper.toResourceDto(saved);
     }
 
@@ -615,6 +674,7 @@ public class ContentService {
         storageService.deleteIfStoredLocally(r.getFilePath());
         resourceRepository.delete(r);
         auditService.record(actor, "RESOURCE_DELETED", "resources", id.toString(), null);
+        evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_RESOURCES);
     }
 
     private static void applyResourceFields(LearningResource r, ResourceRequest request) {

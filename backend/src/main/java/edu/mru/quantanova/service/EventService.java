@@ -1,5 +1,7 @@
 package edu.mru.quantanova.service;
 
+import edu.mru.quantanova.config.AfterCommitCacheInvalidator;
+import edu.mru.quantanova.config.CacheConfig;
 import edu.mru.quantanova.dto.PagedResponse;
 import edu.mru.quantanova.dto.event.EventDtos.BulkAttendanceRequest;
 import edu.mru.quantanova.dto.event.EventDtos.EventAttendanceReportDto;
@@ -30,8 +32,13 @@ import edu.mru.quantanova.repository.TeamRepository;
 import edu.mru.quantanova.repository.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -48,6 +55,18 @@ public class EventService {
     private final UserRepository userRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
+    private AfterCommitCacheInvalidator cacheInvalidator;
+
+    @Autowired(required = false)
+    public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
+        this.cacheInvalidator = cacheInvalidator;
+    }
+
+    private void evictPublicEventsAfterCommit() {
+        if (cacheInvalidator != null) {
+            cacheInvalidator.evictAfterCommit(CacheConfig.CACHE_PUBLIC_EVENTS);
+        }
+    }
 
     public EventService(
             EventRepository eventRepository,
@@ -66,6 +85,11 @@ public class EventService {
         this.auditService = auditService;
     }
 
+    @Cacheable(
+            cacheNames = CacheConfig.CACHE_PUBLIC_EVENTS,
+            key = "{#status, #regStatus, #teamOnly, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString()}",
+            condition = "!#includeDrafts && (#q == null || #q.isBlank())"
+    )
     @Transactional(readOnly = true)
     public PagedResponse<EventDto> listEvents(
             boolean includeDrafts,
@@ -76,8 +100,21 @@ public class EventService {
             Pageable pageable) {
         String cleanQuery = q != null ? q.trim() : null;
         Page<Event> page = eventRepository.searchEvents(includeDrafts, status, regStatus, teamOnly, cleanQuery, pageable);
+        Map<Long, Long> registeredCounts = loadRegisteredCounts(page.getContent());
         return PagedResponse.from(page.map(e -> mapper.toEventDto(
-                e, registrationRepository.countByEventIdAndStatus(e.getId(), EventRegistrationStatus.REGISTERED))));
+                e, registeredCounts.getOrDefault(e.getId(), 0L))));
+    }
+
+    private Map<Long, Long> loadRegisteredCounts(List<Event> events) {
+        if (events.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Long> eventIds = events.stream().map(Event::getId).toList();
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : registrationRepository.countByEventIdsAndStatus(eventIds, EventRegistrationStatus.REGISTERED)) {
+            counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+        }
+        return counts;
     }
 
     @Transactional(readOnly = true)
@@ -112,6 +149,7 @@ public class EventService {
         event.setCreatedBy(creator);
         Event saved = eventRepository.save(event);
         auditService.record(creator, "EVENT_CREATED", "events", saved.getId().toString(), null);
+        evictPublicEventsAfterCommit();
         return mapper.toEventDto(saved, 0L);
     }
 
@@ -141,6 +179,7 @@ public class EventService {
         }
         Event saved = eventRepository.save(event);
         auditService.record(actor, "EVENT_UPDATED", "events", saved.getId().toString(), null);
+        evictPublicEventsAfterCommit();
         return mapper.toEventDto(saved, count);
     }
 
@@ -154,6 +193,7 @@ public class EventService {
         event.setRegistrationStatus(RegistrationStatus.CLOSED);
         eventRepository.save(event);
         auditService.record(actor, "EVENT_CANCELLED", "events", event.getId().toString(), null);
+        evictPublicEventsAfterCommit();
     }
 
     @Transactional
@@ -193,6 +233,7 @@ public class EventService {
         }
 
         auditService.record(user, "EVENT_REGISTERED_INDIVIDUAL", "event_registrations", saved.getId().toString(), null);
+        evictPublicEventsAfterCommit();
         return mapper.toRegistrationDto(saved);
     }
 
@@ -272,12 +313,13 @@ public class EventService {
             event.setRegistrationStatus(RegistrationStatus.OPEN);
             eventRepository.save(event);
         }
+        evictPublicEventsAfterCommit();
         return mapper.toRegistrationDto(saved);
     }
 
     @Transactional(readOnly = true)
     public List<EventRegistrationDto> getMyRegistrations(Long userId) {
-        return registrationRepository.findByUserIdOrderByRegisteredAtDesc(userId)
+        return registrationRepository.findByUserIdWithDetailsOrderByRegisteredAtDesc(userId)
                 .stream()
                 .map(mapper::toRegistrationDto)
                 .toList();
@@ -288,7 +330,7 @@ public class EventService {
         if (!eventRepository.existsById(eventId)) {
             throw new ResourceNotFoundException("Event not found");
         }
-        return registrationRepository.findByEventIdOrderByRegisteredAtAsc(eventId)
+        return registrationRepository.findByEventIdWithDetailsOrderByRegisteredAtAsc(eventId)
                 .stream()
                 .map(mapper::toRegistrationDto)
                 .toList();
