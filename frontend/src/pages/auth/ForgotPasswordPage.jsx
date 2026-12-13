@@ -1,6 +1,7 @@
 import { Info, KeyRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ServerStatusBanner } from '../../components/auth/ServerStatusBanner';
 import {
   Badge,
   Button,
@@ -14,9 +15,10 @@ import {
   FormField,
   Input,
 } from '../../components/ui';
+import { useBackendReadiness } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
-import { authService } from '../../services/authService';
+import { authService, formatAuthError } from '../../services/authService';
 import { publicService } from '../../services/publicService';
 
 export function ForgotPasswordPage() {
@@ -26,11 +28,13 @@ export function ForgotPasswordPage() {
   });
 
   const { addToast } = useToast();
+  const readiness = useBackendReadiness({ autoCheck: true });
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [serverError, setServerError] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [mailDeliveryEnabled, setMailDeliveryEnabled] = useState(null);
 
   useEffect(() => {
@@ -54,6 +58,7 @@ export function ForgotPasswordPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setServerError('');
     setSubmittedMsg('');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -61,14 +66,17 @@ export function ForgotPasswordPage() {
       return;
     }
     setError('');
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      await readiness.checkReady();
       const res = await authService.requestPasswordRecovery({ email: email.trim() });
       setSubmittedMsg(res?.message || 'Recovery request logged.');
       addToast({ title: 'Recovery Request Logged', message: 'Check with club administration if email delivery is disabled.', tone: 'info' });
     } catch (err) {
-      setServerError(err?.message || 'Unable to submit recovery request.');
+      setServerError(formatAuthError(err, 'Unable to submit recovery request.'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -86,6 +94,12 @@ export function ForgotPasswordPage() {
           </CardHeader>
 
           <CardContent className="space-y-4">
+            <ServerStatusBanner
+              status={readiness.status}
+              message={readiness.message}
+              readyText="Server ready."
+              onRetry={readiness.retryReadiness}
+            />
             {mailDeliveryEnabled === false && (
               <div
                 role="status"

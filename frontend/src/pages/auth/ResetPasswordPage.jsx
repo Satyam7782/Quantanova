@@ -1,6 +1,7 @@
 import { KeyRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ServerStatusBanner } from '../../components/auth/ServerStatusBanner';
 import {
   Badge,
   Button,
@@ -14,9 +15,10 @@ import {
   FormField,
   Input,
 } from '../../components/ui';
+import { useBackendReadiness } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
-import { authService } from '../../services/authService';
+import { authService, formatAuthError } from '../../services/authService';
 
 function extractResetToken(rawValue) {
   const cleaned = String(rawValue || '')
@@ -55,6 +57,7 @@ export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const readiness = useBackendReadiness({ autoCheck: true });
 
   const urlToken = searchParams.get('token') || '';
   const [token, setToken] = useState(() => extractResetToken(urlToken));
@@ -63,6 +66,7 @@ export function ResetPasswordPage() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (urlToken) {
@@ -72,6 +76,7 @@ export function ResetPasswordPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setServerError('');
     const normalizedToken = extractResetToken(token);
     const next = {};
@@ -81,14 +86,17 @@ export function ResetPasswordPage() {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      await readiness.checkReady();
       await authService.resetPassword({ token: normalizedToken, newPassword });
       addToast({ title: 'Password Reset', message: 'You may now sign in with your new password.', tone: 'success' });
       navigate('/login', { replace: true });
     } catch (err) {
-      setServerError(err?.message || 'Reset token is invalid or expired.');
+      setServerError(formatAuthError(err, 'Reset token is invalid or expired.'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -104,6 +112,12 @@ export function ResetPasswordPage() {
           </CardHeader>
 
           <CardContent className="space-y-4">
+            <ServerStatusBanner
+              status={readiness.status}
+              message={readiness.message}
+              readyText="Server ready."
+              onRetry={readiness.retryReadiness}
+            />
             {serverError && <ErrorState title="Reset Failed" message={serverError} />}
 
             <FormField label="Recovery Token" required error={errors.token}>

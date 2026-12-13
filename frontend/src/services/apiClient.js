@@ -1,5 +1,9 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
+export const DEFAULT_REQUEST_TIMEOUT_MS = 20000;
+export const AUTH_REQUEST_TIMEOUT_MS = 120000;
+export const CSRF_INIT_TIMEOUT_MS = 15000;
+
 let tokenAccessor = () => null;
 let refreshHandler = null;
 let refreshInFlight = null;
@@ -31,6 +35,10 @@ export function configureAuthTransport({ getToken, onRefresh }) {
   refreshHandler = onRefresh || null;
 }
 
+export function resetCsrfTokenCache() {
+  csrfTokenCache = null;
+}
+
 function getCookie(name) {
   if (typeof document === 'undefined') return null;
   const match = document.cookie
@@ -39,23 +47,92 @@ function getCookie(name) {
   return match ? decodeURIComponent(match.split('=')[1]) : null;
 }
 
-export async function ensureCsrfCookie() {
+function createAbortWithTimeout(timeoutMs, externalSignal) {
+  const controller = new AbortController();
+  let timedOut = false;
+  let timeoutId = null;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  if (timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
+  return {
+    signal: controller.signal,
+    hasTimedOut: () => timedOut,
+    cleanup: () => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    },
+  };
+}
+
+export async function ensureCsrfCookie(options = {}) {
+  const { required = false, timeoutMs = CSRF_INIT_TIMEOUT_MS, signal: externalSignal } = options;
   const cookieToken = getCookie('XSRF-TOKEN');
   if (cookieToken) {
     csrfTokenCache = cookieToken;
     return cookieToken;
   }
-  const response = await fetch(`${API_BASE_URL}/auth/csrf`, { credentials: 'include' }).catch(() => null);
-  if (response?.ok) {
-    const payload = await response.json().catch(() => null);
-    if (payload?.data?.token) {
-      csrfTokenCache = payload.data.token;
+
+  const abortGuard = createAbortWithTimeout(timeoutMs, externalSignal);
+  let response = null;
+  let fetchError = null;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/csrf`, {
+      credentials: 'include',
+      signal: abortGuard.signal,
+    });
+  } catch (err) {
+    fetchError = err;
+  } finally {
+    abortGuard.cleanup();
+  }
+
+  if (fetchError) {
+    if (required) {
+      const error = new Error(
+        abortGuard.hasTimedOut()
+          ? 'Timed out initializing security token. Please try again.'
+          : 'Unable to initialize security token with the server. Please check your connection and retry.',
+      );
+      error.code = abortGuard.hasTimedOut() ? 'CSRF_TIMEOUT' : 'CSRF_INIT_FAILED';
+      throw error;
     }
+    return csrfTokenCache;
+  }
+
+  if (!response?.ok) {
+    if (required) {
+      const error = new Error('Unable to initialize security token. Please try again.');
+      error.status = response?.status;
+      error.code = 'CSRF_INIT_FAILED';
+      throw error;
+    }
+    return csrfTokenCache;
+  }
+
+  const payload = await response.json().catch(() => null);
+  if (payload?.data?.token) {
+    csrfTokenCache = payload.data.token;
   }
   return getCookie('XSRF-TOKEN') || csrfTokenCache;
 }
-
-const DEFAULT_REQUEST_TIMEOUT_MS = 20000;
 
 export async function apiRequest(path, options = {}) {
   const {
@@ -87,26 +164,7 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const controller = new AbortController();
-  let timedOut = false;
-  let timeoutId = null;
-
-  const onExternalAbort = () => controller.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort();
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-    }
-  }
-
-  if (timeoutMs > 0) {
-    timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, timeoutMs);
-  }
-
+  const abortGuard = createAbortWithTimeout(timeoutMs, externalSignal);
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -114,10 +172,10 @@ export async function apiRequest(path, options = {}) {
       ...rest,
       method,
       headers: requestHeaders,
-      signal: controller.signal,
+      signal: abortGuard.signal,
     });
   } catch (err) {
-    if (timedOut) {
+    if (abortGuard.hasTimedOut()) {
       const timeoutError = new Error('Request timed out while waiting for the server. Please try again.');
       timeoutError.code = 'REQUEST_TIMEOUT';
       timeoutError.isTimeout = true;
@@ -125,12 +183,7 @@ export async function apiRequest(path, options = {}) {
     }
     throw err;
   } finally {
-    if (timeoutId !== null) {
-      clearTimeout(timeoutId);
-    }
-    if (externalSignal) {
-      externalSignal.removeEventListener('abort', onExternalAbort);
-    }
+    abortGuard.cleanup();
   }
 
   if (response.status === 401 && !skipAuthRetry && refreshHandler) {

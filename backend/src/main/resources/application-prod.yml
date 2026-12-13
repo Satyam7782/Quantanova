@@ -7,8 +7,11 @@ spring:
     url: ${DB_URL}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:10}
-      minimum-idle: ${DB_POOL_MIN:2}
+      minimum-idle: ${DB_POOL_MIN:1}
       connection-timeout: 20000
+      max-lifetime: 150000
+      keepalive-time: 60000
+      validation-timeout: 5000
   jpa:
     show-sql: false
     open-in-view: false

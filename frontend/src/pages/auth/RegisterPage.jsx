@@ -1,6 +1,7 @@
 import { UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ServerStatusBanner } from '../../components/auth/ServerStatusBanner';
 import {
   Badge,
   Button,
@@ -16,8 +17,11 @@ import {
   Select,
 } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
+import { useBackendReadiness } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
+import { AUTH_REQUEST_TIMEOUT_MS, ensureCsrfCookie } from '../../services/apiClient';
+import { formatAuthError } from '../../services/authService';
 
 const ACADEMIC_YEARS = [
   { value: '1st Year', label: '1st Year' },
@@ -36,6 +40,7 @@ export function RegisterPage() {
   const { register } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const readiness = useBackendReadiness({ autoCheck: true });
 
   const [form, setForm] = useState({
     fullName: '',
@@ -50,6 +55,7 @@ export function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   function validate() {
     const next = {};
@@ -67,11 +73,15 @@ export function RegisterPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setServerError('');
     if (!validate()) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      await readiness.checkReady();
+      await ensureCsrfCookie({ required: false, timeoutMs: AUTH_REQUEST_TIMEOUT_MS });
       await register({
         fullName: form.fullName.trim(),
         email: form.email.trim(),
@@ -91,8 +101,9 @@ export function RegisterPage() {
       if (err?.fieldErrors) {
         setErrors((prev) => ({ ...prev, ...err.fieldErrors }));
       }
-      setServerError(err?.message || 'Registration failed.');
+      setServerError(formatAuthError(err, 'Registration failed.'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -112,6 +123,12 @@ export function RegisterPage() {
           </CardHeader>
 
           <CardContent className="space-y-4">
+            <ServerStatusBanner
+              status={readiness.status}
+              message={readiness.message}
+              readyText="Server ready. You can now create your account."
+              onRetry={readiness.retryReadiness}
+            />
             {serverError && <ErrorState title="Registration Error" message={serverError} />}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,6 +1,16 @@
-import { apiRequest, ensureCsrfCookie } from './apiClient';
+import { AUTH_REQUEST_TIMEOUT_MS, apiRequest, ensureCsrfCookie } from './apiClient';
 
 let refreshRequestInFlight = null;
+
+export function formatAuthError(err, fallback = 'Unable to complete authentication request.') {
+  if (err?.isTimeout || err?.code === 'REQUEST_TIMEOUT' || err?.code === 'SERVER_STARTUP_TIMEOUT') {
+    return err.message;
+  }
+  if (err?.name === 'TypeError') {
+    return 'Network error while contacting the QuantaNova server. Please check your connection and try again.';
+  }
+  return err?.message || fallback;
+}
 
 export const authService = {
   register: (payload) =>
@@ -8,6 +18,7 @@ export const authService = {
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
       body: JSON.stringify(payload),
     }),
 
@@ -16,6 +27,7 @@ export const authService = {
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
       body: JSON.stringify(payload),
     }),
 
@@ -24,7 +36,7 @@ export const authService = {
     // or simultaneous retries never replay an already-rotated refresh cookie.
     if (!refreshRequestInFlight) {
       refreshRequestInFlight = (async () => {
-        await ensureCsrfCookie();
+        await ensureCsrfCookie({ required: false });
         return apiRequest('/auth/refresh', {
           method: 'POST',
           skipAuthRetry: true,
@@ -38,10 +50,11 @@ export const authService = {
   },
 
   logout: async () => {
-    await ensureCsrfCookie();
+    await ensureCsrfCookie({ required: false });
     return apiRequest('/auth/logout', {
       method: 'POST',
       skipAuthRetry: true,
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
   },
 
@@ -50,6 +63,7 @@ export const authService = {
   changePassword: (payload) =>
     apiRequest('/auth/change-password', {
       method: 'POST',
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
       body: JSON.stringify(payload),
     }),
 
@@ -58,6 +72,7 @@ export const authService = {
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
       body: JSON.stringify(payload),
     }),
 
@@ -66,6 +81,7 @@ export const authService = {
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
+      timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
       body: JSON.stringify(payload),
     }),
 };

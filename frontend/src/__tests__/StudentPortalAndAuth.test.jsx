@@ -5,6 +5,8 @@ import { ToastViewport } from '../components/ui/ToastViewport';
 import { AuthProvider } from '../contexts/AuthContext';
 import { ToastProvider } from '../contexts/ToastContext';
 import { AppRoutes } from '../routes/AppRoutes';
+import { resetCsrfTokenCache } from '../services/apiClient';
+import { resetBackendReadiness } from '../services/backendReadiness';
 
 function renderWithRouter(initialEntry) {
   return render(
@@ -27,6 +29,9 @@ function jsonResponse(body, status = 200) {
 }
 
 afterEach(() => {
+  resetBackendReadiness();
+  resetCsrfTokenCache();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
 });
@@ -293,5 +298,198 @@ describe('Phase 5 Authentication & Student Portal', () => {
     renderWithRouter('/forgot-password');
     expect(await screen.findByText(/Automated Recovery Email Disabled/i)).toBeInTheDocument();
     expect(screen.getByText(/Users & Roles/i)).toBeInTheDocument();
+  });
+
+  it('enforces 20s public default timeout, 120s auth timeout, and 240s readiness budget', async () => {
+    const apiClient = await import('../services/apiClient');
+    const readinessMod = await import('../services/backendReadiness');
+    expect(apiClient.DEFAULT_REQUEST_TIMEOUT_MS).toBe(20000);
+    expect(apiClient.AUTH_REQUEST_TIMEOUT_MS).toBe(120000);
+    expect(readinessMod.READINESS_MAX_WAIT_MS).toBe(240000);
+  });
+
+  it('completes warm login flow after readiness and prevents duplicate login submissions', async () => {
+    let healthCalls = 0;
+    let loginCalls = 0;
+    let resolveLogin;
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const target = String(url);
+      if (target.includes('/health')) {
+        healthCalls += 1;
+        return Promise.resolve(jsonResponse({ success: true, data: { status: 'UP' } }, 200));
+      }
+      if (target.includes('/auth/csrf')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { token: 'warm-csrf-token' } }, 200));
+      }
+      if (target.includes('/auth/refresh')) {
+        return Promise.resolve(jsonResponse({ success: false }, 401));
+      }
+      if (target.includes('/auth/login') && init?.method === 'POST') {
+        loginCalls += 1;
+        return new Promise((resolve) => {
+          resolveLogin = resolve;
+        });
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: [] }));
+    });
+
+    const { StrictMode } = await import('react');
+    render(
+      <StrictMode>
+        <ToastProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={['/login']}>
+              <AppRoutes />
+              <ToastViewport />
+            </MemoryRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText(/Server ready\. You can now sign in\./i)).toBeInTheDocument();
+    expect(healthCalls).toBe(1);
+
+    fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: 'qa.student@mru.edu.in' } });
+    fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: 'SyntheticPass@123' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Sign In/i });
+    fireEvent.click(submitBtn);
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => expect(loginCalls).toBe(1));
+    expect(healthCalls).toBe(1);
+
+    resolveLogin(
+      jsonResponse({
+        success: true,
+        data: {
+          accessToken: 'warm-jwt-token',
+          user: { id: 10, fullName: 'QA Student', email: 'qa.student@mru.edu.in', role: 'STUDENT' },
+        },
+      }),
+    );
+
+    expect(await screen.findByRole('heading', { name: /Welcome, QA Student/i })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it('shows waking progress during slow backend startup, holds login credentials until ready, and then signs in', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let healthAttempts = 0;
+    let loginSentWhileNotReady = false;
+    let isBackendReady = false;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const target = String(url);
+      if (target.includes('/health')) {
+        healthAttempts += 1;
+        if (healthAttempts < 3) {
+          return Promise.reject(new Error('Cold start waking'));
+        }
+        isBackendReady = true;
+        return Promise.resolve(jsonResponse({ success: true, data: { status: 'UP' } }, 200));
+      }
+      if (target.includes('/auth/csrf')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { token: 'csrf-after-wake' } }, 200));
+      }
+      if (target.includes('/auth/refresh')) {
+        return Promise.resolve(jsonResponse({ success: false }, 401));
+      }
+      if (target.includes('/auth/login') && init?.method === 'POST') {
+        if (!isBackendReady) {
+          loginSentWhileNotReady = true;
+        }
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              accessToken: 'post-wake-jwt',
+              user: { id: 11, fullName: 'Wake Verified Student', email: 'wake@mru.edu.in', role: 'STUDENT' },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: [] }));
+    });
+
+    renderWithRouter('/login');
+
+    expect(await screen.findByText(/Server is waking up\. Please wait\.\.\./i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: 'wake@mru.edu.in' } });
+    fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: 'SyntheticPass@123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    expect(loginSentWhileNotReady).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(7000);
+
+    expect(await screen.findByRole('heading', { name: /Welcome, Wake Verified Student/i })).toBeInTheDocument();
+    expect(loginSentWhileNotReady).toBe(false);
+    expect(healthAttempts).toBe(3);
+  });
+
+  it('stops polling with SERVER_STARTUP_TIMEOUT when backend never becomes ready within timeout budget', async () => {
+    const { ensureBackendReady, subscribeBackendReadiness } = await import('../services/backendReadiness');
+    const statuses = [];
+    const unsubscribe = subscribeBackendReadiness((snap) => statuses.push(snap.status));
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const abortErr = new Error('Aborted');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        });
+      });
+    });
+
+    await expect(
+      ensureBackendReady({
+        force: true,
+        maxWaitMs: 65,
+        attemptTimeoutMs: 20,
+        pollIntervalMs: 10,
+        wakeupThresholdMs: 5,
+      }),
+    ).rejects.toMatchObject({
+      code: 'SERVER_STARTUP_TIMEOUT',
+    });
+
+    expect(statuses).toContain('connecting');
+    expect(statuses).toContain('waking');
+    expect(statuses[statuses.length - 1]).toBe('error');
+    unsubscribe();
+  });
+
+  it('surfaces actionable error and avoids submitting login credentials if CSRF initialization fails', async () => {
+    let loginAttempted = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const target = String(url);
+      if (target.includes('/health')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { status: 'UP' } }, 200));
+      }
+      if (target.includes('/auth/csrf')) {
+        return Promise.resolve(jsonResponse({ success: false, message: 'CSRF unavailable' }, 500));
+      }
+      if (target.includes('/auth/refresh')) {
+        return Promise.resolve(jsonResponse({ success: false }, 401));
+      }
+      if (target.includes('/auth/login') && init?.method === 'POST') {
+        loginAttempted = true;
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: [] }));
+    });
+
+    renderWithRouter('/login');
+    expect(await screen.findByText(/Server ready\. You can now sign in\./i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: 'qa.student@mru.edu.in' } });
+    fireEvent.change(screen.getByLabelText(/Password/i), { target: { value: 'SyntheticPass@123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+
+    expect(await screen.findByText(/Unable to initialize security token/i)).toBeInTheDocument();
+    expect(loginAttempted).toBe(false);
   });
 });

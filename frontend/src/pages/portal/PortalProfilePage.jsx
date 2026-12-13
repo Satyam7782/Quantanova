@@ -1,5 +1,5 @@
 import { KeyRound, Save } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Badge,
@@ -19,7 +19,8 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
-import { authService } from '../../services/authService';
+import { authService, formatAuthError } from '../../services/authService';
+import { ensureBackendReady } from '../../services/backendReadiness';
 import { studentService } from '../../services/studentService';
 
 export function PortalProfilePage() {
@@ -41,6 +42,7 @@ export function PortalProfilePage() {
   const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwdError, setPwdError] = useState('');
   const [savingPwd, setSavingPwd] = useState(false);
+  const savingPwdRef = useRef(false);
 
   async function loadProfile() {
     setLoading(true);
@@ -92,6 +94,7 @@ export function PortalProfilePage() {
 
   async function handleChangePassword(e) {
     e.preventDefault();
+    if (savingPwdRef.current) return;
     setPwdError('');
     if (!pwdForm.currentPassword) {
       setPwdError('Enter your current password.');
@@ -106,8 +109,10 @@ export function PortalProfilePage() {
       return;
     }
 
+    savingPwdRef.current = true;
     setSavingPwd(true);
     try {
+      await ensureBackendReady();
       await authService.changePassword({
         currentPassword: pwdForm.currentPassword,
         newPassword: pwdForm.newPassword,
@@ -120,8 +125,9 @@ export function PortalProfilePage() {
       await logout();
       navigate('/login', { replace: true });
     } catch (err) {
-      setPwdError(err?.message || 'Unable to change password.');
+      setPwdError(formatAuthError(err, 'Unable to change password.'));
     } finally {
+      savingPwdRef.current = false;
       setSavingPwd(false);
     }
   }

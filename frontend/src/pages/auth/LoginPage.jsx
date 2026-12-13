@@ -1,6 +1,7 @@
 import { Lock, LogIn } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ServerStatusBanner } from '../../components/auth/ServerStatusBanner';
 import {
   Badge,
   Button,
@@ -15,8 +16,11 @@ import {
   Input,
 } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
+import { useBackendReadiness } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
+import { AUTH_REQUEST_TIMEOUT_MS, ensureCsrfCookie } from '../../services/apiClient';
+import { formatAuthError } from '../../services/authService';
 
 export function LoginPage() {
   usePageMeta({
@@ -28,17 +32,21 @@ export function LoginPage() {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const readiness = useBackendReadiness({ autoCheck: true });
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [authError, setAuthError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const fromPath = location.state?.from?.pathname || '';
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submittingRef.current) return;
+
     setAuthError('');
     const next = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Enter a valid email address.';
@@ -46,8 +54,11 @@ export function LoginPage() {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      await readiness.checkReady();
+      await ensureCsrfCookie({ required: true, timeoutMs: AUTH_REQUEST_TIMEOUT_MS });
       const user = await login({ email: email.trim(), password });
       addToast({ title: 'Signed In', message: `Welcome back, ${user?.fullName || 'Member'}.`, tone: 'success' });
       const isAdminUser = Boolean(user?.role && !['STUDENT', 'MEMBER'].includes(user.role));
@@ -59,8 +70,9 @@ export function LoginPage() {
       }
       navigate(target, { replace: true });
     } catch (err) {
-      setAuthError(err?.message || 'Unable to sign in with those credentials.');
+      setAuthError(formatAuthError(err, 'Unable to sign in with those credentials.'));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -81,6 +93,11 @@ export function LoginPage() {
           </CardHeader>
 
           <CardContent className="space-y-4">
+            <ServerStatusBanner
+              status={readiness.status}
+              message={readiness.message}
+              onRetry={readiness.retryReadiness}
+            />
             {authError && <ErrorState title="Authentication Failed" message={authError} />}
 
             <FormField label="Email Address" required error={errors.email}>
