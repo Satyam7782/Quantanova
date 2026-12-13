@@ -5,10 +5,13 @@ import edu.mru.quantanova.dto.ApiError;
 import edu.mru.quantanova.security.JwtAuthenticationFilter;
 import edu.mru.quantanova.security.RateLimitingFilter;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -88,18 +91,11 @@ public class SecurityConfig {
                                 "Permissions-Policy", "camera=(), microphone=(), geolocation=()"))
                 )
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((req, res, authEx) -> {
-                            res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                            res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            res.getWriter().write(objectMapper.writeValueAsString(
-                                    ApiError.of("UNAUTHORIZED", "Authentication required", null, UUID.randomUUID().toString())));
-                        })
-                        .accessDeniedHandler((req, res, deniedEx) -> {
-                            res.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                            res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            res.getWriter().write(objectMapper.writeValueAsString(
-                                    ApiError.of("ACCESS_DENIED", "You do not have permission to access this resource", null, UUID.randomUUID().toString())));
-                        })
+                        .authenticationEntryPoint((req, res, authEx) -> writeSecurityError(
+                                res, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", "Authentication required"))
+                        .accessDeniedHandler((req, res, deniedEx) -> writeSecurityError(
+                                res, HttpServletResponse.SC_FORBIDDEN, "ACCESS_DENIED",
+                                "You do not have permission to access this resource"))
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/health", "/actuator/health").permitAll()
@@ -145,5 +141,13 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private void writeSecurityError(HttpServletResponse res, int status, String code, String message) throws IOException {
+        res.setStatus(status);
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().getHeaderValue());
+        res.getWriter().write(objectMapper.writeValueAsString(
+                ApiError.of(code, message, null, UUID.randomUUID().toString())));
     }
 }

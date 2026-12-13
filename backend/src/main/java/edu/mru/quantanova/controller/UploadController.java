@@ -123,6 +123,15 @@ public class UploadController {
         return serveFile(principal, folder, filename, rangeHeader, HttpMethod.GET);
     }
 
+    public ResponseEntity<Resource> serveFile(
+            CustomUserDetails principal,
+            String folder,
+            String filename,
+            String rangeHeader,
+            HttpMethod httpMethod) throws IOException {
+        return serveFile(principal, folder, filename, rangeHeader, null, httpMethod);
+    }
+
     @RequestMapping(value = "/files/{folder}/{filename}", method = {RequestMethod.GET, RequestMethod.HEAD})
     @Operation(summary = "Serve stored uploaded media or document safely with privacy checks and HTTP Range support")
     public ResponseEntity<Resource> serveFile(
@@ -130,12 +139,23 @@ public class UploadController {
             @PathVariable String folder,
             @PathVariable String filename,
             @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader,
+            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatchHeader,
             HttpMethod httpMethod) throws IOException {
         MediaPolicy mediaPolicy = authorizeAndResolveMediaPolicy(folder, filename, principal);
         MediaType mediaType = resolveStrictMediaType(filename);
         ContentDisposition disposition = ("image".equals(mediaType.getType()) || "video".equals(mediaType.getType()))
                 ? ContentDisposition.inline().filename(filename).build()
                 : ContentDisposition.attachment().filename(filename).build();
+
+        if (mediaPolicy.publicAsset()
+                && (HttpMethod.GET.equals(httpMethod) || HttpMethod.HEAD.equals(httpMethod))
+                && isIfNoneMatchSatisfied(ifNoneMatchHeader, filename)) {
+            // Confirm object exists via metadata-only length lookup without downloading payload bytes.
+            storageService.contentLength(folder, filename);
+            ResponseEntity.BodyBuilder notModifiedBuilder = applyBaseMediaHeaders(
+                    ResponseEntity.status(HttpStatus.NOT_MODIFIED), mediaPolicy, filename);
+            return notModifiedBuilder.build();
+        }
 
         if (HttpMethod.HEAD.equals(httpMethod) && (rangeHeader == null || rangeHeader.isBlank())) {
             long contentLength = storageService.contentLength(folder, filename);
@@ -186,14 +206,12 @@ public class UploadController {
                 .body(resource);
     }
 
-    private static ResponseEntity.BodyBuilder applyMediaHeaders(
+    private static ResponseEntity.BodyBuilder applyBaseMediaHeaders(
             ResponseEntity.BodyBuilder builder,
             MediaPolicy mediaPolicy,
-            String filename,
-            ContentDisposition disposition) {
+            String filename) {
         builder.cacheControl(mediaPolicy.cacheControl())
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'; sandbox");
         if (mediaPolicy.publicAsset()) {
@@ -202,6 +220,38 @@ public class UploadController {
             builder.header(HttpHeaders.VARY, HttpHeaders.AUTHORIZATION);
         }
         return builder;
+    }
+
+    private static ResponseEntity.BodyBuilder applyMediaHeaders(
+            ResponseEntity.BodyBuilder builder,
+            MediaPolicy mediaPolicy,
+            String filename,
+            ContentDisposition disposition) {
+        return applyBaseMediaHeaders(builder, mediaPolicy, filename)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString());
+    }
+
+    private static boolean isIfNoneMatchSatisfied(String ifNoneMatchHeader, String filename) {
+        if (ifNoneMatchHeader == null || ifNoneMatchHeader.isBlank() || filename == null) {
+            return false;
+        }
+        String quotedEtag = "\"" + filename + "\"";
+        for (String rawCandidate : ifNoneMatchHeader.split(",")) {
+            String candidate = rawCandidate.trim();
+            if (candidate.isEmpty()) {
+                continue;
+            }
+            if ("*".equals(candidate)) {
+                return true;
+            }
+            if (candidate.startsWith("W/")) {
+                candidate = candidate.substring(2).trim();
+            }
+            if (quotedEtag.equals(candidate) || filename.equals(candidate)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private MediaPolicy authorizeAndResolveMediaPolicy(
