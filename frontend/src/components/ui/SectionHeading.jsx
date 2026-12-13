@@ -2,11 +2,13 @@ export function SectionHeading({
   eyebrow,
   title,
   subtitle,
+  as = 'h2',
   align = 'left',
   showRule = true,
   className = '',
 }) {
   const alignment = align === 'center' ? 'text-center items-center mx-auto' : 'text-left items-start';
+  const HeadingTag = as === 'h1' || as === 'h2' || as === 'h3' ? as : 'h2';
 
   return (
     <div className={`flex flex-col max-w-3xl ${alignment} ${className}`}>
@@ -15,9 +17,9 @@ export function SectionHeading({
           {eyebrow}
         </span>
       )}
-      <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#FFFFFF]">
+      <HeadingTag className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#FFFFFF]">
         {title}
-      </h2>
+      </HeadingTag>
       {subtitle && (
         <p className="mt-3 text-sm sm:text-base text-[#B8B8B8] leading-relaxed">{subtitle}</p>
       )}

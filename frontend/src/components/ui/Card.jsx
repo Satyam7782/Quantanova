@@ -19,11 +19,12 @@ export function CardHeader({ children, className = '' }) {
   return <div className={`px-6 pt-6 pb-3 ${className}`}>{children}</div>;
 }
 
-export function CardTitle({ children, className = '' }) {
+export function CardTitle({ children, as = 'h3', className = '' }) {
+  const Tag = as === 'h1' || as === 'h2' || as === 'h3' || as === 'h4' ? as : 'h3';
   return (
-    <h3 className={`font-display text-lg font-semibold text-[#FFFFFF] tracking-tight ${className}`}>
+    <Tag className={`font-display text-lg font-semibold text-[#FFFFFF] tracking-tight ${className}`}>
       {children}
-    </h3>
+    </Tag>
   );
 }
 

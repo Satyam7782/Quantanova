@@ -1,4 +1,4 @@
-import { Archive, Shield, UserCheck } from 'lucide-react';
+import { Archive, ExternalLink, Shield, UserCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MediaFrame } from '../../components/quantum';
 import {
@@ -16,6 +16,7 @@ import {
 import { TEAM_STRUCTURE } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
+import { normalizeTrustedLinkedInUrl } from '../../utils/constants';
 
 export function TeamPage() {
   usePageMeta({
@@ -40,12 +41,19 @@ export function TeamPage() {
 
   const activeMembers = liveState.items.filter((m) => m.active !== false);
   const archivedMembers = liveState.items.filter((m) => m.active === false);
+  const activeCycleBadge =
+    liveState.source === 'api' && activeMembers.length > 0
+      ? activeMembers[0]?.termYear
+        ? `${activeMembers[0].termYear} Active Committee`
+        : '2026–2027 Active Committee'
+      : TEAM_STRUCTURE.currentCycle;
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Our Team' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 05 · Governance & Leadership"
           title="Our Team &amp; Committee Structure"
           subtitle="Structured leadership spanning faculty coordination, executive governance, domain leads, and specialized operational teams."
@@ -71,7 +79,7 @@ export function TeamPage() {
             Previous Committee Archives
           </Button>
         </div>
-        <Badge variant="outline">{TEAM_STRUCTURE.currentCycle}</Badge>
+        <Badge variant="outline">{activeCycleBadge}</Badge>
       </div>
 
       {liveState.loading ? (
@@ -79,30 +87,46 @@ export function TeamPage() {
       ) : viewMode === 'archives' ? (
         archivedMembers.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {archivedMembers.map((member) => (
-              <Card key={member.id} interactive className="flex h-full flex-col">
-                <MediaFrame
-                  src={member.photoUrl}
-                  alt={member.fullName}
-                  ratio="4/5"
-                  fit="contain"
-                  placeholderLabel={member.termYear || 'Archived Committee'}
-                />
-                <CardHeader>
-                  <div className="flex flex-wrap gap-1.5 mb-1">
-                    <Badge variant="gold">{member.designation}</Badge>
-                    {member.termYear && <Badge variant="outline">{member.termYear}</Badge>}
-                  </div>
-                  <CardTitle className="text-base">{member.fullName}</CardTitle>
-                  <CardDescription>{member.domainFocus || member.department}</CardDescription>
-                </CardHeader>
-                {member.biography && (
-                  <CardContent>
-                    <p className="text-xs text-[#B8B8B8]">{member.biography}</p>
-                  </CardContent>
-                )}
-              </Card>
-            ))}
+            {archivedMembers.map((member, index) => {
+              const linkedInHref = normalizeTrustedLinkedInUrl(member.linkedinUrl || member.linkedin);
+              return (
+                <Card key={member.id} interactive className="flex h-full flex-col">
+                  <MediaFrame
+                    src={member.photoUrl}
+                    alt={member.fullName}
+                    ratio="4/5"
+                    fit="contain"
+                    loading={index < 3 ? 'eager' : 'lazy'}
+                    fetchPriority={index === 0 ? 'high' : undefined}
+                    placeholderLabel={member.termYear || 'Archived Committee'}
+                  />
+                  <CardHeader>
+                    <div className="flex flex-wrap gap-1.5 mb-1">
+                      <Badge variant="gold">{member.designation}</Badge>
+                      {member.termYear && <Badge variant="outline">{member.termYear}</Badge>}
+                    </div>
+                    <CardTitle className="text-base">{member.fullName}</CardTitle>
+                    <CardDescription>{member.domainFocus || member.department}</CardDescription>
+                  </CardHeader>
+                  {(member.biography || linkedInHref) && (
+                    <CardContent className="space-y-2">
+                      {member.biography && <p className="text-xs text-[#B8B8B8]">{member.biography}</p>}
+                      {linkedInHref && (
+                        <a
+                          href={linkedInHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          LinkedIn Profile
+                        </a>
+                      )}
+                    </CardContent>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -121,24 +145,45 @@ export function TeamPage() {
         )
       ) : liveState.source === 'api' && activeMembers.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {activeMembers.map((member) => (
-            <Card key={member.id} interactive className="flex h-full flex-col">
-              <MediaFrame
-                src={member.photoUrl}
-                alt={member.fullName}
-                ratio="4/5"
-                fit="contain"
-                placeholderLabel={member.designation}
-              />
-              <CardHeader>
-                <Badge variant="gold" className="w-fit mb-1">
-                  {member.designation}
-                </Badge>
-                <CardTitle className="text-base">{member.fullName}</CardTitle>
-                <CardDescription>{member.domainFocus || member.department}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
+          {activeMembers.map((member, index) => {
+            const linkedInHref = normalizeTrustedLinkedInUrl(member.linkedinUrl || member.linkedin);
+            return (
+              <Card key={member.id} interactive className="flex h-full flex-col">
+                <MediaFrame
+                  src={member.photoUrl}
+                  alt={member.fullName}
+                  ratio="4/5"
+                  fit="contain"
+                  loading={index < 3 ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 ? 'high' : undefined}
+                  placeholderLabel={member.designation}
+                />
+                <CardHeader>
+                  <Badge variant="gold" className="w-fit mb-1">
+                    {member.designation}
+                  </Badge>
+                  <CardTitle className="text-base">{member.fullName}</CardTitle>
+                  <CardDescription>{member.domainFocus || member.department}</CardDescription>
+                </CardHeader>
+                {(member.biography || linkedInHref) && (
+                  <CardContent className="mt-auto space-y-2 pt-0">
+                    {member.biography && <p className="text-xs text-[#B8B8B8]">{member.biography}</p>}
+                    {linkedInHref && (
+                      <a
+                        href={linkedInHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        LinkedIn Profile
+                      </a>
+                    )}
+                  </CardContent>
+                )}
+              </Card>
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-12">
@@ -155,9 +200,9 @@ export function TeamPage() {
 
           {TEAM_STRUCTURE.sections.map((section) => (
             <section key={section.group} className="space-y-5">
-              <h3 className="font-display text-xl font-semibold text-[#FFFFFF] border-b border-[#D4AF37]/25 pb-2">
+              <h2 className="font-display text-xl font-semibold text-[#FFFFFF] border-b border-[#D4AF37]/25 pb-2">
                 {section.group}
-              </h3>
+              </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {section.roles.map((entry) => (
                   <Card key={entry.role} className="flex h-full flex-col overflow-hidden">

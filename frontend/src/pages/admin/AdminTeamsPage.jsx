@@ -89,6 +89,7 @@ export function AdminTeamsPage() {
   return (
     <div className="space-y-8">
       <SectionHeading
+        as="h1"
         eyebrow="Squad Governance"
         title="Event Team Rosters"
         subtitle="Inspect team rosters, monitor minimum/maximum team sizes (such as 6–7 members), and manage team confirmation states."

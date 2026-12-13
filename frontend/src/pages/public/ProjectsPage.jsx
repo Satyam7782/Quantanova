@@ -100,6 +100,7 @@ export function ProjectsPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Projects & Research' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 07 · Applied Inquiry"
           title="Projects &amp; Research"
           subtitle="Interdisciplinary student engineering builds, research initiatives, publications, and reproducible project documentation."

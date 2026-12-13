@@ -147,6 +147,7 @@ export function PortalMembershipPage() {
   return (
     <div className="space-y-8">
       <SectionHeading
+        as="h1"
         eyebrow="Membership Lifecycle"
         title="Club Membership &amp; Application"
         subtitle="Submit your membership application, track committee review status, and access your confirmed member credentials."

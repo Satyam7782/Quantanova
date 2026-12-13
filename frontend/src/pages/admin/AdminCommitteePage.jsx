@@ -219,6 +219,7 @@ export function AdminCommitteePage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Leadership & Advisors"
           title="Committee &amp; Domain Leads"
           subtitle="Manage faculty advisors, executive office bearers, domain leads, biographies, photographs, and committee archives."

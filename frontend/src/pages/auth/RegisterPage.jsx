@@ -116,7 +116,7 @@ export function RegisterPage() {
             <Badge variant="gold" className="w-fit mb-2">
               Student Account Only
             </Badge>
-            <CardTitle className="text-2xl">Create Student Account</CardTitle>
+            <CardTitle as="h1" className="text-2xl">Create Student Account</CardTitle>
             <CardDescription>
               Register for the MRU–QuantaNova Student Portal to apply for membership and register for events.
             </CardDescription>
@@ -192,6 +192,7 @@ export function RegisterPage() {
               <FormField label="Password" required helperText="Minimum 8 characters." error={errors.password}>
                 <Input
                   type="password"
+                  allowPasswordToggle
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -202,6 +203,7 @@ export function RegisterPage() {
               <FormField label="Confirm Password" required error={errors.confirmPassword}>
                 <Input
                   type="password"
+                  allowPasswordToggle
                   autoComplete="new-password"
                   value={form.confirmPassword}
                   onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}

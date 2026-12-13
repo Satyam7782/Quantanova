@@ -176,6 +176,7 @@ export function AdminGalleryPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Media Vault"
           title="Gallery &amp; Albums Management"
           subtitle="Upload validated photographs and permitted videos via local storage abstraction, organize albums, and edit captions."

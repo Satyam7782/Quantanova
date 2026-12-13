@@ -117,6 +117,7 @@ export function AdminAuditLogsPage() {
   return (
     <div className="space-y-6">
       <SectionHeading
+        as="h1"
         eyebrow="Immutable Security Trail"
         title="Audit Logs"
         subtitle="Restricted activity trail tracking administrator logins, membership decisions, event updates, content publishing, and role assignments."

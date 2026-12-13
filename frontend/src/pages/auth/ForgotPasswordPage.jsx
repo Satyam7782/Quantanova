@@ -70,7 +70,7 @@ export function ForgotPasswordPage() {
         <form onSubmit={handleSubmit} noValidate>
           <CardHeader>
             <Badge variant="gold" className="w-fit mb-2">Account Recovery</Badge>
-            <CardTitle className="text-xl">Request Password Recovery</CardTitle>
+            <CardTitle as="h1" className="text-xl">Request Password Recovery</CardTitle>
             <CardDescription>
               Issues a single-use 15-minute reset token via approved university email when enabled, or via verified club Super Admin assistance.
             </CardDescription>

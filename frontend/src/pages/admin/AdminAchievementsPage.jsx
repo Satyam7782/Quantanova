@@ -223,6 +223,7 @@ export function AdminAchievementsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Milestones"
           title="Achievements &amp; Success Stories"
           subtitle="Publish verified hackathon wins, certifications, recognitions, and student research milestones."

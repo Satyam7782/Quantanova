@@ -20,7 +20,7 @@ import { SAMPLE_GALLERY } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { resolveMediaUrl } from '../../services/apiClient';
-import { GALLERY_CATEGORIES } from '../../utils/constants';
+import { GALLERY_CATEGORIES, isReadableCaption } from '../../utils/constants';
 
 const GALLERY_FILTER_OPTIONS = ['All', ...GALLERY_CATEGORIES];
 
@@ -77,6 +77,7 @@ export function GalleryPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Gallery' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 10 · Visual Archive"
           title="Media &amp; Event Gallery"
           subtitle="Categorized archive of workshops, campus hackathons, team sessions, competitions, and recorded seminar highlights."
@@ -135,9 +136,10 @@ export function GalleryPage() {
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((item) => {
+          {filtered.map((item, index) => {
             const mediaSrc = item.filePath || item.imageUrl;
             const videoItem = isVideoMedia(item);
+            const showCaption = isReadableCaption(item.caption);
             return (
               <Card key={item.id} interactive className="overflow-hidden flex flex-col justify-between">
                 <div>
@@ -146,6 +148,7 @@ export function GalleryPage() {
                     alt={item.title}
                     ratio="4/3"
                     fit="contain"
+                    loading={index < 3 ? 'eager' : 'lazy'}
                     placeholderLabel={`${item.category} · ${item.mediaType || 'Media'}`}
                   />
                   <CardHeader>
@@ -160,7 +163,7 @@ export function GalleryPage() {
                   </CardHeader>
                 </div>
                 <CardContent className="space-y-3">
-                  <p className="text-xs text-[#B8B8B8]">{item.caption}</p>
+                  {showCaption && <p className="text-xs text-[#B8B8B8]">{item.caption}</p>}
                   <Button variant="outline" size="sm" onClick={() => setActiveMedia(item)}>
                     Open Preview
                   </Button>
@@ -213,7 +216,9 @@ export function GalleryPage() {
                 placeholderLabel={`${activeMedia.category} · ${activeMedia.mediaType || 'Preview'}`}
               />
             )}
-            <p className="text-sm text-[#B8B8B8]">{activeMedia.caption}</p>
+            {isReadableCaption(activeMedia.caption) && (
+              <p className="text-sm text-[#B8B8B8]">{activeMedia.caption}</p>
+            )}
             {(activeMedia.filePath || activeMedia.imageUrl) && !activeMedia.isSample && (
               <a
                 href={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}

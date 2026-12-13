@@ -1,5 +1,5 @@
 import { Building2, Clock, ExternalLink, Mail, Phone, Send } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Badge,
@@ -47,6 +47,7 @@ export function ContactPage() {
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [apiError, setApiError] = useState('');
   const { siteSettings } = usePublicConfig();
 
@@ -97,9 +98,11 @@ export function ContactPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setApiError('');
     if (!validate()) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await publicService.submitContact({
@@ -119,9 +122,12 @@ export function ContactPage() {
       });
       setForm({ senderName: '', senderEmail: '', organization: '', subject: '', message: '' });
     } catch (err) {
+      if (err?.fieldErrors && typeof err.fieldErrors === 'object') {
+        setErrors((prev) => ({ ...prev, ...err.fieldErrors }));
+      }
       setApiError(
         err?.message ||
-          'Unable to deliver message to /api/v1/contact. Please verify connectivity or try again shortly.',
+          'Unable to deliver message right now. Please verify connectivity or try again shortly.',
       );
       addToast({
         title: 'Message Delivery Failed',
@@ -129,6 +135,7 @@ export function ContactPage() {
         tone: 'warning',
       });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -138,6 +145,7 @@ export function ContactPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Contact Us' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 12 · Communication"
           title="Contact &amp; Collaboration Enquiry"
           subtitle="Reach the MRU–QuantaNova leadership team for student questions, guest lectures, or institutional partnerships."
@@ -151,7 +159,7 @@ export function ContactPage() {
             <CardHeader>
               <CardTitle>Institutional Details</CardTitle>
               <CardDescription>
-                Live institutional details synced from platform settings, with placeholder notices where pending.
+                Official MRU–QuantaNova communication details synced from chapter configuration.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-[#B8B8B8]">
@@ -191,7 +199,11 @@ export function ContactPage() {
                 <Clock className="h-4 w-4 text-[#D4AF37] shrink-0 mt-1" aria-hidden="true" />
                 <div>
                   <span className="block text-xs uppercase tracking-wider text-[#F5B041]">Office Hours</span>
-                  <span className="block text-xs">{CONTACT_INFO.officeHours}</span>
+                  <span className="block text-xs">
+                    {siteSettings?.officeHours?.trim() ||
+                      CONTACT_INFO.officeHours ||
+                      'Scheduled during academic sessions — confirmed upon enquiry'}
+                  </span>
                 </div>
               </div>
             </CardContent>
@@ -347,7 +359,7 @@ export function ContactPage() {
               </CardContent>
 
               <CardFooter>
-                <span className="text-xs text-[#B8B8B8]">Zero fake success states — live API backed</span>
+                <span className="text-xs text-[#B8B8B8]">Delivered directly to the official MRU–QuantaNova inbox</span>
                 <Button type="submit" variant="primary" loading={submitting} rightIcon={Send}>
                   Send Message
                 </Button>

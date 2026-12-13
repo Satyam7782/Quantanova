@@ -101,9 +101,9 @@ export function Modal({ isOpen, onClose, title, description, children, footer, s
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#D4AF37]/25 px-6 py-4 shrink-0">
           <div>
-            <h3 id={titleId} className="font-display text-lg font-semibold text-[#FFFFFF]">
+            <h2 id={titleId} className="font-display text-lg font-semibold text-[#FFFFFF]">
               {title}
-            </h3>
+            </h2>
             {description && <p className="mt-1 text-xs text-[#B8B8B8]">{description}</p>}
           </div>
           <button

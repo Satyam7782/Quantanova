@@ -75,6 +75,7 @@ export function AdminOverviewPage() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Administration System"
           title="MRU–QuantaNova Control Center"
           subtitle={`Signed in as ${user?.fullName || 'Administrator'} (${user?.role || ''}). All counts reflect live quantanova_db state.`}

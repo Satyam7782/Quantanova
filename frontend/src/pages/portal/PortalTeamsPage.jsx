@@ -135,6 +135,7 @@ export function PortalTeamsPage() {
   return (
     <div className="space-y-10">
       <SectionHeading
+        as="h1"
         eyebrow="Team Coordination"
         title="My Event Teams"
         subtitle="Form a new squad or join an existing team via invite code for team-based hackathons and buildathons."

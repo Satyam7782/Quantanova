@@ -70,6 +70,7 @@ export function PortalOverviewPage() {
   return (
     <div className="space-y-8">
       <SectionHeading
+        as="h1"
         eyebrow="Student Workspace"
         title={`Welcome, ${user?.fullName || 'Student'}`}
         subtitle="Manage your club membership, upcoming event registrations, team participation, and academic profile."

@@ -109,52 +109,52 @@ export const SAMPLE_EVENTS = [
 ];
 
 export const TEAM_STRUCTURE = {
-  currentCycle: '2026–2027 [Official Appointments Pending]',
+  currentCycle: '2026–2027 Charter Cycle',
   sections: [
     {
       group: 'Faculty Coordinators',
       roles: [
-        { role: 'Chief Faculty Advisor', holder: '[Official Appointment Pending]', focus: 'Institutional Governance & Research Charter' },
-        { role: 'Technical Faculty Mentor', holder: '[Official Appointment Pending]', focus: 'Quantum, AI & Engineering Laboratories' },
+        { role: 'Chief Faculty Advisor', holder: 'To Be Announced', focus: 'Institutional Governance & Research Charter' },
+        { role: 'Technical Faculty Mentor', holder: 'To Be Announced', focus: 'Quantum, AI & Engineering Laboratories' },
       ],
     },
     {
       group: 'Executive Leadership',
       roles: [
-        { role: 'President', holder: '[Official Appointment Pending]', focus: 'Club Strategy, Institutional Liaison & Operations' },
-        { role: 'Vice President', holder: '[Official Appointment Pending]', focus: 'Cross-Domain Execution & Member Experience' },
+        { role: 'President', holder: 'To Be Announced', focus: 'Club Strategy, Institutional Liaison & Operations' },
+        { role: 'Vice President', holder: 'To Be Announced', focus: 'Cross-Domain Execution & Member Experience' },
       ],
     },
     {
       group: 'Core Committee',
       roles: [
-        { role: 'General Secretary', holder: '[Official Appointment Pending]', focus: 'Documentation & Compliance' },
-        { role: 'Research Coordinator', holder: '[Official Appointment Pending]', focus: 'Paper Clinics & Symposiums' },
+        { role: 'General Secretary', holder: 'To Be Announced', focus: 'Documentation & Compliance' },
+        { role: 'Research Coordinator', holder: 'To Be Announced', focus: 'Paper Clinics & Symposiums' },
       ],
     },
     {
       group: 'Domain Leads',
       roles: [
-        { role: 'Quantum Computing & Tech Lead', holder: '[Official Appointment Pending]', focus: 'Qiskit Labs & Quantum Colloquia' },
-        { role: 'AI & Machine Learning Lead', holder: '[Official Appointment Pending]', focus: 'Bootcamps & Research Cohorts' },
-        { role: 'Robotics & IoT Lead', holder: '[Official Appointment Pending]', focus: 'ROS 2 & Embedded Prototypes' },
-        { role: 'Cybersecurity & Cloud Lead', holder: '[Official Appointment Pending]', focus: 'CTF Clinics & Infrastructure' },
+        { role: 'Quantum Computing & Tech Lead', holder: 'To Be Announced', focus: 'Qiskit Labs & Quantum Colloquia' },
+        { role: 'AI & Machine Learning Lead', holder: 'To Be Announced', focus: 'Bootcamps & Research Cohorts' },
+        { role: 'Robotics & IoT Lead', holder: 'To Be Announced', focus: 'ROS 2 & Embedded Prototypes' },
+        { role: 'Cybersecurity & Cloud Lead', holder: 'To Be Announced', focus: 'CTF Clinics & Infrastructure' },
       ],
     },
     {
       group: 'Operational Teams',
       roles: [
-        { role: 'Event Management Team', holder: '[Open for Student Applications]', focus: 'Workshops, Hackathons & Logistics' },
-        { role: 'Technical Engineering Team', holder: '[Open for Student Applications]', focus: 'Platform Tooling & Lab Setups' },
-        { role: 'Media & Design Team', holder: '[Open for Student Applications]', focus: 'Editorial Design, Posters & Documentation' },
+        { role: 'Event Management Team', holder: 'Open for Student Applications', focus: 'Workshops, Hackathons & Logistics' },
+        { role: 'Technical Engineering Team', holder: 'Open for Student Applications', focus: 'Platform Tooling & Lab Setups' },
+        { role: 'Media & Design Team', holder: 'Open for Student Applications', focus: 'Editorial Design, Posters & Documentation' },
       ],
     },
   ],
   archives: [
     {
       cycle: 'Inaugural Charter Cycle (2025–2026)',
-      status: 'Archive Placeholder',
-      notes: 'Historical committee records will populate here automatically from the committee_members archive.',
+      status: 'Archive Cycle',
+      notes: 'Historical committee records populate here from verified chapter archives.',
     },
   ],
 };

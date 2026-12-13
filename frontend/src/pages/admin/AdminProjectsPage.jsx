@@ -249,6 +249,7 @@ export function AdminProjectsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Research & Innovation"
           title="Projects &amp; Submissions"
           subtitle="Manage research showcases, documentation links, technology tags, and review student project submissions."

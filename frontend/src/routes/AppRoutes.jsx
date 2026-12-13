@@ -150,7 +150,7 @@ export function AppRoutes() {
       <Route
         path="/admin/applications"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['APPLICATIONS_REVIEW']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Membership Applications' }]}>
               <AdminApplicationsPage />
             </AdminLayout>
@@ -160,7 +160,7 @@ export function AppRoutes() {
       <Route
         path="/admin/members"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['MEMBERS_READ']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Members Directory' }]}>
               <AdminMembersPage />
             </AdminLayout>
@@ -170,7 +170,7 @@ export function AppRoutes() {
       <Route
         path="/admin/events"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['EVENTS_MANAGE', 'ATTENDANCE_EXPORT']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Events & Attendance' }]}>
               <AdminEventsPage />
             </AdminLayout>
@@ -180,7 +180,7 @@ export function AppRoutes() {
       <Route
         path="/admin/teams"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['TEAMS_MANAGE', 'EVENTS_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Event Teams' }]}>
               <AdminTeamsPage />
             </AdminLayout>
@@ -190,7 +190,7 @@ export function AppRoutes() {
       <Route
         path="/admin/messages"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['CONTACT_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Contact Inbox' }]}>
               <AdminContactPage />
             </AdminLayout>
@@ -200,7 +200,7 @@ export function AppRoutes() {
       <Route
         path="/admin/projects"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['TECHNICAL_CONTENT_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Domains & Projects' }]}>
               <AdminProjectsPage />
             </AdminLayout>
@@ -210,7 +210,7 @@ export function AppRoutes() {
       <Route
         path="/admin/resources"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['TECHNICAL_CONTENT_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Resources' }]}>
               <AdminResourcesPage />
             </AdminLayout>
@@ -220,7 +220,7 @@ export function AppRoutes() {
       <Route
         path="/admin/achievements"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['ANNOUNCEMENTS_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Achievements' }]}>
               <AdminAchievementsPage />
             </AdminLayout>
@@ -230,7 +230,7 @@ export function AppRoutes() {
       <Route
         path="/admin/announcements"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['ANNOUNCEMENTS_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Announcements' }]}>
               <AdminAnnouncementsPage />
             </AdminLayout>
@@ -240,7 +240,7 @@ export function AppRoutes() {
       <Route
         path="/admin/gallery"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['GALLERY_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Gallery' }]}>
               <AdminGalleryPage />
             </AdminLayout>
@@ -250,7 +250,7 @@ export function AppRoutes() {
       <Route
         path="/admin/committee"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['COMMITTEE_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Committee' }]}>
               <AdminCommitteePage />
             </AdminLayout>
@@ -260,7 +260,7 @@ export function AppRoutes() {
       <Route
         path="/admin/users"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['USERS_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Users & Roles' }]}>
               <AdminUsersPage />
             </AdminLayout>
@@ -270,7 +270,7 @@ export function AppRoutes() {
       <Route
         path="/admin/settings"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['SETTINGS_MANAGE']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Website Settings' }]}>
               <AdminSettingsPage />
             </AdminLayout>
@@ -280,7 +280,7 @@ export function AppRoutes() {
       <Route
         path="/admin/audit-logs"
         element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute requireAdmin requiredPermissions={['AUDIT_LOGS_READ']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Audit Logs' }]}>
               <AdminAuditLogsPage />
             </AdminLayout>

@@ -390,6 +390,7 @@ export function AdminEventsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Event Lifecycle"
           title="Events &amp; Attendance Management"
           subtitle="Create events with capacity controls (50–60+ seats), inspect participant rosters, mark attendance, and export CSV reports."

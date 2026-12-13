@@ -138,6 +138,7 @@ export function PortalProfilePage() {
   return (
     <div className="space-y-10">
       <SectionHeading
+        as="h1"
         eyebrow="Account Settings"
         title="Profile &amp; Password Management"
         subtitle="Review read-only institutional identifiers, update permitted contact details, or rotate your password."
@@ -195,6 +196,7 @@ export function PortalProfilePage() {
               <FormField label="Current Password" required>
                 <Input
                   type="password"
+                  allowPasswordToggle
                   value={pwdForm.currentPassword}
                   onChange={(e) => setPwdForm({ ...pwdForm, currentPassword: e.target.value })}
                 />
@@ -202,6 +204,7 @@ export function PortalProfilePage() {
               <FormField label="New Password" required helperText="Minimum 8 characters.">
                 <Input
                   type="password"
+                  allowPasswordToggle
                   value={pwdForm.newPassword}
                   onChange={(e) => setPwdForm({ ...pwdForm, newPassword: e.target.value })}
                 />
@@ -209,6 +212,7 @@ export function PortalProfilePage() {
               <FormField label="Confirm New Password" required>
                 <Input
                   type="password"
+                  allowPasswordToggle
                   value={pwdForm.confirmPassword}
                   onChange={(e) => setPwdForm({ ...pwdForm, confirmPassword: e.target.value })}
                 />

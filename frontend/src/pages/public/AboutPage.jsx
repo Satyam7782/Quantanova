@@ -23,6 +23,7 @@ export function AboutPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'About Us' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 02 · Charter"
           title="About MRU–QuantaNova"
           subtitle={ABOUT_CONTENT.introduction}

@@ -86,7 +86,7 @@ export function LoginPage() {
               <Badge variant="gold">Portal Access</Badge>
               <Lock className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
             </div>
-            <CardTitle className="text-2xl">Sign In to MRU–QuantaNova</CardTitle>
+            <CardTitle as="h1" className="text-2xl">Sign In to MRU–QuantaNova</CardTitle>
             <CardDescription>
               Access your student membership applications, event registrations, and profile.
             </CardDescription>
@@ -113,6 +113,7 @@ export function LoginPage() {
             <FormField label="Password" required error={errors.password}>
               <Input
                 type="password"
+                allowPasswordToggle
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

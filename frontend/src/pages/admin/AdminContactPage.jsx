@@ -150,6 +150,7 @@ export function AdminContactPage() {
   return (
     <div className="space-y-6">
       <SectionHeading
+        as="h1"
         eyebrow="Communications"
         title="Contact &amp; Collaboration Inbox"
         subtitle="Review incoming enquiries, record administrative response notes, resolve requests, and archive completed threads."
