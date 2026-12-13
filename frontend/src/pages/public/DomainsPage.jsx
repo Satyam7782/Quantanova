@@ -47,6 +47,7 @@ export function DomainsPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Domains' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 03 · Technical Disciplines"
           title="Technology Domains"
           subtitle="Structured, beginner-friendly tracks covering theory, applications, guided workshops, and open-source resources."

@@ -1,6 +1,8 @@
 package edu.mru.quantanova;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -182,9 +184,21 @@ class Phase6MembershipAndEventIntegrationTest {
                                 Map.entry("eventStatus", "DRAFT")))))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/v1/events/admin?status=DRAFT").with(user(adminPrincipal)))
+        mockMvc.perform(get("/api/v1/events?size=100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.content[0].title").value("Internal Draft Sync"));
+                .andExpect(jsonPath("$.data.content[*].title", not(hasItem("Internal Draft Sync"))));
+
+        mockMvc.perform(get("/api/v1/events/admin?status=DRAFT&size=100").with(user(adminPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[*].title", hasItem("Internal Draft Sync")));
+
+        mockMvc.perform(get("/api/v1/events/admin")
+                        .param("status", "DRAFT")
+                        .param("q", "Internal Draft Sync")
+                        .with(user(adminPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[*].title", hasItem("Internal Draft Sync")))
+                .andExpect(jsonPath("$.data.content[0].eventStatus").value("DRAFT"));
 
         // 2. Team event requiring 6-7 participants + 7 seats total for exact boundary check
         MvcResult teamEventRes = mockMvc.perform(post("/api/v1/events")

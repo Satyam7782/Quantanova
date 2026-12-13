@@ -222,6 +222,7 @@ export function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Access Control"
           title="Admin User &amp; Role Management"
           subtitle="Provision internal administrator accounts, assign approved RBAC roles, and disable compromised accounts."

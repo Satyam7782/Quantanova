@@ -288,5 +288,5 @@ export const CONTACT_INFO = {
   emailPlaceholder: 'mruquantanovaclub@gmail.com',
   university: 'Malla Reddy University',
   location: 'Maisammaguda, Dulapally, Hyderabad, Telangana 500100, India',
-  officeHours: 'Academic Weekdays · Student Innovation Block [Placeholder]',
+  officeHours: '',
 };

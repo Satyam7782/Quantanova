@@ -83,6 +83,7 @@ export function AdminSettingsPage() {
   return (
     <div className="space-y-8">
       <SectionHeading
+        as="h1"
         eyebrow="Platform Configuration"
         title="Website &amp; Governance Settings"
         subtitle="Manage official contact info, social references, homepage announcements, and admission policy toggles."

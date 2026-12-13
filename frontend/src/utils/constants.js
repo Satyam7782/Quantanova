@@ -121,6 +121,53 @@ export function hasAdminPermission(role, permission) {
   return (ADMIN_ROLE_PERMISSIONS[role] || []).includes(permission);
 }
 
+/**
+ * Normalizes and validates a committee LinkedIn profile URL to HTTPS.
+ * Returns empty string for empty, scheme-exploiting, or untrusted domains.
+ */
+export function normalizeTrustedLinkedInUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /^(javascript|data|vbscript):/i.test(trimmed)) return '';
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed.replace(/^http:\/\//i, 'https://')
+    : `https://${trimmed.replace(/^\/+/, '')}`;
+  try {
+    const parsed = new URL(withScheme);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'linkedin.com' || host.endsWith('.linkedin.com')) {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+/**
+ * Filters out obvious random keyboard-mash test captions (e.g., long vowel-starved consonant tokens)
+ * without suppressing legitimate short labels, technical acronyms, or normal descriptions.
+ */
+export function isReadableCaption(caption) {
+  if (!caption || typeof caption !== 'string') return false;
+  const trimmed = caption.trim();
+  if (!trimmed) return false;
+  const tokens = trimmed
+    .split(/[^A-Za-z0-9]+/)
+    .filter((token) => /^[A-Za-z]{6,}$/.test(token));
+  if (tokens.length >= 1) {
+    const gibberishTokens = tokens.filter((token) => {
+      const vowels = (token.match(/[aeiouy]/gi) || []).length;
+      const consonantRun = /[bcdfghjklmnpqrstvwxz]{6,}/i.test(token);
+      return consonantRun && (vowels === 0 || (token.length >= 10 && vowels / token.length < 0.15));
+    });
+    if (gibberishTokens.length >= Math.ceil(tokens.length * 0.6)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export const ADMIN_NAV_GROUPS = [
   {
     heading: 'Overview',
@@ -151,7 +198,7 @@ export const ADMIN_NAV_GROUPS = [
     heading: 'Governance',
     items: [
       { label: 'Users & Roles', to: '/admin/users', icon: 'KeyRound', permissions: ['USERS_MANAGE'] },
-      { label: 'Settings', to: '/admin/settings', icon: 'SlidersHorizontal', permissions: ['SETTINGS_MANAGE'], roles: ['SUPER_ADMIN', 'PRESIDENT'] },
+      { label: 'Settings', to: '/admin/settings', icon: 'SlidersHorizontal', permissions: ['SETTINGS_MANAGE'] },
       { label: 'Audit Logs', to: '/admin/audit-logs', icon: 'FileText', permissions: ['AUDIT_LOGS_READ'] },
     ],
   },

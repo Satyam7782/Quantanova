@@ -26,6 +26,7 @@ export function MembershipPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Membership' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 06 · Join the Club"
           title="Student Membership"
           subtitle={MEMBERSHIP_CONTENT.introduction}

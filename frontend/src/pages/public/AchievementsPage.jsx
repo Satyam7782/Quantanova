@@ -93,6 +93,7 @@ export function AchievementsPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Achievements' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 11 · Milestones & Recognition"
           title="Club &amp; Student Achievements"
           subtitle="Celebrating verified hackathon placements, certifications, institutional recognitions, and research milestones."

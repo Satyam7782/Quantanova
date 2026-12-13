@@ -107,7 +107,7 @@ export function ResetPasswordPage() {
         <form onSubmit={handleSubmit} noValidate>
           <CardHeader>
             <Badge variant="gold" className="w-fit mb-2">Token Verification</Badge>
-            <CardTitle className="text-xl">Reset Your Password</CardTitle>
+            <CardTitle as="h1" className="text-xl">Reset Your Password</CardTitle>
             <CardDescription>Enter your recovery token and choose a new password.</CardDescription>
           </CardHeader>
 
@@ -127,6 +127,7 @@ export function ResetPasswordPage() {
             <FormField label="New Password" required error={errors.newPassword}>
               <Input
                 type="password"
+                allowPasswordToggle
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimum 8 characters"
@@ -136,6 +137,7 @@ export function ResetPasswordPage() {
             <FormField label="Confirm New Password" required error={errors.confirmPassword}>
               <Input
                 type="password"
+                allowPasswordToggle
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"

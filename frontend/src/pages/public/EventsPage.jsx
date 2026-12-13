@@ -91,6 +91,7 @@ export function EventsPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Events' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 04 · Calendar"
           title="Events, Hackathons &amp; Colloquia"
           subtitle="Dynamic event catalog featuring workshops, 6–7 member team hackathons, competitions, guest lectures, and research presentations."

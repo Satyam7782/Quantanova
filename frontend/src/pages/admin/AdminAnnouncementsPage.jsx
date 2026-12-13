@@ -218,6 +218,7 @@ export function AdminAnnouncementsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <SectionHeading
+          as="h1"
           eyebrow="Bulletins & Alerts"
           title="Announcements Management"
           subtitle="Publish official bulletins to students and homepage feeds, highlight urgent notices, and archive outdated notices."

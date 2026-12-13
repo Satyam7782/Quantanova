@@ -96,6 +96,7 @@ export function PortalEventsPage() {
   return (
     <div className="space-y-10">
       <SectionHeading
+        as="h1"
         eyebrow="Portal Events"
         title="Explore &amp; Register for Events"
         subtitle="Real-time seat availability, individual registration, and rule-based cancellations."

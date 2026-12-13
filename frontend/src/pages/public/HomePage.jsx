@@ -441,26 +441,38 @@ export function HomePage() {
                 All Projects
               </Button>
             </div>
-            <SampleBanner
-              source={projectsState.source}
-              label="Displaying clearly labelled [Sample] project showcases until official project records are published."
-            />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {featuredProjects.map((project) => (
-                <Card key={project.id} interactive>
-                  <CardHeader>
-                    <Badge variant="outline" className="w-fit mb-2">
-                      {project.domain}
-                    </Badge>
-                    <CardTitle className="text-base">{project.title}</CardTitle>
-                    <CardDescription>{project.summary}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs font-mono text-[#D4AF37]">{project.leads}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            {projectsState.loading ? (
+              <LoadingState message="Loading featured projects..." />
+            ) : projectsState.source === 'api' && featuredProjects.length === 0 ? (
+              <EmptyState
+                icon={Cpu}
+                title="Featured Projects Coming Soon"
+                description="Student engineering builds, research papers, and interdisciplinary prototypes will appear here once published."
+              />
+            ) : (
+              <>
+                <SampleBanner
+                  source={projectsState.source}
+                  label="Displaying clearly labelled [Sample] project showcases until official project records are published."
+                />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {featuredProjects.map((project) => (
+                    <Card key={project.id} interactive>
+                      <CardHeader>
+                        <Badge variant="outline" className="w-fit mb-2">
+                          {project.domain}
+                        </Badge>
+                        <CardTitle className="text-base">{project.title}</CardTitle>
+                        <CardDescription>{project.summary}</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-xs font-mono text-[#D4AF37]">{project.leads}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="gold-rule" />
@@ -476,20 +488,36 @@ export function HomePage() {
                 All Achievements
               </Button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {achievementsPreview.map((item) => (
-                <Card key={item.id} interactive>
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <Award className="h-4 w-4 text-[#F5B041]" aria-hidden="true" />
-                      <span className="font-mono text-[11px] text-[#B8B8B8]">{item.dateDisplay}</span>
-                    </div>
-                    <CardTitle className="text-base">{item.title}</CardTitle>
-                    <CardDescription>{item.description}</CardDescription>
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
+            {achievementsState.loading ? (
+              <LoadingState message="Loading club achievements..." />
+            ) : achievementsState.source === 'api' && achievementsPreview.length === 0 ? (
+              <EmptyState
+                icon={Award}
+                title="Achievements Coming Soon"
+                description="Verified student competition awards, certifications, and research milestones will appear here once published."
+              />
+            ) : (
+              <>
+                <SampleBanner
+                  source={achievementsState.source}
+                  label="Displaying clearly labelled [Sample] achievement records until official milestones are published."
+                />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {achievementsPreview.map((item) => (
+                    <Card key={item.id} interactive>
+                      <CardHeader>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <Award className="h-4 w-4 text-[#F5B041]" aria-hidden="true" />
+                          <span className="font-mono text-[11px] text-[#B8B8B8]">{item.dateDisplay}</span>
+                        </div>
+                        <CardTitle className="text-base">{item.title}</CardTitle>
+                        <CardDescription>{item.description}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </section>

@@ -65,11 +65,11 @@ export function AdminLayout({
   const canSeeItem = (item) => {
     if (!item.permissions && !item.roles) return true;
     if (!displayRole || displayRole === 'Admin Console') return true;
-    if (item.roles && item.roles.includes(displayRole)) return true;
-    if (item.permissions && item.permissions.some((perm) => hasAdminPermission(displayRole, perm))) {
-      return true;
+    if (item.roles && !item.roles.includes(displayRole)) return false;
+    if (item.permissions && !item.permissions.some((perm) => hasAdminPermission(displayRole, perm))) {
+      return false;
     }
-    return false;
+    return true;
   };
 
   const renderGroups = (onNavigate) => (

@@ -119,6 +119,7 @@ export function ResourcesPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Resources' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 09 · Knowledge Base"
           title="Learning Resources &amp; Study Paths"
           subtitle="Beginner-friendly learning roadmaps, curated quantum guides, tutorials, research papers, and zero-cost open educational platforms."

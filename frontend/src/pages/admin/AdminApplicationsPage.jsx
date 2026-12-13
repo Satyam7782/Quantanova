@@ -167,6 +167,7 @@ export function AdminApplicationsPage() {
   return (
     <div className="space-y-6">
       <SectionHeading
+        as="h1"
         eyebrow="Membership Workflow"
         title="Membership Applications"
         subtitle="Filter pending submissions, evaluate skills and experience, record committee remarks, and activate memberships."

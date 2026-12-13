@@ -25,6 +25,7 @@ import {
   Table,
   Textarea,
 } from '../components/ui';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { useToast } from '../hooks/useToast';
 
 const COLOR_TOKENS = [
@@ -48,6 +49,11 @@ const SPECIMEN_ROWS = [
  * Interactive UI/UX Design System specimen page for verifying Phase 2 components.
  */
 export function DesignSystemPage() {
+  usePageMeta({
+    title: 'Design System',
+    description:
+      'MRU–QuantaNova UI/UX Design System specimen: institutional black, charcoal, and gold tokens, typography scale, and reusable components.',
+  });
   const { addToast } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -75,6 +81,7 @@ export function DesignSystemPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Design System Specimen' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Phase 2 UI/UX Architecture"
           title="MRU–QuantaNova Design System"
           subtitle="Strict Black, Charcoal, and Gold institutional tokens, typography scale, reusable components, and restrained scientific visual elements."

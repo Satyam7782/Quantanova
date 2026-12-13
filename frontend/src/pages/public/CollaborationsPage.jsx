@@ -28,6 +28,7 @@ export function CollaborationsPage() {
       <div className="space-y-4">
         <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Collaborations' }]} />
         <SectionHeading
+          as="h1"
           eyebrow="Public Section 08 · Partnerships"
           title="Collaborations &amp; External Engagement"
           subtitle="Connecting Malla Reddy University student cohorts with industry engineers, academic departments, guest speakers, and research mentors."
