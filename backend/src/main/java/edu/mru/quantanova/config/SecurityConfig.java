@@ -114,13 +114,15 @@ public class SecurityConfig {
                                 "/api/v1/uploads/files/committee/*",
                                 "/api/v1/uploads/files/gallery/*",
                                 "/api/v1/uploads/files/projects/*",
-                                "/api/v1/uploads/files/resources/*").permitAll()
+                                "/api/v1/uploads/files/resources/*",
+                                "/api/v1/uploads/files/avatars/*").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/uploads/files/posters/*",
                                 "/api/v1/uploads/files/committee/*",
                                 "/api/v1/uploads/files/gallery/*",
                                 "/api/v1/uploads/files/projects/*",
                                 "/api/v1/uploads/files/resources/*",
+                                "/api/v1/uploads/files/avatars/*",
                                 "/api/v1/events",
                                 "/api/v1/events/*",
                                 "/api/v1/projects",

@@ -264,21 +264,21 @@ class Phase1PerformanceOptimizationTest {
 
     @Test
     void flywayV1ToV6MigrationsExecuteCleanlyWithExpectedPerformanceIndexes() throws Exception {
-        // Verify both migration sets discover versions V1..V6 with no version collisions
+        // Verify both migration sets discover versions V1..V7 with no version collisions
         Flyway stdFlyway = Flyway.configure()
                 .dataSource("jdbc:h2:mem:flyway_info_std;MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "")
                 .locations("classpath:db/migration")
                 .load();
-        assertEquals(6, stdFlyway.info().all().length, "Standard db/migration must contain V1..V6");
+        assertEquals(7, stdFlyway.info().all().length, "Standard db/migration must contain V1..V7");
 
-        // Verify TiDB single-ALTER V1..V6 migrations execute end-to-end on MySQL-mode SQL engine
+        // Verify TiDB single-ALTER V1..V7 migrations execute end-to-end on MySQL-mode SQL engine
         String jdbcUrl = "jdbc:h2:mem:flyway_v6_tidb_verify;MODE=MySQL;DB_CLOSE_DELAY=-1";
         Flyway tidbFlyway = Flyway.configure()
                 .dataSource(jdbcUrl, "sa", "")
                 .locations("classpath:db/migration-tidb")
                 .load();
         var result = tidbFlyway.migrate();
-        assertEquals(6, result.migrationsExecuted);
+        assertEquals(7, result.migrationsExecuted);
 
         try (Connection conn = DriverManager.getConnection(jdbcUrl, "sa", "");
              Statement st = conn.createStatement();

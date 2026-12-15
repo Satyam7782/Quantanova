@@ -15,15 +15,17 @@ import {
   Network,
   Shield,
   SlidersHorizontal,
+  User,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import { useContext, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { HeaderAccountBar } from '../components/layout/HeaderAccountBar';
 import { ClubEmblem } from '../components/quantum/ClubEmblem';
-import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
+import { RoleBadge } from '../components/ui/RoleBadge';
 import { AuthContext } from '../contexts/AuthContext';
 import { ADMIN_NAV_GROUPS, CLUB_IDENTITY, hasAdminPermission } from '../utils/constants';
 
@@ -39,6 +41,7 @@ const ADMIN_ICONS = {
   Award,
   Megaphone,
   Image,
+  User,
   UserCheck,
   KeyRound,
   SlidersHorizontal,
@@ -177,7 +180,7 @@ export function AdminLayout({
             <Breadcrumbs items={breadcrumbs} />
           </div>
           <div className="flex items-center gap-2.5">
-            <Badge variant="gold">{displayRole}</Badge>
+            {auth?.user ? <HeaderAccountBar /> : <RoleBadge role={displayRole} />}
             {auth?.user && (
               <button
                 type="button"

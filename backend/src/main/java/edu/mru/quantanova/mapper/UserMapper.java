@@ -20,7 +20,8 @@ public class UserMapper {
                 user.getAcademicYear(),
                 user.getPhone(),
                 user.getRole(),
-                user.isActive()
+                user.isActive(),
+                user.getAvatarUrl()
         );
     }
 }

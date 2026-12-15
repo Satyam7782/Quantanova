@@ -6,13 +6,17 @@ import edu.mru.quantanova.dto.admin.AdminDtos.CreateAdminUserRequest;
 import edu.mru.quantanova.dto.admin.AdminDtos.UpdateUserRoleRequest;
 import edu.mru.quantanova.dto.auth.AuthDtos.UpdateProfileRequest;
 import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.entity.enums.Role;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.DuplicateResourceException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.mapper.UserMapper;
 import edu.mru.quantanova.repository.UserRepository;
+import java.net.URI;
 import java.util.Locale;
+import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,10 +26,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserService {
 
+    private static final Pattern SAFE_AVATAR_PATH = Pattern.compile(
+            "^/api/v1/uploads/files/avatars/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$");
+
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
+    private NotificationService notificationService;
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
 
     public UserService(
             UserRepository userRepository,
@@ -53,9 +66,36 @@ public class UserService {
         user.setDepartment(request.department().trim());
         user.setAcademicYear(request.academicYear().trim());
         user.setPhone(request.phone() != null ? request.phone().trim() : null);
+        if (request.avatarUrl() != null) {
+            user.setAvatarUrl(validateAndNormalizeAvatarUrl(request.avatarUrl()));
+        }
         User saved = userRepository.save(user);
         auditService.record(saved, "PROFILE_UPDATED", "users", saved.getId().toString(), null);
         return userMapper.toSummaryDto(saved);
+    }
+
+    private String validateAndNormalizeAvatarUrl(String rawAvatarUrl) {
+        String trimmed = rawAvatarUrl.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.length() > 500) {
+            throw new BusinessRuleException("INVALID_AVATAR_URL", "Avatar URL must not exceed 500 characters");
+        }
+        if (SAFE_AVATAR_PATH.matcher(trimmed).matches()) {
+            return trimmed;
+        }
+        try {
+            URI uri = URI.create(trimmed);
+            if ("https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && !uri.getHost().isBlank()) {
+                return trimmed;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // handled below
+        }
+        throw new BusinessRuleException(
+                "INVALID_AVATAR_URL",
+                "Profile avatar must be an uploaded avatar image or a valid HTTPS URL");
     }
 
     @Transactional(readOnly = true)
@@ -95,6 +135,16 @@ public class UserService {
         User saved = userRepository.save(user);
         auditService.record(actor, "ADMIN_USER_CREATED", "users", saved.getId().toString(),
                 "{\"role\":\"" + request.role().name() + "\"}");
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    saved,
+                    NotificationCategory.ADMINISTRATIVE,
+                    "Administrative Account Provisioned",
+                    "Your QuantaNova account was created with role " + saved.getRole().name() + ".",
+                    saved.getRole().isAdmin() ? "/admin/profile" : "/portal/profile",
+                    "user",
+                    saved.getId());
+        }
         return userMapper.toSummaryDto(saved);
     }
 
@@ -122,6 +172,16 @@ public class UserService {
         User saved = userRepository.save(target);
         auditService.record(actor, "USER_ROLE_UPDATED", "users", saved.getId().toString(),
                 "{\"role\":\"" + request.role().name() + "\",\"active\":" + request.active() + "}");
+        if (notificationService != null && saved.isActive()) {
+            notificationService.notifyUser(
+                    saved,
+                    NotificationCategory.ADMINISTRATIVE,
+                    "Account Role Updated",
+                    "Your account role is now " + saved.getRole().name() + ".",
+                    saved.getRole().isAdmin() ? "/admin/profile" : "/portal/profile",
+                    "user",
+                    saved.getId());
+        }
         return userMapper.toSummaryDto(saved);
     }
 }

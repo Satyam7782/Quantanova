@@ -327,6 +327,14 @@ describe('Phase 3 Public Website (12 Sections)', () => {
     expect(screen.queryByRole('link', { name: /Inspect Design System/i })).not.toBeInTheDocument();
   });
 
+  it('redirects /announcements safely to HomePage instead of rendering 404', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline in test'));
+    renderRoute('/announcements');
+
+    expect(await screen.findByRole('heading', { level: 1, name: /MRU-QUANTANOVA CLUB/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: /404 — Page Not Found/i })).not.toBeInTheDocument();
+  });
+
   it('transitions Upcoming Events from loading to empty state independently when /events returns []', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const target = String(url);

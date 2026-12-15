@@ -11,6 +11,7 @@ import edu.mru.quantanova.dto.auth.RegisterRequest;
 import edu.mru.quantanova.entity.PasswordResetToken;
 import edu.mru.quantanova.entity.RefreshToken;
 import edu.mru.quantanova.entity.User;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.entity.enums.Role;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.DuplicateResourceException;
@@ -73,6 +74,12 @@ public class AuthService {
 
     private TransactionTemplate readTxTemplate;
     private TransactionTemplate writeTxTemplate;
+    private NotificationService notificationService;
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
 
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private long refreshExpirationMs;
@@ -164,6 +171,16 @@ public class AuthService {
 
             User saved = userRepository.save(user);
             auditService.record(saved, "USER_REGISTERED", "users", saved.getId().toString(), null);
+            if (notificationService != null) {
+                notificationService.notifyUser(
+                        saved,
+                        NotificationCategory.ANNOUNCEMENT,
+                        "Welcome to MRU–QuantaNova",
+                        "Your account is active. Complete your profile or explore upcoming club events.",
+                        "/portal/profile",
+                        "user",
+                        saved.getId());
+            }
             return issueSession(saved);
         });
     }
@@ -296,6 +313,16 @@ public class AuthService {
             userRepository.save(user);
             refreshTokenRepository.revokeAllActiveForUser(userId);
             auditService.record(user, "PASSWORD_CHANGED", "users", user.getId().toString(), null);
+            if (notificationService != null) {
+                notificationService.notifyUser(
+                        user,
+                        NotificationCategory.ADMINISTRATIVE,
+                        "Password Updated",
+                        "Your QuantaNova account password was changed successfully.",
+                        user.getRole().isAdmin() ? "/admin/profile" : "/portal/profile",
+                        "user",
+                        user.getId());
+            }
             return null;
         });
     }

@@ -1,13 +1,14 @@
-import { ArrowLeft, Calendar, IdCard, LayoutDashboard, LogOut, Menu, UserCog, Users, X } from 'lucide-react';
+import { ArrowLeft, Calendar, IdCard, LayoutDashboard, LogOut, Menu, User, UserCog, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { HeaderAccountBar } from '../components/layout/HeaderAccountBar';
 import { ClubEmblem } from '../components/quantum/ClubEmblem';
 import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { useAuth } from '../hooks/useAuth';
 import { CLUB_IDENTITY, STUDENT_NAV_ITEMS } from '../utils/constants';
 
-const ICONS = { LayoutDashboard, IdCard, Calendar, Users, UserCog };
+const ICONS = { LayoutDashboard, IdCard, Calendar, Users, User, UserCog };
 
 export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Portal' }] }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -133,7 +134,7 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
             </button>
             <Breadcrumbs items={breadcrumbs} />
           </div>
-          <Badge variant="gold">{user?.role || 'Student Workspace'}</Badge>
+          {user ? <HeaderAccountBar /> : <Badge variant="gold">Student Workspace</Badge>}
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>

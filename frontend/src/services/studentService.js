@@ -1,4 +1,4 @@
-import { apiRequest } from './apiClient';
+import { apiRequest, uploadMultipartFile } from './apiClient';
 
 export const studentService = {
   getProfile: () => apiRequest('/users/me'),
@@ -7,6 +7,7 @@ export const studentService = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+  uploadAvatar: (file, options) => uploadMultipartFile('avatars', file, options),
 
   getMyApplications: () => apiRequest('/membership-applications/me'),
   submitApplication: (payload) =>

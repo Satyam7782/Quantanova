@@ -17,6 +17,7 @@ import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.AttendanceStatus;
 import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
 import edu.mru.quantanova.entity.enums.EventStatus;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.entity.enums.RegistrationType;
 import edu.mru.quantanova.entity.enums.TeamMemberRole;
@@ -56,10 +57,16 @@ public class EventService {
     private final DomainMapper mapper;
     private final AuditService auditService;
     private AfterCommitCacheInvalidator cacheInvalidator;
+    private NotificationService notificationService;
 
     @Autowired(required = false)
     public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
         this.cacheInvalidator = cacheInvalidator;
+    }
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
     }
 
     private void evictPublicEventsAfterCommit() {
@@ -150,6 +157,17 @@ public class EventService {
         Event saved = eventRepository.save(event);
         auditService.record(creator, "EVENT_CREATED", "events", saved.getId().toString(), null);
         evictPublicEventsAfterCommit();
+        if (notificationService != null
+                && (saved.getEventStatus() == EventStatus.UPCOMING || saved.getEventStatus() == EventStatus.ONGOING)) {
+            notificationService.notifyAllActiveUsers(
+                    creatorId,
+                    NotificationCategory.EVENT,
+                    "New Club Event: " + saved.getTitle(),
+                    saved.getTitle() + " is scheduled at " + saved.getVenue() + ".",
+                    "/events",
+                    "event",
+                    saved.getId());
+        }
         return mapper.toEventDto(saved, 0L);
     }
 
@@ -168,6 +186,7 @@ public class EventService {
             throw new DuplicateResourceException("Event slug already exists");
         }
 
+        EventStatus previousStatus = event.getEventStatus();
         applyEventFields(event, request, slug);
         long count = registrationRepository.countByEventIdAndStatus(event.getId(), EventRegistrationStatus.REGISTERED);
         if (event.getRegistrationStatus() == RegistrationStatus.OPEN && count >= event.getSeatLimit()) {
@@ -180,6 +199,27 @@ public class EventService {
         Event saved = eventRepository.save(event);
         auditService.record(actor, "EVENT_UPDATED", "events", saved.getId().toString(), null);
         evictPublicEventsAfterCommit();
+        if (notificationService != null) {
+            boolean publishedFromDraft = previousStatus == EventStatus.DRAFT
+                    && (saved.getEventStatus() == EventStatus.UPCOMING || saved.getEventStatus() == EventStatus.ONGOING);
+            if (publishedFromDraft) {
+                notificationService.notifyAllActiveUsers(
+                        actorId,
+                        NotificationCategory.EVENT,
+                        "New Club Event: " + saved.getTitle(),
+                        saved.getTitle() + " is now open for registration at " + saved.getVenue() + ".",
+                        "/events",
+                        "event",
+                        saved.getId());
+            } else if (saved.getEventStatus() == EventStatus.UPCOMING || saved.getEventStatus() == EventStatus.ONGOING) {
+                notifyRegisteredParticipants(
+                        saved.getId(),
+                        actorId,
+                        "Event Updated: " + saved.getTitle(),
+                        "Details or schedule for \"" + saved.getTitle() + "\" were updated.",
+                        "/portal/events");
+            }
+        }
         return mapper.toEventDto(saved, count);
     }
 
@@ -194,6 +234,14 @@ public class EventService {
         eventRepository.save(event);
         auditService.record(actor, "EVENT_CANCELLED", "events", event.getId().toString(), null);
         evictPublicEventsAfterCommit();
+        if (notificationService != null) {
+            notifyRegisteredParticipants(
+                    event.getId(),
+                    null,
+                    "Event Cancelled: " + event.getTitle(),
+                    "The event \"" + event.getTitle() + "\" has been cancelled.",
+                    "/portal/events");
+        }
     }
 
     @Transactional
@@ -234,6 +282,16 @@ public class EventService {
 
         auditService.record(user, "EVENT_REGISTERED_INDIVIDUAL", "event_registrations", saved.getId().toString(), null);
         evictPublicEventsAfterCommit();
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    user,
+                    NotificationCategory.EVENT,
+                    "Event Registration Confirmed",
+                    "You are registered for \"" + event.getTitle() + "\".",
+                    "/portal/events",
+                    "event_registration",
+                    saved.getId());
+        }
         return mapper.toRegistrationDto(saved);
     }
 
@@ -314,6 +372,16 @@ public class EventService {
             eventRepository.save(event);
         }
         evictPublicEventsAfterCommit();
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    cancellingUser,
+                    NotificationCategory.EVENT,
+                    "Event Registration Cancelled",
+                    "Your registration for \"" + event.getTitle() + "\" has been cancelled.",
+                    "/portal/events",
+                    "event_registration",
+                    saved.getId());
+        }
         return mapper.toRegistrationDto(saved);
     }
 
@@ -346,6 +414,16 @@ public class EventService {
         EventRegistration saved = registrationRepository.save(reg);
         auditService.record(actor, "ATTENDANCE_UPDATED", "event_registrations", saved.getId().toString(),
                 "{\"attendance\":\"" + request.attendanceStatus().name() + "\"}");
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    saved.getUser(),
+                    NotificationCategory.EVENT,
+                    "Attendance Updated: " + saved.getEvent().getTitle(),
+                    "Your attendance status for \"" + saved.getEvent().getTitle() + "\" is " + request.attendanceStatus().name() + ".",
+                    "/portal/events",
+                    "event_registration",
+                    saved.getId());
+        }
         return mapper.toRegistrationDto(saved);
     }
 
@@ -366,7 +444,30 @@ public class EventService {
         List<EventRegistration> saved = registrationRepository.saveAll(regs);
         auditService.record(actor, "ATTENDANCE_BULK_UPDATED", "events", eventId.toString(),
                 "{\"count\":" + saved.size() + ",\"attendance\":\"" + request.attendanceStatus().name() + "\"}");
+        if (notificationService != null) {
+            for (EventRegistration reg : saved) {
+                notificationService.notifyUser(
+                        reg.getUser(),
+                        NotificationCategory.EVENT,
+                        "Attendance Updated: " + reg.getEvent().getTitle(),
+                        "Your attendance status for \"" + reg.getEvent().getTitle() + "\" is " + request.attendanceStatus().name() + ".",
+                        "/portal/events",
+                        "event_registration",
+                        reg.getId());
+            }
+        }
         return saved.stream().map(mapper::toRegistrationDto).toList();
+    }
+
+    private void notifyRegisteredParticipants(Long eventId, Long excludeUserId, String title, String message, String linkPath) {
+        List<EventRegistration> registrations =
+                registrationRepository.findByEventIdAndStatusOrderByRegisteredAtAsc(eventId, EventRegistrationStatus.REGISTERED);
+        for (EventRegistration reg : registrations) {
+            if (reg.getUser() == null || (excludeUserId != null && reg.getUser().getId().equals(excludeUserId))) {
+                continue;
+            }
+            notificationService.notifyUser(reg.getUser(), NotificationCategory.EVENT, title, message, linkPath, "event", eventId);
+        }
     }
 
     @Transactional(readOnly = true)
