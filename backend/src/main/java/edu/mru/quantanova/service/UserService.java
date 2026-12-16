@@ -15,16 +15,26 @@ import edu.mru.quantanova.mapper.UserMapper;
 import edu.mru.quantanova.repository.UserRepository;
 import java.net.URI;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private static final Pattern SAFE_AVATAR_PATH = Pattern.compile(
             "^/api/v1/uploads/files/avatars/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)$");
@@ -34,10 +44,27 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
     private NotificationService notificationService;
+    private StorageService storageService;
+    private TransactionTemplate readOnlyNewTxTemplate;
 
     @Autowired(required = false)
     public void setNotificationService(NotificationService notificationService) {
         this.notificationService = notificationService;
+    }
+
+    @Autowired(required = false)
+    public void setStorageService(StorageService storageService) {
+        this.storageService = storageService;
+    }
+
+    @Autowired(required = false)
+    public void setTransactionManager(PlatformTransactionManager transactionManager) {
+        if (transactionManager != null) {
+            TransactionTemplate template = new TransactionTemplate(transactionManager);
+            template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            template.setReadOnly(true);
+            this.readOnlyNewTxTemplate = template;
+        }
     }
 
     public UserService(
@@ -62,19 +89,30 @@ public class UserService {
     public UserSummaryDto updateProfile(Long userId, UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        String previousAvatarUrl = user.getAvatarUrl();
+
         user.setFullName(request.fullName().trim());
         user.setDepartment(request.department().trim());
         user.setAcademicYear(request.academicYear().trim());
         user.setPhone(request.phone() != null ? request.phone().trim() : null);
         if (request.avatarUrl() != null) {
-            user.setAvatarUrl(validateAndNormalizeAvatarUrl(request.avatarUrl()));
+            String normalizedAvatarUrl = validateAndNormalizeAvatarUrl(request.avatarUrl(), previousAvatarUrl);
+            if (normalizedAvatarUrl != null
+                    && !Objects.equals(normalizedAvatarUrl, previousAvatarUrl)
+                    && userRepository.existsByAvatarUrlAndIdNot(normalizedAvatarUrl, userId)) {
+                throw new BusinessRuleException(
+                        "INVALID_AVATAR_URL",
+                        "Profile avatar cannot reference another account's avatar");
+            }
+            user.setAvatarUrl(normalizedAvatarUrl);
         }
         User saved = userRepository.save(user);
         auditService.record(saved, "PROFILE_UPDATED", "users", saved.getId().toString(), null);
+        scheduleOrphanAvatarCleanupIfNeeded(saved.getId(), previousAvatarUrl, saved.getAvatarUrl());
         return userMapper.toSummaryDto(saved);
     }
 
-    private String validateAndNormalizeAvatarUrl(String rawAvatarUrl) {
+    private String validateAndNormalizeAvatarUrl(String rawAvatarUrl, String existingAvatarUrl) {
         String trimmed = rawAvatarUrl.trim();
         if (trimmed.isEmpty()) {
             return null;
@@ -85,17 +123,81 @@ public class UserService {
         if (SAFE_AVATAR_PATH.matcher(trimmed).matches()) {
             return trimmed;
         }
-        try {
-            URI uri = URI.create(trimmed);
-            if ("https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && !uri.getHost().isBlank()) {
-                return trimmed;
-            }
-        } catch (IllegalArgumentException ignored) {
-            // handled below
+        // Preserve untouched pre-existing legacy HTTPS avatars while blocking any new external URLs.
+        if (existingAvatarUrl != null
+                && existingAvatarUrl.trim().equals(trimmed)
+                && isLegacyHttpsUrl(trimmed)) {
+            return trimmed;
         }
         throw new BusinessRuleException(
                 "INVALID_AVATAR_URL",
-                "Profile avatar must be an uploaded avatar image or a valid HTTPS URL");
+                "Profile avatar must be an uploaded avatar image path");
+    }
+
+    private static boolean isLegacyHttpsUrl(String candidate) {
+        try {
+            URI uri = URI.create(candidate);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getHost() != null
+                    && !uri.getHost().isBlank();
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
+    }
+
+    private void scheduleOrphanAvatarCleanupIfNeeded(Long userId, String previousAvatarUrl, String currentAvatarUrl) {
+        if (storageService == null
+                || previousAvatarUrl == null
+                || Objects.equals(previousAvatarUrl, currentAvatarUrl)
+                || !SAFE_AVATAR_PATH.matcher(previousAvatarUrl).matches()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()
+                && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cleanupOrphanedAvatar(userId, previousAvatarUrl);
+                }
+            });
+            return;
+        }
+        cleanupOrphanedAvatar(userId, previousAvatarUrl);
+    }
+
+    private void cleanupOrphanedAvatar(Long userId, String previousAvatarUrl) {
+        if (!SAFE_AVATAR_PATH.matcher(previousAvatarUrl).matches()) {
+            return;
+        }
+        String[] parts = UploadValidator.parseStoredLocationUrl(previousAvatarUrl);
+        if (parts == null || !"avatars".equals(parts[0])) {
+            return;
+        }
+        String objectKey = parts[0] + "/" + parts[1];
+        try {
+            // Re-check persisted state in a fresh read transaction so concurrent updates restoring this object are never deleted.
+            if (isAvatarStillReferenced(previousAvatarUrl)) {
+                log.info("Skipping avatar orphan cleanup because object remains referenced [userId={}, key={}]",
+                        userId, objectKey);
+                return;
+            }
+            boolean deleted = storageService.deleteStoredObject(previousAvatarUrl);
+            if (!deleted) {
+                log.warn("Avatar orphan cleanup deferred for reconciliation [userId={}, key={}, status=storage_error]",
+                        userId, objectKey);
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Avatar orphan cleanup deferred for reconciliation [userId={}, key={}, error={}]",
+                    userId, objectKey, ex.getClass().getSimpleName());
+        }
+    }
+
+    private boolean isAvatarStillReferenced(String avatarUrl) {
+        if (readOnlyNewTxTemplate != null) {
+            return Boolean.TRUE.equals(readOnlyNewTxTemplate.execute(
+                    status -> userRepository.existsByAvatarUrl(avatarUrl)));
+        }
+        return userRepository.existsByAvatarUrl(avatarUrl);
     }
 
     @Transactional(readOnly = true)

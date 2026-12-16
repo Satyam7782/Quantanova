@@ -27,4 +27,9 @@ public interface StorageService {
     }
 
     void deleteIfStoredLocally(String urlOrPath);
+
+    default boolean deleteStoredObject(String urlOrPath) {
+        deleteIfStoredLocally(urlOrPath);
+        return true;
+    }
 }

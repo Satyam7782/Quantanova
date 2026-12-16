@@ -198,21 +198,29 @@ public class LocalDiskStorageService implements StorageService {
 
     @Override
     public void deleteIfStoredLocally(String urlOrPath) {
+        deleteStoredObject(urlOrPath);
+    }
+
+    @Override
+    public boolean deleteStoredObject(String urlOrPath) {
         String[] parts = UploadValidator.parseStoredLocationUrl(urlOrPath);
         if (parts == null) {
-            return;
+            return true;
         }
         try {
             if (!Files.exists(rootLocation)) {
-                return;
+                return true;
             }
             Path realRoot = rootLocation.toRealPath();
             Path target = realRoot.resolve(parts[0]).resolve(parts[1]).normalize();
             if (target.startsWith(realRoot) && !Files.isSymbolicLink(target)) {
                 Files.deleteIfExists(target);
             }
-        } catch (IOException ignored) {
-            // Non-fatal cleanup best-effort
+            return true;
+        } catch (IOException | RuntimeException ex) {
+            log.warn("Non-fatal local storage cleanup failure [folder={}, key={}, error={}]",
+                    parts[0], parts[0] + "/" + parts[1], ex.getClass().getSimpleName());
+            return false;
         }
     }
 }

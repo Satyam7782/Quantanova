@@ -85,17 +85,78 @@ export function NotificationBell() {
 
   const [open, setOpen] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
+  const [localMarkingIds, setLocalMarkingIds] = useState([]);
+  const [panelStyle, setPanelStyle] = useState({});
+  const localMarkingRef = useRef(new Set());
   const containerRef = useRef(null);
 
   const notifications = notificationCtx?.notifications || [];
   const unreadCount = notificationCtx?.unreadCount ?? 0;
+  const unreadStale = Boolean(notificationCtx?.unreadStale);
+  const contextMarkingIds = notificationCtx?.markingIds || [];
   const filter = notificationCtx?.filter || 'ALL';
   const loading = Boolean(notificationCtx?.loading);
   const error = notificationCtx?.error || '';
   const badgeLabel = formatUnreadBadge(unreadCount);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {
+      setPanelStyle({});
+      return undefined;
+    }
+
+    function findFixedContainingBlock(el) {
+      let node = el?.parentElement || null;
+      while (node && node !== document.documentElement) {
+        const styles = window.getComputedStyle ? window.getComputedStyle(node) : null;
+        if (styles) {
+          const hasBackdrop =
+            (styles.backdropFilter && styles.backdropFilter !== 'none') ||
+            (styles.webkitBackdropFilter && styles.webkitBackdropFilter !== 'none');
+          const hasTransform = styles.transform && styles.transform !== 'none';
+          const hasFilter = styles.filter && styles.filter !== 'none';
+          const hasPerspective = styles.perspective && styles.perspective !== 'none';
+          const hasContain = ['layout', 'paint', 'strict', 'content'].some((token) =>
+            (styles.contain || '').split(/\s+/).includes(token)
+          );
+          if (hasBackdrop || hasTransform || hasFilter || hasPerspective || hasContain) {
+            return node;
+          }
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    function updatePosition() {
+      const el = containerRef.current;
+      if (!el || typeof window === 'undefined') return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        setPanelStyle({});
+        return;
+      }
+      const vw = window.innerWidth || 1024;
+      const vh = window.innerHeight || 768;
+      if (vw < 768) {
+        const cb = findFixedContainingBlock(el);
+        const cbRect = cb ? cb.getBoundingClientRect() : null;
+        const viewportTop = Math.max(12, Math.min(rect.bottom + 8, vh - 160));
+        const topPx = cbRect ? Math.max(8, Math.round(viewportTop - cbRect.top)) : Math.round(viewportTop);
+        const maxHeightPx = Math.max(140, Math.round(vh - viewportTop - 12));
+        setPanelStyle({ top: `${topPx}px`, maxHeight: `${maxHeightPx}px` });
+        return;
+      }
+
+      const panelWidth = Math.min(384, vw - 24);
+      const naturalLeft = rect.right - panelWidth;
+      if (naturalLeft < 12) {
+        const shiftRight = 12 - naturalLeft;
+        setPanelStyle({ right: `${-Math.round(shiftRight)}px`, width: `${panelWidth}px` });
+      } else {
+        setPanelStyle({});
+      }
+    }
 
     function handleClickOutside(event) {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
@@ -109,9 +170,14 @@ export function NotificationBell() {
       }
     }
 
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -119,6 +185,22 @@ export function NotificationBell() {
 
   if (!auth?.user) {
     return null;
+  }
+
+  function isItemMarking(id) {
+    return localMarkingRef.current.has(id) || localMarkingIds.includes(id) || contextMarkingIds.includes(id);
+  }
+
+  async function runMarkAsRead(id) {
+    if (!notificationCtx?.markAsRead || !id || isItemMarking(id)) return;
+    localMarkingRef.current.add(id);
+    setLocalMarkingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    try {
+      await notificationCtx.markAsRead(id);
+    } finally {
+      localMarkingRef.current.delete(id);
+      setLocalMarkingIds((prev) => prev.filter((entry) => entry !== id));
+    }
   }
 
   async function handleToggle() {
@@ -161,9 +243,9 @@ export function NotificationBell() {
 
   async function handleMarkOne(event, id) {
     event.stopPropagation();
-    if (!notificationCtx?.markAsRead) return;
+    if (!notificationCtx?.markAsRead || isItemMarking(id)) return;
     try {
-      await notificationCtx.markAsRead(id);
+      await runMarkAsRead(id);
     } catch (err) {
       toastCtx?.addToast?.({
         title: 'Action Failed',
@@ -174,8 +256,8 @@ export function NotificationBell() {
   }
 
   async function handleItemClick(item) {
-    if (!item.read && notificationCtx?.markAsRead) {
-      await notificationCtx.markAsRead(item.id).catch(() => null);
+    if (!item.read && notificationCtx?.markAsRead && !isItemMarking(item.id)) {
+      await runMarkAsRead(item.id).catch(() => null);
     }
     const target = normalizeNavigationTarget(item.linkPath);
     if (target && canAccessNotificationLink(auth.user, item.linkPath)) {
@@ -216,13 +298,15 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notification Center"
-          className="absolute right-0 mt-2.5 w-80 sm:w-96 rounded-xl border border-[#D4AF37]/35 bg-[#0A0A0A] shadow-qn-elevated z-50 overflow-hidden"
+          style={panelStyle}
+          className="fixed inset-x-3 top-16 sm:inset-x-4 md:inset-auto md:top-auto md:absolute md:right-0 md:mt-2.5 flex flex-col w-auto max-w-[calc(100vw-1.5rem)] md:w-96 md:max-w-[calc(100vw-2rem)] rounded-xl border border-[#D4AF37]/35 bg-[#0A0A0A] shadow-qn-elevated z-50 overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#D4AF37]/25 px-4 py-3 bg-[#101010]">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold text-[#F5F5F5]">Notifications</h2>
-              <p className="text-[11px] text-[#A3A3A3]">
+              <p className="text-[11px] text-[#A3A3A3] truncate">
                 {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                {unreadStale && !error ? ' · Sync delayed' : ''}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -275,7 +359,7 @@ export function NotificationBell() {
             </button>
           </div>
 
-          <div className="max-h-96 overflow-y-auto divide-y divide-[#D4AF37]/15">
+          <div className="flex-1 min-h-0 max-h-[min(24rem,calc(100vh-11rem))] overflow-y-auto divide-y divide-[#D4AF37]/15">
             {loading && notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-[#A3A3A3]">
                 Loading notifications...
@@ -339,11 +423,12 @@ export function NotificationBell() {
                         <button
                           type="button"
                           onClick={(e) => handleMarkOne(e, item.id)}
+                          disabled={isItemMarking(item.id)}
                           aria-label={`Mark ${item.title} as read`}
-                          className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#F5B041] hover:bg-[#D4AF37]/15 transition-colors"
+                          className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#F5B041] hover:bg-[#D4AF37]/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                           <Check className="h-3 w-3" aria-hidden="true" />
-                          <span>Mark as Read</span>
+                          <span>{isItemMarking(item.id) ? 'Marking...' : 'Mark as Read'}</span>
                         </button>
                       )}
                     </div>

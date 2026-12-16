@@ -19,7 +19,7 @@ export function HeaderAccountBar({ compact = false, onProfileNavigate }) {
   const fullName = user.fullName || 'Account';
 
   return (
-    <div className="flex items-center gap-3 min-w-0">
+    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
       <NotificationBell />
 
       <Link

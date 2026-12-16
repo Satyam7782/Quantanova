@@ -122,22 +122,24 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="flex items-center justify-between gap-4 border-b border-[#D4AF37]/25 bg-[#000000] px-4 sm:px-6 py-3.5">
-          <div className="flex items-center gap-3">
+        <header className="flex items-center justify-between gap-2 sm:gap-4 border-b border-[#D4AF37]/25 bg-[#000000] px-3 sm:px-6 py-3 sm:py-3.5">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open student menu"
-              className="lg:hidden rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-2 text-[#FFFFFF]"
+              className="lg:hidden shrink-0 rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-2 text-[#FFFFFF]"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <Breadcrumbs items={breadcrumbs} />
+            <Breadcrumbs items={breadcrumbs} className="min-w-0 flex-1" />
           </div>
-          {user ? <HeaderAccountBar /> : <Badge variant="gold">Student Workspace</Badge>}
+          <div className="shrink-0">
+            {user ? <HeaderAccountBar /> : <Badge variant="gold">Student Workspace</Badge>}
+          </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

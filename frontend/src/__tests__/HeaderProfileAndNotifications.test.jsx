@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeaderAccountBar } from '../components/layout/HeaderAccountBar';
@@ -8,11 +8,12 @@ import { MediaFrame } from '../components/quantum';
 import { RoleBadge } from '../components/ui/RoleBadge';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { AuthContext } from '../contexts/AuthContext';
-import { NotificationContext } from '../contexts/NotificationContext';
+import { NotificationContext, NotificationProvider } from '../contexts/NotificationContext';
 import { ToastProvider } from '../contexts/ToastContext';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { StudentLayout } from '../layouts/StudentLayout';
 import { PortalProfilePage } from '../pages/portal/PortalProfilePage';
+import { notificationService } from '../services/notificationService';
 import { studentService } from '../services/studentService';
 
 afterEach(() => {
@@ -379,5 +380,314 @@ describe('Header User Profile, My Profile Sidebar & Notification Center', () => 
     fireEvent.load(img);
     expect(img.className).toContain('opacity-100');
     expect(screen.queryByText('Loading media...')).not.toBeInTheDocument();
+  });
+
+  it('keeps NotificationBell popover within viewport at 360px, 375px, 390px, 768px, and 1280px without clipping', async () => {
+    const originalInnerWidth = window.innerWidth;
+    try {
+      for (const vw of [360, 375, 390]) {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: vw });
+        const { unmount } = renderWithProviders(
+          <AdminLayout roleLabel="PRESIDENT" breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Membership Applications' }]}>
+            <div>Admin Content</div>
+          </AdminLayout>,
+          { user: { id: 7, fullName: 'Staging Super Admin', role: 'PRESIDENT', avatarUrl: null } },
+        );
+        const bellBtn = screen.getByRole('button', { name: /Notifications/i });
+        const wrapper = bellBtn.parentElement;
+        vi.spyOn(wrapper, 'getBoundingClientRect').mockReturnValue({
+          top: 12,
+          bottom: 48,
+          left: 170,
+          right: 206,
+          width: 36,
+          height: 36,
+        });
+        fireEvent.click(bellBtn);
+        const dialog = await screen.findByRole('dialog', { name: 'Notification Center' });
+        expect(dialog.className).toContain('fixed');
+        expect(dialog.className).toContain('inset-x-3');
+        expect(dialog.className).toContain('max-w-[calc(100vw-1.5rem)]');
+        expect(dialog.style.top).toBe('56px');
+        unmount();
+      }
+
+      // At 768px when bell sits left of wide controls and naturalLeft < 12, panel shifts right safely
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 768 });
+      const tabletRender = renderWithProviders(<NotificationBell />);
+      const tabletBell = screen.getByRole('button', { name: /Notifications/i });
+      vi.spyOn(tabletBell.parentElement, 'getBoundingClientRect').mockReturnValue({
+        top: 12,
+        bottom: 48,
+        left: 310,
+        right: 346,
+        width: 36,
+        height: 36,
+      });
+      fireEvent.click(tabletBell);
+      const tabletDialog = await screen.findByRole('dialog', { name: 'Notification Center' });
+      expect(tabletDialog.className).toContain('md:absolute');
+      expect(tabletDialog.style.right).toBe('-50px');
+      expect(tabletDialog.style.width).toBe('384px');
+      tabletRender.unmount();
+
+      // Desktop 1280px uses default right-0 alignment without manual shift
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+      const desktopRender = renderWithProviders(<NotificationBell />);
+      const desktopBell = screen.getByRole('button', { name: /Notifications/i });
+      vi.spyOn(desktopBell.parentElement, 'getBoundingClientRect').mockReturnValue({
+        top: 12,
+        bottom: 48,
+        left: 980,
+        right: 1016,
+        width: 36,
+        height: 36,
+      });
+      fireEvent.click(desktopBell);
+      const desktopDialog = await screen.findByRole('dialog', { name: 'Notification Center' });
+      expect(desktopDialog.style.right).toBe('');
+      desktopRender.unmount();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalInnerWidth });
+    }
+  });
+
+  it('prevents AdminLayout header crowding with truncating breadcrumbs and compact Sign Out button', () => {
+    const { container } = renderWithProviders(
+      <AdminLayout roleLabel="SUPER_ADMIN" breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Membership Applications' }]}>
+        <div>Admin Workspace</div>
+      </AdminLayout>,
+      { user: { id: 1, fullName: 'Staging Super Admin', role: 'SUPER_ADMIN', avatarUrl: null } },
+    );
+
+    const header = container.querySelector('header');
+    expect(header.className).toContain('px-3');
+    const flexColumn = header.parentElement;
+    expect(flexColumn.className).not.toContain('overflow-x-hidden');
+    expect(container.querySelector('main').className).toContain('overflow-x-hidden');
+
+    const crumbPage = screen.getByText('Membership Applications');
+    expect(crumbPage.className).toContain('truncate');
+    expect(crumbPage.className).toContain('max-w-[145px]');
+
+    const signOutBtn = screen.getByRole('button', { name: 'Sign Out' });
+    expect(signOutBtn).toBeInTheDocument();
+    expect(screen.getByText('Sign Out').className).toContain('hidden sm:inline');
+  });
+
+  it('prevents duplicate mark-as-read API requests and double-decrement on rapid clicks, and reconciles poll failures', async () => {
+    let resolveMark;
+    const pendingMarkPromise = new Promise((resolve) => {
+      resolveMark = resolve;
+    });
+
+    const unreadSpy = vi
+      .spyOn(notificationService, 'getUnreadCount')
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({ data: { unreadCount: 2 } })
+      .mockResolvedValueOnce({ data: { unreadCount: 1 } });
+
+    const listSpy = vi.spyOn(notificationService, 'listNotifications').mockResolvedValue({
+      data: {
+        content: [
+          {
+            id: 901,
+            category: 'EVENT',
+            title: 'Quantum Workshop',
+            message: 'Starts at 10 AM.',
+            linkPath: '/events',
+            read: false,
+            createdAt: '2026-12-16T09:00:00Z',
+          },
+          {
+            id: 902,
+            category: 'ANNOUNCEMENT',
+            title: 'Club Briefing',
+            message: 'Weekly briefing.',
+            linkPath: '/portal',
+            read: false,
+            createdAt: '2026-12-16T08:00:00Z',
+          },
+        ],
+      },
+    });
+    const markSpy = vi.spyOn(notificationService, 'markAsRead').mockReturnValue(pendingMarkPromise);
+
+    const authValue = {
+      user: { id: 7, fullName: 'Satyam Kumar', role: 'STUDENT', avatarUrl: null },
+      accessToken: 'jwt',
+      isAuthenticated: true,
+      isAdmin: false,
+    };
+
+    render(
+      <ToastProvider>
+        <AuthContext.Provider value={authValue}>
+          <NotificationProvider>
+            <MemoryRouter>
+              <NotificationBell />
+            </MemoryRouter>
+          </NotificationProvider>
+        </AuthContext.Provider>
+      </ToastProvider>,
+    );
+
+    // Initial poll failed transiently -> opens dialog -> refresh recovers count (2)
+    await waitFor(() => expect(unreadSpy).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/i }));
+
+    expect(await screen.findByText('Quantum Workshop')).toBeInTheDocument();
+    expect(screen.getByTestId('notification-unread-badge')).toHaveTextContent('2');
+    expect(screen.queryByText(/Sync delayed/i)).not.toBeInTheDocument();
+
+    // Rapid double-click on Mark as Read sends only ONE API request
+    const markBtn = screen.getByRole('button', { name: 'Mark Quantum Workshop as read' });
+    fireEvent.click(markBtn);
+    fireEvent.click(markBtn);
+
+    expect(markSpy).toHaveBeenCalledTimes(1);
+    expect(markSpy).toHaveBeenCalledWith(901);
+    expect(markBtn).toBeDisabled();
+
+    await act(async () => {
+      resolveMark({ data: { id: 901, read: true, readAt: '2026-12-16T10:00:00Z' } });
+    });
+
+    await waitFor(() => expect(screen.getByTestId('notification-unread-badge')).toHaveTextContent('1'));
+    expect(listSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('positions NotificationBell cleanly inside backdrop-filtered mobile drawer and guards epoch and tab-switch races', async () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    const originalGetComputedStyle = window.getComputedStyle;
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 360 });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 });
+
+      const drawerRender = renderWithProviders(
+        <Navbar />,
+        { user: { id: 7, fullName: 'Staging Super Admin', role: 'STUDENT', avatarUrl: null } },
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Open navigation menu/i }));
+      const drawerNav = screen.getByRole('navigation', { name: 'Mobile navigation' });
+      const drawerEl = drawerNav.parentElement;
+      const drawerBell = screen.getAllByRole('button', { name: /Notifications/i }).at(-1);
+
+      vi.spyOn(drawerEl, 'getBoundingClientRect').mockReturnValue({
+        top: 65,
+        bottom: 420,
+        left: 0,
+        right: 360,
+        width: 360,
+        height: 355,
+      });
+      vi.spyOn(drawerBell.parentElement, 'getBoundingClientRect').mockReturnValue({
+        top: 76,
+        bottom: 112,
+        left: 70,
+        right: 106,
+        width: 36,
+        height: 36,
+      });
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((node) => {
+        const real = originalGetComputedStyle(node);
+        if (node === drawerEl) {
+          return { ...real, backdropFilter: 'blur(12px)', transform: 'none', filter: 'none', perspective: 'none', contain: 'none' };
+        }
+        return real;
+      });
+
+      fireEvent.click(drawerBell);
+      const drawerDialog = await screen.findByRole('dialog', { name: 'Notification Center' });
+      // viewportTop = 112 + 8 = 120; cbRect.top = 65 -> topPx = 55px, maxHeight = 640 - 120 - 12 = 508px
+      expect(drawerDialog.style.top).toBe('55px');
+      expect(drawerDialog.style.maxHeight).toBe('508px');
+      drawerRender.unmount();
+    } finally {
+      window.getComputedStyle = originalGetComputedStyle;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalInnerWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    }
+
+    // Concurrent epoch & out-of-order ALL->UNREAD list switch guard
+    let resolveSlowReconcile;
+    let resolveSlowAllList;
+    let resolveUnreadList;
+    const getUnreadCountSpy = vi
+      .spyOn(notificationService, 'getUnreadCount')
+      .mockResolvedValueOnce({ data: { unreadCount: 2 } }) // initial mount
+      .mockResolvedValueOnce({ data: { unreadCount: 2 } }) // opening panel
+      .mockImplementationOnce(() => new Promise((r) => { resolveSlowReconcile = r; })) // markAsRead reconcile (stale!)
+      .mockResolvedValue({ data: { unreadCount: 1 } });
+
+    vi.spyOn(notificationService, 'listNotifications')
+      .mockResolvedValueOnce({
+        data: {
+          content: [
+            { id: 1, category: 'EVENT', title: 'Item One', message: 'Body', linkPath: '/events', read: false },
+            { id: 2, category: 'EVENT', title: 'Item Two', message: 'Body', linkPath: '/events', read: false },
+          ],
+        },
+      })
+      .mockImplementationOnce(() => new Promise((r) => { resolveSlowAllList = r; }))
+      .mockImplementationOnce(() => new Promise((r) => { resolveUnreadList = r; }));
+
+    vi.spyOn(notificationService, 'markAsRead').mockResolvedValue({ data: { id: 1, read: true } });
+    vi.spyOn(notificationService, 'markAllAsRead').mockResolvedValue({ data: { markedCount: 2 } });
+
+    const authValue = {
+      user: { id: 7, fullName: 'Satyam Kumar', role: 'STUDENT', avatarUrl: null },
+      accessToken: 'jwt',
+      isAuthenticated: true,
+      isAdmin: false,
+    };
+
+    render(
+      <ToastProvider>
+        <AuthContext.Provider value={authValue}>
+          <NotificationProvider>
+            <MemoryRouter>
+              <NotificationBell />
+            </MemoryRouter>
+          </NotificationProvider>
+        </AuthContext.Provider>
+      </ToastProvider>,
+    );
+
+    await waitFor(() => expect(getUnreadCountSpy).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getAllByRole('button', { name: /Notifications/i }).at(-1));
+    expect(await screen.findByText('Item One')).toBeInTheDocument();
+
+    // Start markAsRead(1) whose reconcile will resolve slowly AFTER markAllAsRead()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Item One as read' }));
+    await waitFor(() => expect(getUnreadCountSpy).toHaveBeenCalledTimes(3));
+
+    fireEvent.click(screen.getByRole('button', { name: /Mark All as Read/i }));
+    await waitFor(() => expect(screen.queryByTestId('notification-unread-badge')).not.toBeInTheDocument());
+
+    // Now stale reconcile resolves with unreadCount: 1 — MUST be ignored because markAllAsRead bumped epoch
+    await act(async () => {
+      resolveSlowReconcile({ data: { unreadCount: 1 } });
+    });
+    expect(screen.queryByTestId('notification-unread-badge')).not.toBeInTheDocument();
+
+    // Rapid refresh ALL then UNREAD: UNREAD resolves first, slow ALL resolves later and MUST NOT overwrite UNREAD
+    fireEvent.click(screen.getByRole('tab', { name: /^All$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Unread/i }));
+    await act(async () => {
+      resolveUnreadList({
+        data: { content: [{ id: 2, category: 'EVENT', title: 'Unread Only Item', message: 'Unread', linkPath: '/events', read: false }] },
+      });
+    });
+    expect(await screen.findByText('Unread Only Item')).toBeInTheDocument();
+    await act(async () => {
+      resolveSlowAllList({
+        data: { content: [{ id: 99, category: 'EVENT', title: 'Stale All Item', message: 'Old', linkPath: '/events', read: true }] },
+      });
+    });
+    expect(screen.getByText('Unread Only Item')).toBeInTheDocument();
+    expect(screen.queryByText('Stale All Item')).not.toBeInTheDocument();
   });
 });

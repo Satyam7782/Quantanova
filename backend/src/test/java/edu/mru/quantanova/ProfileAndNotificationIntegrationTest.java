@@ -349,6 +349,164 @@ class ProfileAndNotificationIntegrationTest {
         assertEquals("/portal", symposiumNotif.linkPath());
     }
 
+    @Test
+    void avatarLifecycleCleansUpReplacedAndRemovedObjectsAndBlocksExternalAndForeignUrls() throws Exception {
+        byte[] png = createPngBytes();
+        User student = createTestUser(Role.STUDENT, "avatarlife");
+        User otherUser = createTestUser(Role.MEMBER, "avatarother");
+        CustomUserDetails principal = new CustomUserDetails(student);
+        CustomUserDetails otherPrincipal = new CustomUserDetails(otherUser);
+
+        String avatarOne = uploadAvatarAndReturnPath(principal, png);
+        String avatarTwo = uploadAvatarAndReturnPath(principal, png);
+
+        // Assign avatarOne -> stored and served cleanly
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", student.getFullName(),
+                                "department", student.getDepartment(),
+                                "academicYear", student.getAcademicYear(),
+                                "phone", student.getPhone(),
+                                "avatarUrl", avatarOne))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").value(avatarOne));
+        mockMvc.perform(get(avatarOne)).andExpect(status().isOk());
+
+        // Reject external HTTPS, HTTP, protocol-relative, data, non-avatar folder, traversal, and non-UUID paths
+        for (String rejectedUrl : List.of(
+                "https://cdn.example.com/evil-avatar.png",
+                "http://cdn.example.com/avatar.png",
+                "//cdn.example.com/avatar.png",
+                "data:image/png;base64,iVBORw0KGgo=",
+                "/api/v1/uploads/files/posters/11111111-1111-1111-1111-111111111111.png",
+                "/api/v1/uploads/files/avatars/../posters/11111111-1111-1111-1111-111111111111.png",
+                "/api/v1/uploads/files/avatars/default-avatar.png")) {
+            mockMvc.perform(put("/api/v1/users/me")
+                            .with(user(principal))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "fullName", student.getFullName(),
+                                    "department", student.getDepartment(),
+                                    "academicYear", student.getAcademicYear(),
+                                    "phone", student.getPhone(),
+                                    "avatarUrl", rejectedUrl))))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.code").value("INVALID_AVATAR_URL"));
+        }
+        // Failed profile updates must never delete the currently active avatar
+        mockMvc.perform(get(avatarOne)).andExpect(status().isOk());
+
+        // Replace avatarOne with avatarTwo -> avatarOne must be deleted after commit, avatarTwo must remain
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", student.getFullName(),
+                                "department", student.getDepartment(),
+                                "academicYear", student.getAcademicYear(),
+                                "phone", student.getPhone(),
+                                "avatarUrl", avatarTwo))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").value(avatarTwo));
+
+        mockMvc.perform(get(avatarTwo)).andExpect(status().isOk());
+        mockMvc.perform(get(avatarOne)).andExpect(status().isNotFound());
+
+        // Another user cannot claim an avatar currently assigned to student
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(otherPrincipal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", otherUser.getFullName(),
+                                "department", otherUser.getDepartment(),
+                                "academicYear", otherUser.getAcademicYear(),
+                                "phone", otherUser.getPhone(),
+                                "avatarUrl", avatarTwo))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_AVATAR_URL"));
+        mockMvc.perform(get(avatarTwo)).andExpect(status().isOk());
+
+        // Remove avatar -> clears DB field and cleans up avatarTwo object after commit
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", student.getFullName(),
+                                "department", student.getDepartment(),
+                                "academicYear", student.getAcademicYear(),
+                                "phone", student.getPhone(),
+                                "avatarUrl", ""))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").doesNotExist());
+
+        User reloaded = userRepository.findById(student.getId()).orElseThrow();
+        assertEquals(null, reloaded.getAvatarUrl());
+        mockMvc.perform(get(avatarTwo)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void existingLegacyExternalAvatarIsPreservedWhenUnchanged() throws Exception {
+        User legacyUser = createTestUser(Role.MEMBER, "legacyavatar");
+        String legacyUrl = "https://legacy-assets.example.org/members/avatar-42.png";
+        legacyUser.setAvatarUrl(legacyUrl);
+        legacyUser = userRepository.save(legacyUser);
+        CustomUserDetails principal = new CustomUserDetails(legacyUser);
+
+        // Updating profile details while submitting the existing legacy avatarUrl keeps it intact
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", "Legacy User Renamed",
+                                "department", "Physics",
+                                "academicYear", "4th Year",
+                                "phone", "9111122222",
+                                "avatarUrl", legacyUrl))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fullName").value("Legacy User Renamed"))
+                .andExpect(jsonPath("$.data.avatarUrl").value(legacyUrl));
+
+        // Omitting avatarUrl also preserves legacy avatar
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", "Legacy User Again",
+                                "department", "Physics",
+                                "academicYear", "4th Year",
+                                "phone", "9111122222"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").value(legacyUrl));
+
+        // Switching to a NEW arbitrary external URL is rejected and original legacy avatar remains
+        mockMvc.perform(put("/api/v1/users/me")
+                        .with(user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fullName", "Legacy User Again",
+                                "department", "Physics",
+                                "academicYear", "4th Year",
+                                "phone", "9111122222",
+                                "avatarUrl", "https://attacker.example.net/other.png"))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_AVATAR_URL"));
+
+        User persisted = userRepository.findById(legacyUser.getId()).orElseThrow();
+        assertEquals(legacyUrl, persisted.getAvatarUrl());
+    }
+
+    private String uploadAvatarAndReturnPath(CustomUserDetails principal, byte[] png) throws Exception {
+        MvcResult uploadResult = mockMvc.perform(multipart("/api/v1/uploads/avatars")
+                        .file(new MockMultipartFile("file", "avatar.png", "image/png", png))
+                        .with(user(principal)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(uploadResult.getResponse().getContentAsString())
+                .path("data").path("url").asText();
+    }
+
     private List<String> notificationTitlesFor(User user) {
         return notificationService.listNotifications(user.getId(), false, PageRequest.of(0, 50))
                 .content()
