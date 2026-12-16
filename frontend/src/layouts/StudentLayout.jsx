@@ -1,13 +1,14 @@
-import { ArrowLeft, Calendar, IdCard, LayoutDashboard, LogOut, Menu, UserCog, Users, X } from 'lucide-react';
+import { ArrowLeft, Calendar, IdCard, LayoutDashboard, LogOut, Menu, User, UserCog, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { HeaderAccountBar } from '../components/layout/HeaderAccountBar';
 import { ClubEmblem } from '../components/quantum/ClubEmblem';
 import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { useAuth } from '../hooks/useAuth';
 import { CLUB_IDENTITY, STUDENT_NAV_ITEMS } from '../utils/constants';
 
-const ICONS = { LayoutDashboard, IdCard, Calendar, Users, UserCog };
+const ICONS = { LayoutDashboard, IdCard, Calendar, Users, User, UserCog };
 
 export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Portal' }] }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -121,22 +122,24 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="flex items-center justify-between gap-4 border-b border-[#D4AF37]/25 bg-[#000000] px-4 sm:px-6 py-3.5">
-          <div className="flex items-center gap-3">
+        <header className="flex items-center justify-between gap-2 sm:gap-4 border-b border-[#D4AF37]/25 bg-[#000000] px-3 sm:px-6 py-3 sm:py-3.5">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open student menu"
-              className="lg:hidden rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-2 text-[#FFFFFF]"
+              className="lg:hidden shrink-0 rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-2 text-[#FFFFFF]"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <Breadcrumbs items={breadcrumbs} />
+            <Breadcrumbs items={breadcrumbs} className="min-w-0 flex-1" />
           </div>
-          <Badge variant="gold">{user?.role || 'Student Workspace'}</Badge>
+          <div className="shrink-0">
+            {user ? <HeaderAccountBar /> : <Badge variant="gold">Student Workspace</Badge>}
+          </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

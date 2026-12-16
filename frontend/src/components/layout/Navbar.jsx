@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { PUBLIC_SECTIONS } from '../../utils/constants';
 import { ClubEmblem } from '../quantum/ClubEmblem';
 import { Button } from '../ui/Button';
+import { HeaderAccountBar } from './HeaderAccountBar';
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -123,6 +124,7 @@ export function Navbar() {
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           {isAuthenticated ? (
             <>
+              <HeaderAccountBar />
               <Button to="/portal" variant="outline" size="sm">
                 Student Portal
               </Button>
@@ -147,19 +149,27 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg border border-[#D4AF37]/35 bg-[#0A0A0A] text-[#FFFFFF] hover:border-[#F5B041] hover:text-[#F5B041] transition-colors"
-        >
-          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-        </button>
+        <div className="flex lg:hidden items-center gap-2 shrink-0">
+          {isAuthenticated && <HeaderAccountBar />}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D4AF37]/35 bg-[#0A0A0A] text-[#FFFFFF] hover:border-[#F5B041] hover:text-[#F5B041] transition-colors"
+          >
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
         <div className="lg:hidden border-t border-[#D4AF37]/25 bg-[#000000]/95 backdrop-blur-md px-4 py-4">
+          {isAuthenticated && (
+            <div className="mb-3 flex items-center justify-end border-b border-[#D4AF37]/20 pb-3">
+              <HeaderAccountBar compact onProfileNavigate={() => setMobileOpen(false)} />
+            </div>
+          )}
           <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
             {PUBLIC_SECTIONS.map((item) => (
               <NavLink

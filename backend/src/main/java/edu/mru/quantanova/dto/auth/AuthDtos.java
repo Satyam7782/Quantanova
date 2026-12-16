@@ -44,6 +44,11 @@ public record AuthDtos() {
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 2, max = 120) String fullName,
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String department,
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 30) String academicYear,
-            @jakarta.validation.constraints.Size(max = 25) String phone
-    ) {}
+            @jakarta.validation.constraints.Size(max = 25) String phone,
+            @jakarta.validation.constraints.Size(max = 500) String avatarUrl
+    ) {
+        public UpdateProfileRequest(String fullName, String department, String academicYear, String phone) {
+            this(fullName, department, academicYear, phone, null);
+        }
+    }
 }

@@ -76,15 +76,21 @@ public class UploadController {
             @AuthenticationPrincipal CustomUserDetails principal,
             @PathVariable String folder,
             @RequestParam("file") MultipartFile file) {
-        Permission required = switch (folder.toLowerCase()) {
-            case "posters" -> Permission.EVENTS_MANAGE;
-            case "committee" -> Permission.COMMITTEE_MANAGE;
-            case "gallery" -> Permission.GALLERY_MANAGE;
-            case "projects", "resources" -> Permission.TECHNICAL_CONTENT_MANAGE;
-            default -> Permission.SETTINGS_MANAGE;
-        };
-        if (principal == null || !RolePermissions.hasPermission(principal.getRole(), required)) {
-            throw new AccessDeniedException("Missing upload permission for folder " + folder);
+        if ("avatars".equalsIgnoreCase(folder)) {
+            if (principal == null) {
+                throw new AccessDeniedException("Authentication required to upload profile avatar");
+            }
+        } else {
+            Permission required = switch (folder.toLowerCase()) {
+                case "posters" -> Permission.EVENTS_MANAGE;
+                case "committee" -> Permission.COMMITTEE_MANAGE;
+                case "gallery" -> Permission.GALLERY_MANAGE;
+                case "projects", "resources" -> Permission.TECHNICAL_CONTENT_MANAGE;
+                default -> Permission.SETTINGS_MANAGE;
+            };
+            if (principal == null || !RolePermissions.hasPermission(principal.getRole(), required)) {
+                throw new AccessDeniedException("Missing upload permission for folder " + folder);
+            }
         }
         if (!uploadsEnabled) {
             throw new BusinessRuleException(
@@ -109,7 +115,7 @@ public class UploadController {
     );
 
     private static final long VIDEO_RANGE_CHUNK_BYTES = 1024L * 1024L; // 1 MiB streaming slice
-    private static final Set<String> PUBLIC_SHOWCASE_FOLDERS = Set.of("posters", "committee", "gallery", "projects");
+    private static final Set<String> PUBLIC_SHOWCASE_FOLDERS = Set.of("posters", "committee", "gallery", "projects", "avatars");
     private static final Pattern SAFE_UUID_FILENAME = Pattern.compile(
             "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|pdf|mp4|webm)$");
 

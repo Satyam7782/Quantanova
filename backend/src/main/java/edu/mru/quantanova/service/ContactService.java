@@ -7,10 +7,13 @@ import edu.mru.quantanova.dto.content.ContentDtos.UpdateContactStatusRequest;
 import edu.mru.quantanova.entity.ContactMessage;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.ContactMessageStatus;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
 import edu.mru.quantanova.mapper.DomainMapper;
 import edu.mru.quantanova.repository.ContactMessageRepository;
 import edu.mru.quantanova.repository.UserRepository;
+import edu.mru.quantanova.security.RolePermissions.Permission;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,12 @@ public class ContactService {
     private final UserRepository userRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
+    private NotificationService notificationService;
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
 
     public ContactService(
             ContactMessageRepository contactRepository,
@@ -48,6 +57,17 @@ public class ContactService {
         msg.setMessage(request.message().trim());
         msg.setStatus(ContactMessageStatus.NEW);
         ContactMessage saved = contactRepository.save(msg);
+        if (notificationService != null) {
+            notificationService.notifyRolePermission(
+                    Permission.CONTACT_MANAGE,
+                    null,
+                    NotificationCategory.ADMINISTRATIVE,
+                    "New Contact Inquiry: " + saved.getSubject(),
+                    saved.getSenderName() + " (" + saved.getSenderEmail() + ") sent a " + saved.getInquiryType() + " message.",
+                    "/admin/contact",
+                    "contact_message",
+                    saved.getId());
+        }
         return mapper.toContactDto(saved);
     }
 

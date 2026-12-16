@@ -249,8 +249,11 @@ class S3StorageServiceTest {
 
         Mockito.doThrow(S3Exception.builder().statusCode(500).message("Transient").build())
                 .when(s3Client).deleteObject(any(DeleteObjectRequest.class));
-        service.deleteIfStoredLocally("/api/v1/uploads/files/gallery/33333333-3333-3333-3333-333333333333.webp");
-        verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        assertEquals(false, service.deleteStoredObject("/api/v1/uploads/files/gallery/33333333-3333-3333-3333-333333333333.webp"));
+        Mockito.doThrow(new RuntimeException("Network timeout"))
+                .when(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        assertEquals(false, service.deleteStoredObject("/api/v1/uploads/files/avatars/33333333-3333-3333-3333-333333333333.webp"));
+        Mockito.verify(s3Client, Mockito.times(2)).deleteObject(any(DeleteObjectRequest.class));
     }
 
     @Test

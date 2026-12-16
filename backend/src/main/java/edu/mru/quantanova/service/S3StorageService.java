@@ -220,9 +220,14 @@ public class S3StorageService implements StorageService {
 
     @Override
     public void deleteIfStoredLocally(String urlOrPath) {
+        deleteStoredObject(urlOrPath);
+    }
+
+    @Override
+    public boolean deleteStoredObject(String urlOrPath) {
         String[] parts = UploadValidator.parseStoredLocationUrl(urlOrPath);
         if (parts == null) {
-            return;
+            return true;
         }
         String key = parts[0] + "/" + parts[1];
         try {
@@ -230,9 +235,15 @@ public class S3StorageService implements StorageService {
                     .bucket(bucket)
                     .key(key)
                     .build());
+            return true;
         } catch (S3Exception ex) {
             // Non-fatal cleanup best-effort
             logS3Failure("deleteObject", key, ex, true);
+            return false;
+        } catch (RuntimeException ex) {
+            log.warn("Non-fatal S3 storage failure [operation=deleteObject, bucket={}, key={}, error={}]",
+                    bucket, key, ex.getClass().getSimpleName());
+            return false;
         }
     }
 

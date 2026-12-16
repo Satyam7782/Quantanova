@@ -91,7 +91,7 @@ export const STUDENT_NAV_ITEMS = [
   { label: 'Membership', to: '/portal/membership', icon: 'IdCard' },
   { label: 'Events', to: '/portal/events', icon: 'Calendar' },
   { label: 'My Teams', to: '/portal/teams', icon: 'Users' },
-  { label: 'Profile', to: '/portal/profile', icon: 'UserCog' },
+  { label: 'My Profile', to: '/portal/profile', icon: 'User' },
 ];
 
 export const ADMIN_ROLE_PERMISSIONS = {
@@ -200,6 +200,12 @@ export const ADMIN_NAV_GROUPS = [
       { label: 'Users & Roles', to: '/admin/users', icon: 'KeyRound', permissions: ['USERS_MANAGE'] },
       { label: 'Settings', to: '/admin/settings', icon: 'SlidersHorizontal', permissions: ['SETTINGS_MANAGE'] },
       { label: 'Audit Logs', to: '/admin/audit-logs', icon: 'FileText', permissions: ['AUDIT_LOGS_READ'] },
+    ],
+  },
+  {
+    heading: 'Account',
+    items: [
+      { label: 'My Profile', to: '/admin/profile', icon: 'User' },
     ],
   },
 ];

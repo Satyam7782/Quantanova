@@ -25,7 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 final class UploadValidator {
 
-    static final Set<String> ALLOWED_FOLDERS = Set.of("posters", "committee", "gallery", "resources", "projects");
+    static final Set<String> ALLOWED_FOLDERS = Set.of("posters", "committee", "gallery", "resources", "projects", "avatars");
     static final Pattern SAFE_STORED_FILENAME = Pattern.compile(
             "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|pdf|mp4|webm)$");
     static final String FILES_URL_PREFIX = "/api/v1/uploads/files/";
@@ -229,7 +229,7 @@ final class UploadValidator {
         }
 
         boolean folderAllows = switch (folder) {
-            case "posters", "committee", "projects" -> detected.startsWith("image/");
+            case "posters", "committee", "projects", "avatars" -> detected.startsWith("image/");
             case "resources" -> "application/pdf".equals(detected) || detected.startsWith("image/");
             case "gallery" -> detected.startsWith("image/") || detected.startsWith("video/");
             default -> false;

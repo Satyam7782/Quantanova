@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoadingState } from '../components/ui';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
@@ -73,6 +73,7 @@ export function AppRoutes() {
       <Route path="/resources" element={<PublicLayout><ResourcesPage /></PublicLayout>} />
       <Route path="/gallery" element={<PublicLayout><GalleryPage /></PublicLayout>} />
       <Route path="/achievements" element={<PublicLayout><AchievementsPage /></PublicLayout>} />
+      <Route path="/announcements" element={<Navigate to="/" replace />} />
       <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
 
       {/* Authentication Routes */}
@@ -129,7 +130,7 @@ export function AppRoutes() {
         path="/portal/profile"
         element={
           <ProtectedRoute>
-            <StudentLayout breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'Profile' }]}>
+            <StudentLayout breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'My Profile' }]}>
               <PortalProfilePage />
             </StudentLayout>
           </ProtectedRoute>
@@ -283,6 +284,16 @@ export function AppRoutes() {
           <ProtectedRoute requireAdmin requiredPermissions={['AUDIT_LOGS_READ']}>
             <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Audit Logs' }]}>
               <AdminAuditLogsPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/profile"
+        element={
+          <ProtectedRoute requireAdmin>
+            <AdminLayout breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'My Profile' }]}>
+              <PortalProfilePage />
             </AdminLayout>
           </ProtectedRoute>
         }

@@ -11,5 +11,19 @@ public record UserSummaryDto(
         String academicYear,
         String phone,
         Role role,
-        boolean active
-) {}
+        boolean active,
+        String avatarUrl
+) {
+    public UserSummaryDto(
+            Long id,
+            String fullName,
+            String email,
+            String studentId,
+            String department,
+            String academicYear,
+            String phone,
+            Role role,
+            boolean active) {
+        this(id, fullName, email, studentId, department, academicYear, phone, role, active, null);
+    }
+}

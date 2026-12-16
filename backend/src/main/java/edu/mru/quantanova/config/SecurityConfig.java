@@ -4,7 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.mru.quantanova.dto.ApiError;
 import edu.mru.quantanova.security.JwtAuthenticationFilter;
 import edu.mru.quantanova.security.RateLimitingFilter;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponseWrapper;
 import java.io.IOException;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +17,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -25,6 +29,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
@@ -42,6 +48,20 @@ public class SecurityConfig {
 
     @Value("${app.cookie.same-site:Strict}")
     private String cookieSameSite;
+
+    @Value("${app.cookie.partitioned:false}")
+    private boolean cookiePartitioned;
+
+    /**
+     * Enables CHIPS Partitioned attribute only when explicitly requested and paired
+     * with Secure + SameSite=None, preserving strict defaults everywhere else.
+     */
+    public static boolean shouldPartitionCookies(boolean partitionedRequested, boolean secure, String sameSite) {
+        return partitionedRequested
+                && secure
+                && sameSite != null
+                && "None".equalsIgnoreCase(sameSite.trim());
+    }
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
@@ -66,10 +86,15 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null);
-        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-        csrfRepository.setCookieCustomizer(cookie -> cookie
+        CookieCsrfTokenRepository baseCsrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        boolean partitioned = shouldPartitionCookies(cookiePartitioned, cookieSecure, cookieSameSite);
+        baseCsrfRepository.setCookieCustomizer(cookie -> cookie
                 .secure(cookieSecure)
-                .sameSite(cookieSameSite));
+                .sameSite(cookieSameSite)
+                .partitioned(partitioned));
+        CsrfTokenRepository csrfRepository = partitioned
+                ? wrapWithPartitionedCsrfCookie(baseCsrfRepository, cookieSameSite)
+                : baseCsrfRepository;
 
         http
                 .cors(Customizer.withDefaults())
@@ -114,13 +139,15 @@ public class SecurityConfig {
                                 "/api/v1/uploads/files/committee/*",
                                 "/api/v1/uploads/files/gallery/*",
                                 "/api/v1/uploads/files/projects/*",
-                                "/api/v1/uploads/files/resources/*").permitAll()
+                                "/api/v1/uploads/files/resources/*",
+                                "/api/v1/uploads/files/avatars/*").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/uploads/files/posters/*",
                                 "/api/v1/uploads/files/committee/*",
                                 "/api/v1/uploads/files/gallery/*",
                                 "/api/v1/uploads/files/projects/*",
                                 "/api/v1/uploads/files/resources/*",
+                                "/api/v1/uploads/files/avatars/*",
                                 "/api/v1/events",
                                 "/api/v1/events/*",
                                 "/api/v1/projects",
@@ -141,6 +168,46 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private static CsrfTokenRepository wrapWithPartitionedCsrfCookie(
+            CookieCsrfTokenRepository delegate, String sameSite) {
+        return new CsrfTokenRepository() {
+            @Override
+            public CsrfToken generateToken(HttpServletRequest request) {
+                return delegate.generateToken(request);
+            }
+
+            @Override
+            public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+                HttpServletResponse wrapped = new HttpServletResponseWrapper(response) {
+                    @Override
+                    public void addCookie(Cookie cookie) {
+                        // Spring Security 6.4 CookieCsrfTokenRepository maps ResponseCookie to Servlet Cookie
+                        // on Servlet 6 containers, dropping Partitioned; emit ResponseCookie directly instead.
+                        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(cookie.getName(), cookie.getValue())
+                                .path(cookie.getPath() != null && !cookie.getPath().isBlank() ? cookie.getPath() : "/")
+                                .secure(cookie.getSecure())
+                                .httpOnly(cookie.isHttpOnly())
+                                .sameSite(sameSite)
+                                .partitioned(true);
+                        if (cookie.getDomain() != null && !cookie.getDomain().isBlank()) {
+                            builder.domain(cookie.getDomain());
+                        }
+                        if (cookie.getMaxAge() >= 0) {
+                            builder.maxAge(cookie.getMaxAge());
+                        }
+                        response.addHeader(HttpHeaders.SET_COOKIE, builder.build().toString());
+                    }
+                };
+                delegate.saveToken(token, request, wrapped);
+            }
+
+            @Override
+            public CsrfToken loadToken(HttpServletRequest request) {
+                return delegate.loadToken(request);
+            }
+        };
     }
 
     private void writeSecurityError(HttpServletResponse res, int status, String code, String message) throws IOException {

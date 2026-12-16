@@ -1,5 +1,6 @@
 package edu.mru.quantanova.controller;
 
+import edu.mru.quantanova.config.SecurityConfig;
 import edu.mru.quantanova.dto.ApiResponse;
 import edu.mru.quantanova.dto.UserSummaryDto;
 import edu.mru.quantanova.dto.auth.AuthDtos.AuthTokenResponse;
@@ -46,6 +47,9 @@ public class AuthController {
 
     @Value("${app.cookie.same-site:Strict}")
     private String cookieSameSite;
+
+    @Value("${app.cookie.partitioned:false}")
+    private boolean cookiePartitioned;
 
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private long refreshExpirationMs;
@@ -147,10 +151,12 @@ public class AuthController {
     }
 
     private void attachRefreshCookie(HttpServletResponse response, String token, Duration maxAge) {
+        boolean partitioned = SecurityConfig.shouldPartitionCookies(cookiePartitioned, cookieSecure, cookieSameSite);
         ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, token)
                 .httpOnly(true)
                 .secure(cookieSecure)
                 .sameSite(cookieSameSite)
+                .partitioned(partitioned)
                 .path("/api/v1/auth")
                 .maxAge(maxAge)
                 .build();

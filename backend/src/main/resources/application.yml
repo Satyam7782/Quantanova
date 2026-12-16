@@ -53,6 +53,7 @@ app:
   cookie:
     secure: ${COOKIE_SECURE:false}
     same-site: ${COOKIE_SAME_SITE:Strict}
+    partitioned: ${COOKIE_PARTITIONED:false}
   storage:
     type: ${STORAGE_TYPE:local}
     uploads-enabled: ${UPLOADS_ENABLED:true}

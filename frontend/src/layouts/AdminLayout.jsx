@@ -15,15 +15,17 @@ import {
   Network,
   Shield,
   SlidersHorizontal,
+  User,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import { useContext, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { HeaderAccountBar } from '../components/layout/HeaderAccountBar';
 import { ClubEmblem } from '../components/quantum/ClubEmblem';
-import { Badge } from '../components/ui/Badge';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
+import { RoleBadge } from '../components/ui/RoleBadge';
 import { AuthContext } from '../contexts/AuthContext';
 import { ADMIN_NAV_GROUPS, CLUB_IDENTITY, hasAdminPermission } from '../utils/constants';
 
@@ -39,6 +41,7 @@ const ADMIN_ICONS = {
   Award,
   Megaphone,
   Image,
+  User,
   UserCheck,
   KeyRound,
   SlidersHorizontal,
@@ -163,35 +166,37 @@ export function AdminLayout({
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        <header className="flex items-center justify-between gap-4 border-b border-[#D4AF37]/25 bg-[#000000] px-4 sm:px-6 py-3.5">
-          <div className="flex items-center gap-3">
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="flex items-center justify-between gap-2 sm:gap-4 border-b border-[#D4AF37]/25 bg-[#000000] px-3 sm:px-6 py-3 sm:py-3.5">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="lg:hidden rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-2 text-[#FFFFFF]"
+              className="lg:hidden shrink-0 rounded-lg border border-[#D4AF37]/25 bg-[#0A0A0A] p-2 text-[#FFFFFF]"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <Breadcrumbs items={breadcrumbs} />
+            <Breadcrumbs items={breadcrumbs} className="min-w-0 flex-1" />
           </div>
-          <div className="flex items-center gap-2.5">
-            <Badge variant="gold">{displayRole}</Badge>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {auth?.user ? <HeaderAccountBar /> : <RoleBadge role={displayRole} />}
             {auth?.user && (
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4AF37]/25 px-2.5 py-1 text-xs text-[#B8B8B8] hover:border-[#D4AF37] hover:text-[#FFFFFF] transition-colors"
+                aria-label="Sign Out"
+                title="Sign Out"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D4AF37]/25 px-2 sm:px-2.5 py-1.5 sm:py-1 text-xs text-[#B8B8B8] hover:border-[#D4AF37] hover:text-[#FFFFFF] transition-colors"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign Out</span>
               </button>
             )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

@@ -13,7 +13,9 @@ import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.ApplicationStatus;
 import edu.mru.quantanova.entity.enums.MemberStatus;
 import edu.mru.quantanova.entity.enums.MembershipCategory;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.entity.enums.Role;
+import edu.mru.quantanova.security.RolePermissions.Permission;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.DuplicateResourceException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
@@ -25,6 +27,7 @@ import edu.mru.quantanova.repository.UserRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +43,12 @@ public class MembershipService {
     private final SystemSettingRepository settingRepository;
     private final DomainMapper mapper;
     private final AuditService auditService;
+    private NotificationService notificationService;
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
 
     @Value("${app.membership.fee-enabled:false}")
     private boolean configuredFeeEnabled;
@@ -100,6 +109,25 @@ public class MembershipService {
 
         MembershipApplication saved = applicationRepository.save(app);
         auditService.record(user, "MEMBERSHIP_APPLICATION_SUBMITTED", "membership_applications", saved.getId().toString(), null);
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    user,
+                    NotificationCategory.APPLICATION,
+                    "Membership Application Submitted",
+                    "Your " + saved.getMembershipCategory().name() + " membership application has been submitted and is awaiting review.",
+                    "/portal/membership",
+                    "membership_application",
+                    saved.getId());
+            notificationService.notifyRolePermission(
+                    Permission.APPLICATIONS_REVIEW,
+                    user.getId(),
+                    NotificationCategory.APPLICATION,
+                    "New Membership Application",
+                    user.getFullName() + " submitted a " + saved.getMembershipCategory().name() + " membership application.",
+                    "/admin/applications",
+                    "membership_application",
+                    saved.getId());
+        }
         return mapper.toApplicationDto(saved);
     }
 
@@ -171,6 +199,24 @@ public class MembershipService {
 
         auditService.record(reviewer, "MEMBERSHIP_APPLICATION_" + request.decision().name(),
                 "membership_applications", saved.getId().toString(), null);
+        if (notificationService != null) {
+            String title = request.decision() == ApplicationStatus.APPROVED
+                    ? "Membership Application Approved"
+                    : "Membership Application Reviewed";
+            String msg = request.decision() == ApplicationStatus.APPROVED
+                    ? "Welcome to MRU–QuantaNova! Your membership application has been approved."
+                    : "Your membership application was marked as " + request.decision().name() + "."
+                    + (request.reviewNotes() != null && !request.reviewNotes().isBlank()
+                    ? " Notes: " + request.reviewNotes().trim() : "");
+            notificationService.notifyUser(
+                    app.getUser(),
+                    NotificationCategory.MEMBERSHIP,
+                    title,
+                    msg,
+                    "/portal/membership",
+                    "membership_application",
+                    saved.getId());
+        }
         return mapper.toApplicationDto(saved);
     }
 
@@ -236,6 +282,16 @@ public class MembershipService {
         Member saved = memberRepository.save(member);
         auditService.record(actor, "MEMBER_STATUS_UPDATED", "members", saved.getId().toString(),
                 "{\"status\":\"" + request.status().name() + "\"}");
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    saved.getUser(),
+                    NotificationCategory.MEMBERSHIP,
+                    "Membership Status Updated",
+                    "Your club membership status is now " + request.status().name() + ".",
+                    "/portal/membership",
+                    "member",
+                    saved.getId());
+        }
         return mapper.toMemberDto(saved);
     }
 }

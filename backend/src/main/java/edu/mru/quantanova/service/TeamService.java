@@ -15,6 +15,7 @@ import edu.mru.quantanova.entity.TeamMember;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.AttendanceStatus;
 import edu.mru.quantanova.entity.enums.EventRegistrationStatus;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.entity.enums.RegistrationStatus;
 import edu.mru.quantanova.entity.enums.RegistrationType;
 import edu.mru.quantanova.entity.enums.TeamMemberRole;
@@ -52,10 +53,16 @@ public class TeamService {
     private final DomainMapper mapper;
     private final AuditService auditService;
     private AfterCommitCacheInvalidator cacheInvalidator;
+    private NotificationService notificationService;
 
     @Autowired(required = false)
     public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
         this.cacheInvalidator = cacheInvalidator;
+    }
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
     }
 
     private void evictPublicEventsAfterCommit() {
@@ -119,6 +126,17 @@ public class TeamService {
         registerTeamParticipant(event, leader, savedTeam);
         auditService.record(leader, "TEAM_CREATED", "teams", savedTeam.getId().toString(), null);
         evictPublicEventsAfterCommit();
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    leader,
+                    NotificationCategory.EVENT,
+                    "Team Created: " + savedTeam.getTeamName(),
+                    "Your team \"" + savedTeam.getTeamName() + "\" for \"" + event.getTitle()
+                            + "\" is registered. Invite code: " + savedTeam.getTeamCode(),
+                    "/portal/teams",
+                    "team",
+                    savedTeam.getId());
+        }
         return mapper.toTeamDto(savedTeam, teamMemberRepository.findByTeamIdWithDetails(savedTeam.getId()));
     }
 
@@ -168,6 +186,26 @@ public class TeamService {
         registerTeamParticipant(event, user, team);
         auditService.record(user, "TEAM_JOINED", "teams", team.getId().toString(), null);
         evictPublicEventsAfterCommit();
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    user,
+                    NotificationCategory.EVENT,
+                    "Joined Team: " + team.getTeamName(),
+                    "You joined team \"" + team.getTeamName() + "\" for \"" + event.getTitle() + "\".",
+                    "/portal/teams",
+                    "team",
+                    team.getId());
+            if (team.getLeaderUser() != null && !team.getLeaderUser().getId().equals(userId)) {
+                notificationService.notifyUser(
+                        team.getLeaderUser(),
+                        NotificationCategory.EVENT,
+                        "New Team Member Joined",
+                        user.getFullName() + " joined your team \"" + team.getTeamName() + "\".",
+                        "/portal/teams",
+                        "team",
+                        team.getId());
+            }
+        }
         return mapper.toTeamDto(team, teamMemberRepository.findByTeamIdWithDetails(team.getId()));
     }
 

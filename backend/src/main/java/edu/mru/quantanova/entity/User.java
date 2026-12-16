@@ -40,6 +40,9 @@ public class User extends BaseAuditEntity {
     @Column(name = "phone", length = 25)
     private String phone;
 
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 32)
     private Role role = Role.STUDENT;
@@ -68,6 +71,8 @@ public class User extends BaseAuditEntity {
     public void setAcademicYear(String academicYear) { this.academicYear = academicYear; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
     public boolean isActive() { return active; }

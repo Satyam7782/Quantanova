@@ -26,6 +26,7 @@ import edu.mru.quantanova.entity.Project;
 import edu.mru.quantanova.entity.TechnologyDomain;
 import edu.mru.quantanova.entity.User;
 import edu.mru.quantanova.entity.enums.AnnouncementPriority;
+import edu.mru.quantanova.entity.enums.NotificationCategory;
 import edu.mru.quantanova.entity.enums.ProjectStatus;
 import edu.mru.quantanova.exception.BusinessRuleException;
 import edu.mru.quantanova.exception.ResourceNotFoundException;
@@ -65,7 +66,13 @@ public class ContentService {
     private final DomainMapper mapper;
     private final AuditService auditService;
     private final StorageService storageService;
+    private NotificationService notificationService;
     private AfterCommitCacheInvalidator cacheInvalidator;
+
+    @Autowired(required = false)
+    public void setNotificationService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
 
     @Autowired(required = false)
     public void setCacheInvalidator(AfterCommitCacheInvalidator cacheInvalidator) {
@@ -163,6 +170,28 @@ public class ContentService {
         Project saved = projectRepository.save(p);
         auditService.record(actor, "PROJECT_CREATED", "projects", saved.getId().toString(), null);
         evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_PROJECTS);
+        if (notificationService != null) {
+            if (!isManager) {
+                notificationService.notifyRolePermission(
+                        Permission.TECHNICAL_CONTENT_MANAGE,
+                        actorId,
+                        NotificationCategory.APPLICATION,
+                        "New Project Proposal Submitted",
+                        actor.getFullName() + " submitted project proposal \"" + saved.getTitle() + "\" for review.",
+                        "/admin/projects",
+                        "project",
+                        saved.getId());
+            } else if (saved.isPublished()) {
+                notificationService.notifyAllActiveUsers(
+                        actorId,
+                        NotificationCategory.ANNOUNCEMENT,
+                        "New Club Project: " + saved.getTitle(),
+                        saved.getSummary(),
+                        "/projects",
+                        "project",
+                        saved.getId());
+            }
+        }
         return mapper.toProjectDto(saved);
     }
 
@@ -197,6 +226,16 @@ public class ContentService {
         auditService.record(actor, published ? "PROJECT_PUBLISHED" : "PROJECT_UNPUBLISHED",
                 "projects", saved.getId().toString(), null);
         evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_PROJECTS);
+        if (notificationService != null && published) {
+            notificationService.notifyAllActiveUsers(
+                    actorId,
+                    NotificationCategory.ANNOUNCEMENT,
+                    "Project Published: " + saved.getTitle(),
+                    saved.getSummary(),
+                    "/projects",
+                    "project",
+                    saved.getId());
+        }
         return mapper.toProjectDto(saved);
     }
 
@@ -456,6 +495,16 @@ public class ContentService {
         Announcement saved = announcementRepository.save(a);
         auditService.record(actor, "ANNOUNCEMENT_CREATED", "announcements", saved.getId().toString(), null);
         evictCachesAfterCommit(CacheConfig.CACHE_ANNOUNCEMENTS);
+        if (notificationService != null && saved.isPublished() && !saved.isArchived()) {
+            notificationService.notifyAllActiveUsers(
+                    actorId,
+                    NotificationCategory.ANNOUNCEMENT,
+                    saved.getTitle(),
+                    saved.getContent(),
+                    "/portal",
+                    "announcement",
+                    saved.getId());
+        }
         return mapper.toAnnouncementDto(saved);
     }
 
@@ -483,6 +532,7 @@ public class ContentService {
         User actor = loadActor(actorId);
         Announcement a = announcementRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Announcement not found"));
+        boolean wasPublished = a.isPublished() && !a.isArchived();
         if (published != null) a.setPublished(published);
         if (archived != null) {
             a.setArchived(archived);
@@ -491,6 +541,16 @@ public class ContentService {
         Announcement saved = announcementRepository.save(a);
         auditService.record(actor, "ANNOUNCEMENT_STATE_UPDATED", "announcements", saved.getId().toString(), null);
         evictCachesAfterCommit(CacheConfig.CACHE_ANNOUNCEMENTS);
+        if (notificationService != null && !wasPublished && saved.isPublished() && !saved.isArchived()) {
+            notificationService.notifyAllActiveUsers(
+                    actorId,
+                    NotificationCategory.ANNOUNCEMENT,
+                    saved.getTitle(),
+                    saved.getContent(),
+                    "/portal",
+                    "announcement",
+                    saved.getId());
+        }
         return mapper.toAnnouncementDto(saved);
     }
 
@@ -539,6 +599,16 @@ public class ContentService {
         GalleryItem saved = galleryRepository.save(item);
         auditService.record(actor, "GALLERY_CREATED", "gallery", saved.getId().toString(), null);
         evictCachesAfterCommit(CacheConfig.CACHE_PUBLIC_GALLERY);
+        if (notificationService != null) {
+            notificationService.notifyAllActiveUsers(
+                    actorId,
+                    NotificationCategory.ANNOUNCEMENT,
+                    "New Gallery Highlight: " + saved.getTitle(),
+                    "New media added under " + saved.getCategory() + ".",
+                    "/gallery",
+                    "gallery",
+                    saved.getId());
+        }
         return mapper.toGalleryDto(saved);
     }
 
