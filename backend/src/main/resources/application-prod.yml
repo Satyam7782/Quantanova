@@ -38,6 +38,7 @@ app:
   cookie:
     secure: ${COOKIE_SECURE:true}
     same-site: ${COOKIE_SAME_SITE:None}
+    partitioned: ${COOKIE_PARTITIONED:false}
   frontend:
     base-url: ${FRONTEND_BASE_URL}
   storage:
