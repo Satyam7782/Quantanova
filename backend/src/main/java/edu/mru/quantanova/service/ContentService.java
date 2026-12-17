@@ -257,9 +257,9 @@ public class ContentService {
         p.setStatus(request.status() != null ? request.status() : ProjectStatus.IN_PROGRESS);
         p.setLeadNames(request.leadNames().trim());
         p.setTags(request.tags() != null ? request.tags().trim() : null);
-        p.setRepoUrl(request.repoUrl());
-        p.setDocumentationUrl(request.documentationUrl());
-        p.setImageUrl(request.imageUrl());
+        p.setRepoUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.repoUrl(), "Repository URL"));
+        p.setDocumentationUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.documentationUrl(), "Documentation URL"));
+        p.setImageUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.imageUrl(), "Project image URL"));
         p.setFeatured(request.featured());
     }
 
@@ -363,8 +363,8 @@ public class ContentService {
         cm.setDepartment(request.department());
         cm.setBiography(request.biography());
         cm.setTermYear(request.termYear());
-        cm.setPhotoUrl(request.photoUrl());
-        cm.setLinkedinUrl(request.linkedinUrl());
+        cm.setPhotoUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.photoUrl(), "Committee photo URL"));
+        cm.setLinkedinUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.linkedinUrl(), "LinkedIn URL"));
         cm.setDisplayOrder(request.displayOrder());
         cm.setActive(request.active());
     }
@@ -462,7 +462,7 @@ public class ContentService {
         a.setDescription(request.description().trim());
         a.setAchievedDate(request.achievedDate());
         a.setRecipients(request.recipients().trim());
-        a.setProofUrl(request.proofUrl());
+        a.setProofUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.proofUrl(), "Achievement proof URL"));
     }
 
     // --- Announcements ---
@@ -644,8 +644,8 @@ public class ContentService {
                 : "IMAGE";
         item.setMediaType(mt);
         item.setAlbumName(request.albumName());
-        item.setImageUrl(request.imageUrl().trim());
-        item.setFilePath(request.filePath());
+        item.setImageUrl(SafeUrlValidator.validateRequiredUrlOrPath(request.imageUrl(), "Gallery image URL"));
+        item.setFilePath(SafeUrlValidator.validateOptionalUrlOrPath(request.filePath(), "Gallery file path"));
         item.setCaption(request.caption());
         if (request.eventId() != null) {
             Event evt = eventRepository.findById(request.eventId())
@@ -752,8 +752,8 @@ public class ContentService {
         r.setResourceType(request.resourceType());
         r.setDifficultyLevel(request.difficultyLevel());
         r.setDescription(request.description().trim());
-        r.setResourceUrl(request.resourceUrl());
-        r.setFilePath(request.filePath());
+        r.setResourceUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.resourceUrl(), "Resource URL"));
+        r.setFilePath(SafeUrlValidator.validateOptionalUrlOrPath(request.filePath(), "Resource file path"));
         r.setMembersOnly(request.membersOnly());
     }
 

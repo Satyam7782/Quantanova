@@ -219,7 +219,7 @@ export function GalleryPage() {
             {isReadableCaption(activeMedia.caption) && (
               <p className="text-sm text-[#B8B8B8]">{activeMedia.caption}</p>
             )}
-            {(activeMedia.filePath || activeMedia.imageUrl) && !activeMedia.isSample && (
+            {!activeMedia.isSample && resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl) && (
               <a
                 href={resolveMediaUrl(activeMedia.filePath || activeMedia.imageUrl)}
                 target="_blank"

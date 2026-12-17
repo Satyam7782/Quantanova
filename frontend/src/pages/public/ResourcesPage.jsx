@@ -21,6 +21,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { publicService } from '../../services/publicService';
 import { downloadAuthorizedFile, resolveMediaUrl } from '../../services/apiClient';
+import { sanitizeSafeHref } from '../../utils/urlSecurity';
 
 const RESOURCE_TYPES = [
   'All',
@@ -235,7 +236,7 @@ export function ResourcesPage() {
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           {downloadingId === item.id ? 'Downloading...' : 'Download Member File'}
                         </button>
-                      ) : (
+                      ) : resolveMediaUrl(item.filePath) ? (
                         <a
                           href={resolveMediaUrl(item.filePath)}
                           target="_blank"
@@ -245,19 +246,22 @@ export function ResourcesPage() {
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           Download File
                         </a>
-                      )
+                      ) : null
                     )}
-                    {item.resourceUrl && (
-                      <a
-                        href={item.resourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        Open Resource
-                      </a>
-                    )}
+                    {(() => {
+                      const safeResourceHref = sanitizeSafeHref(item.resourceUrl);
+                      return safeResourceHref ? (
+                        <a
+                          href={resolveMediaUrl(safeResourceHref)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          Open Resource
+                        </a>
+                      ) : null;
+                    })()}
                   </div>
                 </CardContent>
               </Card>

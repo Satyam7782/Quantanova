@@ -89,6 +89,7 @@ export function NotificationBell() {
   const [panelStyle, setPanelStyle] = useState({});
   const localMarkingRef = useRef(new Set());
   const containerRef = useRef(null);
+  const bellButtonRef = useRef(null);
 
   const notifications = notificationCtx?.notifications || [];
   const unreadCount = notificationCtx?.unreadCount ?? 0;
@@ -166,7 +167,11 @@ export function NotificationBell() {
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
+        const activeInside = containerRef.current?.contains(document.activeElement);
         setOpen(false);
+        if (activeInside) {
+          bellButtonRef.current?.focus();
+        }
       }
     }
 
@@ -276,6 +281,7 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={containerRef}>
       <button
+        ref={bellButtonRef}
         type="button"
         onClick={handleToggle}
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
@@ -390,18 +396,7 @@ export function NotificationBell() {
                 return (
                   <div
                     key={item.id}
-                    onClick={() => handleItemClick(item)}
-                    role={canNavigate ? 'button' : undefined}
-                    tabIndex={canNavigate ? 0 : undefined}
-                    onKeyDown={(e) => {
-                      if (canNavigate && (e.key === 'Enter' || e.key === ' ')) {
-                        e.preventDefault();
-                        handleItemClick(item);
-                      }
-                    }}
-                    className={`px-4 py-3 transition-colors ${
-                      canNavigate ? 'cursor-pointer hover:bg-[#141414]' : ''
-                    } ${!item.read ? 'bg-[#D4AF37]/[0.06]' : ''}`}
+                    className={`px-4 py-3 transition-colors ${!item.read ? 'bg-[#D4AF37]/[0.06]' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -433,17 +428,32 @@ export function NotificationBell() {
                       )}
                     </div>
 
-                    <p className={`mt-1 text-xs font-semibold ${!item.read ? 'text-[#FFFFFF]' : 'text-[#D4D4D4]'}`}>
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#A3A3A3] line-clamp-2">
-                      {item.message}
-                    </p>
-                    {canNavigate && (
-                      <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#F5B041]">
-                        <span>View details</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </span>
+                    {canNavigate ? (
+                      <button
+                        type="button"
+                        onClick={() => handleItemClick(item)}
+                        className="mt-1 block w-full rounded px-2 py-1 text-left transition-colors hover:bg-[#141414] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                      >
+                        <p className={`text-xs font-semibold ${!item.read ? 'text-[#FFFFFF]' : 'text-[#D4D4D4]'}`}>
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#A3A3A3] line-clamp-2">
+                          {item.message}
+                        </p>
+                        <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#F5B041]">
+                          <span>View details</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="mt-1">
+                        <p className={`text-xs font-semibold ${!item.read ? 'text-[#FFFFFF]' : 'text-[#D4D4D4]'}`}>
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#A3A3A3] line-clamp-2">
+                          {item.message}
+                        </p>
+                      </div>
                     )}
                   </div>
                 );

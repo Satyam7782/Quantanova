@@ -21,6 +21,8 @@ import {
 import { SAMPLE_PROJECTS } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
+import { resolveMediaUrl } from '../../services/apiClient';
+import { isExternalOrApiUrl, sanitizeSafeHref } from '../../utils/urlSecurity';
 
 const PROJECT_CATEGORIES = [
   'All',
@@ -41,10 +43,6 @@ function inferCategory(item) {
   if (item.status === 'IN_PROGRESS' || item.status === 'PROPOSED') return 'Research Initiatives';
   if (item.status === 'COMPLETED') return 'Innovation Showcases';
   return 'Student Projects';
-}
-
-function isExternalUrl(value) {
-  return Boolean(value && /^(https?:\/\/|\/api\/)/i.test(value));
 }
 
 export function ProjectsPage() {
@@ -160,7 +158,7 @@ export function ProjectsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((project) => {
-            const docTarget = project.documentationUrl || '/resources';
+            const docTarget = sanitizeSafeHref(project.documentationUrl, { allowRelative: true }) || '/resources';
             return (
               <Card key={project.id} interactive className="flex flex-col justify-between">
                 <CardHeader>
@@ -178,9 +176,9 @@ export function ProjectsPage() {
                   <p className="text-xs font-mono text-[#D4AF37] mt-1">{project.leads}</p>
                 </CardContent>
                 <CardFooter>
-                  {isExternalUrl(docTarget) ? (
+                  {isExternalOrApiUrl(docTarget) ? (
                     <a
-                      href={docTarget}
+                      href={resolveMediaUrl(docTarget)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs text-[#B8B8B8] hover:text-[#F5B041]"
@@ -232,28 +230,34 @@ export function ProjectsPage() {
               </p>
             )}
             <div className="flex flex-wrap gap-3 pt-1">
-              {isExternalUrl(selectedProject.repoUrl) && (
-                <a
-                  href={selectedProject.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  Repository
-                </a>
-              )}
-              {isExternalUrl(selectedProject.documentationUrl) && (
-                <a
-                  href={selectedProject.documentationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Documentation
-                </a>
-              )}
+              {(() => {
+                const safeRepoHref = sanitizeSafeHref(selectedProject.repoUrl);
+                return safeRepoHref ? (
+                  <a
+                    href={resolveMediaUrl(safeRepoHref)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    Repository
+                  </a>
+                ) : null;
+              })()}
+              {(() => {
+                const safeDocHref = sanitizeSafeHref(selectedProject.documentationUrl);
+                return safeDocHref ? (
+                  <a
+                    href={resolveMediaUrl(safeDocHref)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5B041] hover:underline"
+                  >
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                    Documentation
+                  </a>
+                ) : null;
+              })()}
             </div>
           </div>
         )}

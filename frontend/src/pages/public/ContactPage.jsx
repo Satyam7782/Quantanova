@@ -24,6 +24,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { publicService } from '../../services/publicService';
 import { resolveOfficialContact } from '../../utils/constants';
+import { sanitizeSafeHref } from '../../utils/urlSecurity';
 
 export function ContactPage() {
   usePageMeta({
@@ -215,7 +216,8 @@ export function ContactPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {channelList.map((social) => {
-                const isExternal = social.href && /^https?:\/\//i.test(social.href);
+                const safeHref = sanitizeSafeHref(social.href);
+                const isExternal = Boolean(safeHref);
                 return (
                   <div
                     key={social.label}
@@ -224,7 +226,7 @@ export function ContactPage() {
                     <span className="font-medium text-[#FFFFFF]">{social.label}</span>
                     {isExternal ? (
                       <a
-                        href={social.href}
+                        href={safeHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-[#F5B041] hover:underline truncate max-w-[14rem]"
