@@ -1,5 +1,7 @@
 package edu.mru.quantanova.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.mru.quantanova.config.AfterCommitCacheInvalidator;
 import edu.mru.quantanova.config.CacheConfig;
 import edu.mru.quantanova.dto.PagedResponse;
@@ -43,6 +45,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AdminService {
+
+    private static final ObjectMapper AUDIT_DETAILS_MAPPER = new ObjectMapper();
 
     private final UserRepository userRepository;
     private final MemberRepository memberRepository;
@@ -195,12 +199,25 @@ public class AdminService {
         setting.setUpdatedBy(actor.getId());
         setting.setUpdatedAt(Instant.now());
         SystemSetting saved = settingRepository.save(setting);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("value", saved.getSettingValue());
         auditService.record(actor, "SYSTEM_SETTING_UPDATED", "system_settings", key,
-                "{\"value\":\"" + saved.getSettingValue().replace("\"", "") + "\"}");
+                serializeAuditDetails(details));
         if (cacheInvalidator != null) {
             cacheInvalidator.evictAfterCommit(CacheConfig.CACHE_PUBLIC_CONFIG, CacheConfig.CACHE_HEALTH_STATUS);
         }
         return mapper.toSettingDto(saved);
+    }
+
+    private static String serializeAuditDetails(Map<String, Object> details) {
+        if (details == null || details.isEmpty()) {
+            return "{}";
+        }
+        try {
+            return AUDIT_DETAILS_MAPPER.writeValueAsString(details);
+        } catch (JsonProcessingException ex) {
+            return "{}";
+        }
     }
 
     @Transactional(readOnly = true)

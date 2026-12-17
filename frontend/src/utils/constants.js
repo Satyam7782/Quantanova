@@ -1,3 +1,5 @@
+import { sanitizeSafeHref } from './urlSecurity';
+
 export const CLUB_IDENTITY = {
   name: 'MRU-QUANTANOVA CLUB',
   shortName: 'MRU–QuantaNova',
@@ -34,8 +36,8 @@ export function resolveOfficialContact(siteSettings = {}) {
 
   const instagramUrl =
     !isLegacyPlaceholder(siteSettings.socialInstagramUrl) &&
-    /^https?:\/\//i.test(siteSettings.socialInstagramUrl)
-      ? siteSettings.socialInstagramUrl.trim()
+    sanitizeSafeHref(siteSettings.socialInstagramUrl)
+      ? sanitizeSafeHref(siteSettings.socialInstagramUrl)
       : OFFICIAL_CONTACT.instagramUrl;
 
   const linkedinLabel =
@@ -45,14 +47,14 @@ export function resolveOfficialContact(siteSettings = {}) {
 
   const linkedinUrl =
     !isLegacyPlaceholder(siteSettings.socialLinkedinUrl) &&
-    /^https?:\/\//i.test(siteSettings.socialLinkedinUrl)
-      ? siteSettings.socialLinkedinUrl.trim()
+    sanitizeSafeHref(siteSettings.socialLinkedinUrl)
+      ? sanitizeSafeHref(siteSettings.socialLinkedinUrl)
       : OFFICIAL_CONTACT.linkedinUrl;
 
   const githubUrl =
     !isLegacyPlaceholder(siteSettings.socialGithubUrl) &&
-    /^https?:\/\//i.test(siteSettings.socialGithubUrl)
-      ? siteSettings.socialGithubUrl.trim()
+    sanitizeSafeHref(siteSettings.socialGithubUrl)
+      ? sanitizeSafeHref(siteSettings.socialGithubUrl)
       : '';
 
   const banner = siteSettings.homepageAnnouncementBanner

@@ -534,7 +534,7 @@ public class EventService {
         event.setTitle(request.title().trim());
         event.setSlug(slug);
         event.setDescription(request.description().trim());
-        event.setPosterUrl(request.posterUrl());
+        event.setPosterUrl(SafeUrlValidator.validateOptionalUrlOrPath(request.posterUrl(), "Event poster URL"));
         event.setEventDatetime(request.eventDatetime());
         event.setEventEndDatetime(request.eventEndDatetime());
         event.setVenue(request.venue().trim());

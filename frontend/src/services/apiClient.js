@@ -1,3 +1,5 @@
+import { hasControlCharacters, sanitizeSafeHref } from '../utils/urlSecurity';
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 export const AUTH_BASE_URL = import.meta.env.VITE_AUTH_BASE_URL || '/api/v1';
 
@@ -20,15 +22,16 @@ function resolveApiOrigin(baseUrl) {
 }
 
 export function resolveMediaUrl(url, baseUrl = API_BASE_URL) {
-  if (!url || typeof url !== 'string') return url;
-  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
-    return url;
+  const safeUrl = sanitizeSafeHref(url, { allowRelative: true });
+  if (!safeUrl) return '';
+  if (/^https?:\/\//i.test(safeUrl)) {
+    return safeUrl;
   }
   const apiOrigin = resolveApiOrigin(baseUrl);
-  if (apiOrigin && url.startsWith('/api/')) {
-    return `${apiOrigin}${url}`;
+  if (apiOrigin && safeUrl.startsWith('/api/')) {
+    return `${apiOrigin}${safeUrl}`;
   }
-  return url;
+  return safeUrl;
 }
 
 function resolveBrowserOrigin() {
@@ -36,12 +39,17 @@ function resolveBrowserOrigin() {
 }
 
 export function resolveAuthorizedDownloadTarget(path, baseUrl = API_BASE_URL) {
-  if (!path || typeof path !== 'string' || !path.trim()) {
+  if (!path || typeof path !== 'string' || hasControlCharacters(path) || !path.trim()) {
     const error = new Error('Download URL is missing.');
     error.code = 'INVALID_DOWNLOAD_URL';
     throw error;
   }
   const trimmed = path.trim();
+  if (trimmed.includes('\\')) {
+    const error = new Error('Unsupported download protocol.');
+    error.code = 'INVALID_DOWNLOAD_URL';
+    throw error;
+  }
   const normalizedInput = trimmed.startsWith('api/') ? `/${trimmed}` : trimmed;
 
   let targetUrl;
@@ -49,10 +57,19 @@ export function resolveAuthorizedDownloadTarget(path, baseUrl = API_BASE_URL) {
     targetUrl = normalizedInput;
   } else if (normalizedInput.startsWith('/api/')) {
     targetUrl = resolveMediaUrl(normalizedInput, baseUrl);
+  } else if (/^[a-z][a-z0-9+.-]*:/i.test(normalizedInput)) {
+    const error = new Error('Unsupported download protocol.');
+    error.code = 'INVALID_DOWNLOAD_URL';
+    throw error;
   } else {
     const base = (baseUrl || '/api/v1').replace(/\/+$/, '');
     const rel = normalizedInput.startsWith('/') ? normalizedInput : `/${normalizedInput}`;
     targetUrl = `${base}${rel}`;
+  }
+  if (!targetUrl) {
+    const error = new Error('Unsupported download protocol.');
+    error.code = 'INVALID_DOWNLOAD_URL';
+    throw error;
   }
 
   const browserOrigin = resolveBrowserOrigin();

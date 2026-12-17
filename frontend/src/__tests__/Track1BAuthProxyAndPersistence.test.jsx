@@ -243,6 +243,53 @@ describe('Track 1B: Same-origin Auth Proxy & Session Persistence', () => {
     expect(res504.json().code).toBe('GATEWAY_TIMEOUT');
   });
 
+  it('rejects oversized (>64 KB) auth payloads with 413 and malformed streams with 400', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    const oversizedReq = {
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      query: { slug: ['login'] },
+      headers: {},
+      body: 'x'.repeat(64 * 1024 + 1),
+    };
+    const res413 = createMockRes();
+    await handler(oversizedReq, res413);
+    expect(res413.statusCode).toBe(413);
+    expect(res413.json().code).toBe('PAYLOAD_TOO_LARGE');
+
+    const oversizedStream = {
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      query: { slug: ['login'] },
+      headers: {},
+      async *[Symbol.asyncIterator]() {
+        yield Buffer.alloc(40 * 1024, 97);
+        yield Buffer.alloc(30 * 1024, 98);
+      },
+    };
+    const stream413 = createMockRes();
+    await handler(oversizedStream, stream413);
+    expect(stream413.statusCode).toBe(413);
+    expect(stream413.json().code).toBe('PAYLOAD_TOO_LARGE');
+
+    const badStream = {
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      query: { slug: ['login'] },
+      headers: {},
+      async *[Symbol.asyncIterator]() {
+        yield Buffer.from('{');
+        throw new Error('broken stream');
+      },
+    };
+    const res400 = createMockRes();
+    await handler(badStream, res400);
+    expect(res400.statusCode).toBe(400);
+    expect(res400.json().code).toBe('INVALID_REQUEST_BODY');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('routes auth via same-origin /api/v1/auth/* while keeping uploads, notifications, and media on direct API_BASE_URL', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://quantanova-api.onrender.com/api/v1');
     vi.resetModules();

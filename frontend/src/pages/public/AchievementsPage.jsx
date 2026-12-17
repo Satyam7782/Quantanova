@@ -17,7 +17,9 @@ import {
 } from '../../components/ui';
 import { SAMPLE_ACHIEVEMENTS } from '../../data/sampleData';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { resolveMediaUrl } from '../../services/apiClient';
 import { publicService } from '../../services/publicService';
+import { sanitizeSafeHref } from '../../utils/urlSecurity';
 
 const ACHIEVEMENT_CATEGORIES = [
   'All',
@@ -164,17 +166,20 @@ export function AchievementsPage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-xs font-mono text-[#F5B041]">{item.recipients}</p>
-                {item.proofUrl && (
-                  <a
-                    href={item.proofUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-[#B8B8B8] hover:text-[#F5B041]"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    Verification Link
-                  </a>
-                )}
+                {(() => {
+                  const safeProofHref = sanitizeSafeHref(item.proofUrl);
+                  return safeProofHref ? (
+                    <a
+                      href={resolveMediaUrl(safeProofHref)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#B8B8B8] hover:text-[#F5B041]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      Verification Link
+                    </a>
+                  ) : null;
+                })()}
               </CardContent>
             </Card>
           ))}

@@ -1,5 +1,7 @@
 package edu.mru.quantanova.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.mru.quantanova.dto.ApiResponse;
 import edu.mru.quantanova.dto.admin.AdminDtos.UploadFileResponse;
 import edu.mru.quantanova.entity.LearningResource;
@@ -18,6 +20,7 @@ import edu.mru.quantanova.service.StorageService.StorageRangeSlice;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -101,8 +104,21 @@ public class UploadController {
         UploadFileResponse stored = storageService.store(folder, file);
         userRepository.findById(principal.getUserId()).ifPresent(actor ->
                 auditService.record(actor, "FILE_UPLOADED", "storage", stored.url(),
-                        "{\"folder\":\"" + stored.folder() + "\",\"size\":" + stored.sizeBytes() + "}"));
+                        serializeUploadAuditDetails(stored.folder(), stored.sizeBytes())));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("File uploaded", stored));
+    }
+
+    private static final ObjectMapper AUDIT_DETAILS_MAPPER = new ObjectMapper();
+
+    private static String serializeUploadAuditDetails(String folder, long sizeBytes) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("folder", folder);
+        details.put("size", sizeBytes);
+        try {
+            return AUDIT_DETAILS_MAPPER.writeValueAsString(details);
+        } catch (JsonProcessingException ex) {
+            return "{}";
+        }
     }
 
     private static final Map<String, MediaType> STRICT_MEDIA_TYPES = Map.of(

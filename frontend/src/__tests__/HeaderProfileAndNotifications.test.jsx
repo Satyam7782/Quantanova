@@ -353,9 +353,29 @@ describe('Header User Profile, My Profile Sidebar & Notification Center', () => 
 
     fireEvent.click(screen.getByRole('button', { name: /Notifications/i }));
     const itemHeading = await screen.findByText('Club Townhall');
+    const markBtn = screen.getByRole('button', { name: 'Mark Club Townhall as read' });
+    const navBtn = itemHeading.closest('button');
+    expect(navBtn).not.toBeNull();
+    expect(navBtn.contains(markBtn)).toBe(false);
+
     fireEvent.click(itemHeading);
     await waitFor(() => expect(markAsRead).toHaveBeenCalledWith(501));
     expect(await screen.findByText('Portal Recent Announcements View')).toBeInTheDocument();
+  });
+
+  it('closes Notification Center on Escape and returns focus to bell trigger', async () => {
+    renderWithProviders(<NotificationBell />, { unreadCount: 0, notifications: [] });
+    const bellBtn = screen.getByRole('button', { name: 'Notifications' });
+    fireEvent.click(bellBtn);
+
+    const refreshBtn = await screen.findByRole('button', { name: 'Refresh notifications' });
+    refreshBtn.focus();
+    expect(document.activeElement).toBe(refreshBtn);
+    expect(screen.getByRole('dialog', { name: 'Notification Center' })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notification Center' })).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(bellBtn);
   });
 
   it('MediaFrame sets resolved src immediately while showing loading overlay and reveals on load', () => {
@@ -382,7 +402,7 @@ describe('Header User Profile, My Profile Sidebar & Notification Center', () => 
     expect(screen.queryByText('Loading media...')).not.toBeInTheDocument();
   });
 
-  it('keeps NotificationBell popover within viewport at 360px, 375px, 390px, 768px, and 1280px without clipping', async () => {
+  it('keeps NotificationBell popover within viewport at 360px, 375px, 390px, 768px, 1280px, and 1440px without clipping', async () => {
     const originalInnerWidth = window.innerWidth;
     try {
       for (const vw of [360, 375, 390]) {
@@ -431,22 +451,24 @@ describe('Header User Profile, My Profile Sidebar & Notification Center', () => 
       expect(tabletDialog.style.width).toBe('384px');
       tabletRender.unmount();
 
-      // Desktop 1280px uses default right-0 alignment without manual shift
-      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
-      const desktopRender = renderWithProviders(<NotificationBell />);
-      const desktopBell = screen.getByRole('button', { name: /Notifications/i });
-      vi.spyOn(desktopBell.parentElement, 'getBoundingClientRect').mockReturnValue({
-        top: 12,
-        bottom: 48,
-        left: 980,
-        right: 1016,
-        width: 36,
-        height: 36,
-      });
-      fireEvent.click(desktopBell);
-      const desktopDialog = await screen.findByRole('dialog', { name: 'Notification Center' });
-      expect(desktopDialog.style.right).toBe('');
-      desktopRender.unmount();
+      // Desktop 1280px and 1440px use default right-0 alignment without manual shift
+      for (const vw of [1280, 1440]) {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: vw });
+        const desktopRender = renderWithProviders(<NotificationBell />);
+        const desktopBell = screen.getByRole('button', { name: /Notifications/i });
+        vi.spyOn(desktopBell.parentElement, 'getBoundingClientRect').mockReturnValue({
+          top: 12,
+          bottom: 48,
+          left: vw - 300,
+          right: vw - 264,
+          width: 36,
+          height: 36,
+        });
+        fireEvent.click(desktopBell);
+        const desktopDialog = await screen.findByRole('dialog', { name: 'Notification Center' });
+        expect(desktopDialog.style.right).toBe('');
+        desktopRender.unmount();
+      }
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalInnerWidth });
     }
