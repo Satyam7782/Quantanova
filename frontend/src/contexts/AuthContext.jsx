@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configureAuthTransport } from '../services/apiClient';
 import { authService } from '../services/authService';
+import { ensureBackendReady } from '../services/backendReadiness';
 
 export const AuthContext = createContext(null);
 
@@ -65,6 +66,7 @@ export function AuthProvider({ children }) {
   const [initializing, setInitializing] = useState(() => hasSessionHint());
   const [sessionChecked, setSessionChecked] = useState(() => !hasSessionHint());
   const tokenRef = useRef(null);
+  const refreshSessionInFlightRef = useRef(null);
 
   const applySession = useCallback((authData) => {
     const nextToken = authData?.accessToken || null;
@@ -88,13 +90,33 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshSession = useCallback(async () => {
-    try {
-      const res = await authService.refresh();
-      return applySession(res?.data);
-    } catch {
-      clearSession();
-      return null;
+    if (!refreshSessionInFlightRef.current) {
+      refreshSessionInFlightRef.current = (async () => {
+        const attemptRefresh = async () => {
+          const res = await authService.refresh();
+          return applySession(res?.data);
+        };
+
+        try {
+          return await attemptRefresh();
+        } catch (err) {
+          if (err?.status === 502 || err?.status === 504) {
+            try {
+              await ensureBackendReady({ force: true });
+              return await attemptRefresh();
+            } catch {
+              clearSession();
+              return null;
+            }
+          }
+          clearSession();
+          return null;
+        }
+      })().finally(() => {
+        refreshSessionInFlightRef.current = null;
+      });
     }
+    return refreshSessionInFlightRef.current;
   }, [applySession, clearSession]);
 
   const ensureSession = useCallback(async () => {
