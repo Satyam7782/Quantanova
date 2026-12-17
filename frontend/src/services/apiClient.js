@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export const AUTH_BASE_URL = import.meta.env.VITE_AUTH_BASE_URL || '/api/v1';
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 20000;
 export const AUTH_REQUEST_TIMEOUT_MS = 120000;
@@ -123,7 +124,12 @@ function createAbortWithTimeout(timeoutMs, externalSignal) {
 }
 
 export async function ensureCsrfCookie(options = {}) {
-  const { required = false, timeoutMs = CSRF_INIT_TIMEOUT_MS, signal: externalSignal } = options;
+  const {
+    required = false,
+    timeoutMs = CSRF_INIT_TIMEOUT_MS,
+    signal: externalSignal,
+    baseUrl = AUTH_BASE_URL,
+  } = options;
   const cookieToken = getCookie('XSRF-TOKEN');
   if (cookieToken) {
     csrfTokenCache = cookieToken;
@@ -134,7 +140,7 @@ export async function ensureCsrfCookie(options = {}) {
   let response = null;
   let fetchError = null;
   try {
-    response = await fetch(`${API_BASE_URL}/auth/csrf`, {
+    response = await fetch(`${baseUrl}/auth/csrf`, {
       credentials: 'include',
       signal: abortGuard.signal,
     });
@@ -176,6 +182,7 @@ export async function ensureCsrfCookie(options = {}) {
 
 export async function apiRequest(path, options = {}) {
   const {
+    baseUrl = API_BASE_URL,
     skipAuthRetry = false,
     skipAuthHeader = false,
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -207,7 +214,7 @@ export async function apiRequest(path, options = {}) {
   const abortGuard = createAbortWithTimeout(timeoutMs, externalSignal);
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       credentials: 'include',
       ...rest,
       method,

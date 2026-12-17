@@ -1,4 +1,4 @@
-import { AUTH_REQUEST_TIMEOUT_MS, apiRequest, ensureCsrfCookie } from './apiClient';
+import { AUTH_BASE_URL, AUTH_REQUEST_TIMEOUT_MS, apiRequest, ensureCsrfCookie } from './apiClient';
 
 let refreshRequestInFlight = null;
 
@@ -15,6 +15,7 @@ export function formatAuthError(err, fallback = 'Unable to complete authenticati
 export const authService = {
   register: (payload) =>
     apiRequest('/auth/register', {
+      baseUrl: AUTH_BASE_URL,
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
@@ -24,6 +25,7 @@ export const authService = {
 
   login: (payload) =>
     apiRequest('/auth/login', {
+      baseUrl: AUTH_BASE_URL,
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
@@ -36,8 +38,9 @@ export const authService = {
     // or simultaneous retries never replay an already-rotated refresh cookie.
     if (!refreshRequestInFlight) {
       refreshRequestInFlight = (async () => {
-        await ensureCsrfCookie({ required: false });
+        await ensureCsrfCookie({ required: false, baseUrl: AUTH_BASE_URL });
         return apiRequest('/auth/refresh', {
+          baseUrl: AUTH_BASE_URL,
           method: 'POST',
           skipAuthRetry: true,
           skipAuthHeader: true,
@@ -50,18 +53,20 @@ export const authService = {
   },
 
   logout: async () => {
-    await ensureCsrfCookie({ required: false });
+    await ensureCsrfCookie({ required: false, baseUrl: AUTH_BASE_URL });
     return apiRequest('/auth/logout', {
+      baseUrl: AUTH_BASE_URL,
       method: 'POST',
       skipAuthRetry: true,
       timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
     });
   },
 
-  me: () => apiRequest('/auth/me'),
+  me: () => apiRequest('/auth/me', { baseUrl: AUTH_BASE_URL }),
 
   changePassword: (payload) =>
     apiRequest('/auth/change-password', {
+      baseUrl: AUTH_BASE_URL,
       method: 'POST',
       timeoutMs: AUTH_REQUEST_TIMEOUT_MS,
       body: JSON.stringify(payload),
@@ -69,6 +74,7 @@ export const authService = {
 
   requestPasswordRecovery: (payload) =>
     apiRequest('/auth/recovery-request', {
+      baseUrl: AUTH_BASE_URL,
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
@@ -78,6 +84,7 @@ export const authService = {
 
   resetPassword: (payload) =>
     apiRequest('/auth/reset-password', {
+      baseUrl: AUTH_BASE_URL,
       method: 'POST',
       skipAuthRetry: true,
       skipAuthHeader: true,
