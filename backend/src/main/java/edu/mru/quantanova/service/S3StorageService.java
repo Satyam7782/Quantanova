@@ -25,7 +25,6 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -74,9 +73,6 @@ public class S3StorageService implements StorageService {
         this.bucket = bucket.trim();
         this.validator = new UploadValidator(maxImageSizeMb, maxDocSizeMb, maxVideoSizeMb);
         this.s3Client = S3Client.builder()
-                .httpClientBuilder(UrlConnectionHttpClient.builder()
-                        .connectionTimeout(Duration.ofSeconds(10))
-                        .socketTimeout(Duration.ofSeconds(30)))
                 .endpointOverride(URI.create(normalizedEndpoint))
                 .region(Region.of(region != null && !region.isBlank() ? region.trim() : "us-east-1"))
                 .credentialsProvider(StaticCredentialsProvider.create(
