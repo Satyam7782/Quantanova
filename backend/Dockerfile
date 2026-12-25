@@ -3,10 +3,13 @@ FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /build
 
 COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
+# Use Google's Maven Central mirror in the builder stage to avoid shared-egress 429 limits from repo.maven.apache.org
+RUN printf '%s\n' '<settings><mirrors><mirror><id>google-maven-central</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > /tmp/maven-settings.xml \
+    && mvn -B -q -s /tmp/maven-settings.xml -Dmaven.artifact.threads=2 dependency:go-offline dependency:resolve-plugins
 
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN mvn -B -s /tmp/maven-settings.xml -Dmaven.artifact.threads=2 -DskipTests package \
+    && rm -f /tmp/maven-settings.xml
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
