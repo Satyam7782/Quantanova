@@ -99,6 +99,10 @@ class S3StorageServiceTest {
                     assertTrue(context.getStartupFailure() == null);
                     assertTrue(context.containsBean("s3StorageService"));
                     assertFalse(context.containsBean("localDiskStorageService"));
+                    assertThrows(ClassNotFoundException.class, () -> Class.forName(
+                            "software.amazon.awssdk.http.nio.netty.NettyNioAsyncHttpClient"));
+                    assertThrows(ClassNotFoundException.class, () -> Class.forName(
+                            "software.amazon.awssdk.http.apache.ApacheHttpClient"));
                 });
     }
 
