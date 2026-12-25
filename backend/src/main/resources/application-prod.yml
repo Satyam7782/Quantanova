@@ -13,15 +13,10 @@ spring:
       keepalive-time: 60000
       validation-timeout: 5000
   jpa:
-    database-platform: org.hibernate.dialect.MySQLDialect
     show-sql: false
     open-in-view: false
     hibernate:
-      ddl-auto: none
-    properties:
-      hibernate:
-        temp:
-          use_jdbc_metadata_defaults: false
+      ddl-auto: validate
   flyway:
     validate-on-migrate: true
 
