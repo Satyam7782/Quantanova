@@ -1,5 +1,5 @@
 import { Calendar, MapPin, Search, Users } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
@@ -19,6 +19,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { SAMPLE_EVENTS } from '../../data/sampleData';
+import { usePublicCatalogData } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 
@@ -39,22 +40,11 @@ export function EventsPage() {
       'Explore MRU–QuantaNova upcoming and past workshops, hackathons, technical competitions, guest lectures, and research presentations.',
   });
 
-  const [state, setState] = useState({ items: [], source: 'api', loading: true });
+  const { state, reload } = usePublicCatalogData(publicService.getEvents, SAMPLE_EVENTS);
   const [timeline, setTimeline] = useState('ALL');
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const [activeEvent, setActiveEvent] = useState(null);
-
-  useEffect(() => {
-    let mounted = true;
-    publicService.getEvents(SAMPLE_EVENTS).then((res) => {
-      if (!mounted) return;
-      setState({ items: res.items, source: res.source, loading: false });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const normalized = useMemo(() => {
     return state.items.map((evt) => ({
@@ -101,6 +91,7 @@ export function EventsPage() {
       <SampleBanner
         source={state.source}
         label="Events load dynamically from /api/v1/events when connected; currently showing clearly labelled [Sample] event formats."
+        onRetry={reload}
       />
 
       {/* Filter Toolbar */}

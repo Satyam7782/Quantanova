@@ -1,6 +1,7 @@
 import { ArrowLeft, Calendar, IdCard, LayoutDashboard, LogOut, Menu, User, UserCog, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { GlobalServerWakeBanner } from '../components/auth/ServerStatusBanner';
 import { HeaderAccountBar } from '../components/layout/HeaderAccountBar';
 import { ClubEmblem } from '../components/quantum/ClubEmblem';
 import { Badge } from '../components/ui/Badge';
@@ -139,7 +140,10 @@ export function StudentLayout({ children, breadcrumbs = [{ label: 'Student Porta
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">
+          <GlobalServerWakeBanner className="mb-4" />
+          {children}
+        </main>
       </div>
     </div>
   );

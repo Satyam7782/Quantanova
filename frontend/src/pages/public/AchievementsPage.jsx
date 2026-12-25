@@ -1,5 +1,5 @@
 import { Award, ExternalLink, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
   Badge,
@@ -16,6 +16,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { SAMPLE_ACHIEVEMENTS } from '../../data/sampleData';
+import { usePublicCatalogData } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { resolveMediaUrl } from '../../services/apiClient';
 import { publicService } from '../../services/publicService';
@@ -52,20 +53,9 @@ export function AchievementsPage() {
       'MRU–QuantaNova milestones: club accomplishments, competition winners, certifications, recognitions, student stories, and project honours.',
   });
 
-  const [state, setState] = useState({ items: [], source: 'api', loading: true });
+  const { state, reload } = usePublicCatalogData(publicService.getAchievements, SAMPLE_ACHIEVEMENTS);
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    let mounted = true;
-    publicService.getAchievements(SAMPLE_ACHIEVEMENTS).then((res) => {
-      if (!mounted) return;
-      setState({ items: res.items, source: res.source, loading: false });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const normalized = useMemo(
     () =>
@@ -105,6 +95,7 @@ export function AchievementsPage() {
       <SampleBanner
         source={state.source}
         label="Backend achievements endpoint is unavailable; showing clearly labelled [Sample] milestone entries."
+        onRetry={reload}
       />
 
       <div className="space-y-4">

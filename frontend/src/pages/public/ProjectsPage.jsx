@@ -1,5 +1,5 @@
 import { ExternalLink, FileText, FlaskConical, FolderGit2, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
@@ -19,6 +19,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { SAMPLE_PROJECTS } from '../../data/sampleData';
+import { usePublicCatalogData } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { resolveMediaUrl } from '../../services/apiClient';
@@ -52,21 +53,10 @@ export function ProjectsPage() {
       'Student projects, research initiatives, innovation showcases, collaborative builds, publications, and engineering documentation.',
   });
 
-  const [state, setState] = useState({ items: [], source: 'api', loading: true });
+  const { state, reload } = usePublicCatalogData(publicService.getProjects, SAMPLE_PROJECTS);
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
-
-  useEffect(() => {
-    let mounted = true;
-    publicService.getProjects(SAMPLE_PROJECTS).then((res) => {
-      if (!mounted) return;
-      setState({ items: res.items, source: res.source, loading: false });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const normalized = useMemo(
     () =>
@@ -108,6 +98,7 @@ export function ProjectsPage() {
       <SampleBanner
         source={state.source}
         label="Backend projects endpoint is unavailable; showing clearly labelled [Sample] project templates."
+        onRetry={reload}
       />
 
       <div className="space-y-4">

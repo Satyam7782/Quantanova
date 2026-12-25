@@ -1,4 +1,14 @@
 import '@testing-library/jest-dom';
+import { afterEach } from 'vitest';
+import { resetInFlightSafeReads } from './services/apiClient';
+import { resetBackendReadiness } from './services/backendReadiness';
+import { resetPublicConfigInFlight } from './services/publicService';
+
+afterEach(() => {
+  resetInFlightSafeReads();
+  resetBackendReadiness();
+  resetPublicConfigInFlight();
+});
 
 if (typeof globalThis.localStorage === 'undefined' || typeof globalThis.localStorage?.clear !== 'function') {
   const store = new Map();

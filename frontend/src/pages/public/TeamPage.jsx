@@ -1,5 +1,5 @@
 import { Archive, ExternalLink, Shield, UserCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MediaFrame } from '../../components/quantum';
 import {
   Badge,
@@ -14,6 +14,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { TEAM_STRUCTURE } from '../../data/sampleData';
+import { usePublicCatalogData } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { normalizeTrustedLinkedInUrl } from '../../utils/constants';
@@ -26,18 +27,7 @@ export function TeamPage() {
   });
 
   const [viewMode, setViewMode] = useState('current');
-  const [liveState, setLiveState] = useState({ items: [], source: 'sample', loading: true });
-
-  useEffect(() => {
-    let mounted = true;
-    publicService.getCommitteeArchive().then((res) => {
-      if (!mounted) return;
-      setLiveState({ items: res.items, source: res.source, loading: false });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { state: liveState } = usePublicCatalogData(() => publicService.getCommitteeArchive(), []);
 
   const activeMembers = liveState.items.filter((m) => m.active !== false);
   const archivedMembers = liveState.items.filter((m) => m.active === false);

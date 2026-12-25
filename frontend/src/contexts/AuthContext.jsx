@@ -1,7 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configureAuthTransport } from '../services/apiClient';
 import { authService } from '../services/authService';
-import { ensureBackendReady } from '../services/backendReadiness';
+import { COLD_START_RETRY_MAX_WAIT_MS, ensureBackendReady } from '../services/backendReadiness';
 
 export const AuthContext = createContext(null);
 
@@ -100,9 +100,13 @@ export function AuthProvider({ children }) {
         try {
           return await attemptRefresh();
         } catch (err) {
-          if (err?.status === 502 || err?.status === 504) {
+          if (err?.status === 502 || err?.status === 503 || err?.status === 504) {
             try {
-              await ensureBackendReady({ force: true });
+              await ensureBackendReady({
+                force: true,
+                maxWaitMs: COLD_START_RETRY_MAX_WAIT_MS,
+                trigger: 'cold_start',
+              });
               return await attemptRefresh();
             } catch {
               clearSession();

@@ -23,6 +23,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
+import { useColdStartRecoveryRefresh } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { adminService } from '../../services/adminService';
 import { hasAdminPermission } from '../../utils/constants';
@@ -54,6 +55,8 @@ export function AdminOverviewPage() {
   useEffect(() => {
     loadStats();
   }, []);
+
+  useColdStartRecoveryRefresh(loadStats);
 
   if (loading) return <LoadingState message="Loading live administration metrics..." />;
   if (error) return <ErrorState title="Dashboard Unavailable" message={error} onRetry={loadStats} />;

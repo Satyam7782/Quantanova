@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AuthContext } from './AuthContext';
+import { useColdStartRecoveryRefresh } from '../hooks/useBackendReadiness';
 import { notificationService } from '../services/notificationService';
 
 export const NotificationContext = createContext(null);
@@ -183,6 +184,12 @@ export function NotificationProvider({ children }) {
     });
     return res?.data;
   }, [isAuthenticated]);
+
+  useColdStartRecoveryRefresh(() => {
+    if (isAuthenticated) {
+      refreshUnreadCount();
+    }
+  });
 
   return (
     <NotificationContext.Provider

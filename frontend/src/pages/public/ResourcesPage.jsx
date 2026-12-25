@@ -1,5 +1,5 @@
 import { BookOpen, Download, ExternalLink, GraduationCap, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import {
   Badge,
@@ -17,6 +17,7 @@ import {
 } from '../../components/ui';
 import { LEARNING_PATHS, RECOMMENDED_PLATFORMS } from '../../data/publicContent';
 import { SAMPLE_RESOURCES } from '../../data/sampleData';
+import { usePublicCatalogData } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useToast } from '../../hooks/useToast';
 import { publicService } from '../../services/publicService';
@@ -49,7 +50,7 @@ export function ResourcesPage() {
   });
 
   const { addToast } = useToast();
-  const [state, setState] = useState({ items: [], source: 'api', loading: true });
+  const { state, reload } = usePublicCatalogData(publicService.getResources, SAMPLE_RESOURCES);
   const [resourceType, setResourceType] = useState('All');
   const [query, setQuery] = useState('');
   const [downloadingId, setDownloadingId] = useState(null);
@@ -78,17 +79,6 @@ export function ResourcesPage() {
       setDownloadingId(null);
     }
   }
-
-  useEffect(() => {
-    let mounted = true;
-    publicService.getResources(SAMPLE_RESOURCES).then((res) => {
-      if (!mounted) return;
-      setState({ items: res.items, source: res.source, loading: false });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const normalized = useMemo(
     () =>
@@ -163,6 +153,7 @@ export function ResourcesPage() {
         <SampleBanner
           source={state.source}
           label="Backend resources endpoint is unavailable; showing clearly labelled [Sample] study materials."
+          onRetry={reload}
         />
 
         <div className="space-y-4">

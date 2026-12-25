@@ -15,6 +15,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
+import { useColdStartRecoveryRefresh } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { studentService } from '../../services/studentService';
 
@@ -60,6 +61,8 @@ export function PortalOverviewPage() {
   useEffect(() => {
     loadDashboard();
   }, []);
+
+  useColdStartRecoveryRefresh(loadDashboard);
 
   if (loading) return <LoadingState message="Loading your student workspace..." />;
   if (error) return <ErrorState title="Dashboard Unavailable" message={error} onRetry={loadDashboard} />;

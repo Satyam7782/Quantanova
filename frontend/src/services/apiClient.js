@@ -1,4 +1,11 @@
 import { hasControlCharacters, sanitizeSafeHref } from '../utils/urlSecurity';
+import {
+  COLD_START_RETRY_MAX_WAIT_MS,
+  READINESS_ATTEMPT_TIMEOUT_MS,
+  READINESS_POLL_INTERVAL_MS,
+  acquireColdStartWake,
+  getBackendReadinessSnapshot,
+} from './backendReadiness';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 export const AUTH_BASE_URL = import.meta.env.VITE_AUTH_BASE_URL || '/api/v1';
@@ -7,10 +14,54 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 20000;
 export const AUTH_REQUEST_TIMEOUT_MS = 120000;
 export const CSRF_INIT_TIMEOUT_MS = 15000;
 
+const UNSAFE_COLD_START_RETRY_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/logout',
+  '/auth/refresh',
+  '/auth/change-password',
+  '/auth/recovery-request',
+  '/auth/reset-password',
+]);
+
 let tokenAccessor = () => null;
 let refreshHandler = null;
 let refreshInFlight = null;
 let csrfTokenCache = null;
+const inFlightSafeReads = new Map();
+
+export function resetInFlightSafeReads() {
+  inFlightSafeReads.clear();
+}
+
+export function isColdStartRecoverableError(err) {
+  if (!err || err.name === 'AbortError') return false;
+  if (err.status === 502 || err.status === 503 || err.status === 504) return true;
+  if (
+    err.isTimeout ||
+    err.code === 'REQUEST_TIMEOUT' ||
+    err.code === 'BAD_GATEWAY' ||
+    err.code === 'GATEWAY_TIMEOUT'
+  ) {
+    return true;
+  }
+  if (err.name === 'TypeError') {
+    if (err.code === 'ERR_INVALID_URL' || /invalid url|failed to parse url/i.test(String(err.message || ''))) {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function isSafeIdempotentReadMethod(method) {
+  return method === 'GET' || method === 'HEAD';
+}
+
+function isUnsafeRetryPath(path) {
+  const cleanPath = String(path || '').split('?')[0];
+  return UNSAFE_COLD_START_RETRY_PATHS.has(cleanPath);
+}
 
 function resolveApiOrigin(baseUrl) {
   if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) return '';
@@ -197,7 +248,7 @@ export async function ensureCsrfCookie(options = {}) {
   return getCookie('XSRF-TOKEN') || csrfTokenCache;
 }
 
-export async function apiRequest(path, options = {}) {
+async function executeSingleApiAttempt(path, options = {}) {
   const {
     baseUrl = API_BASE_URL,
     skipAuthRetry = false,
@@ -205,6 +256,12 @@ export async function apiRequest(path, options = {}) {
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
     signal: externalSignal,
     headers = {},
+    // Strip recovery-control options before forwarding to fetch()
+    skipColdStartRetry: _skipColdStartRetry,
+    coldStartMaxWaitMs: _coldStartMaxWaitMs,
+    coldStartPollIntervalMs: _coldStartPollIntervalMs,
+    coldStartAttemptTimeoutMs: _coldStartAttemptTimeoutMs,
+    dedupe: _dedupe,
     ...rest
   } = options;
   const method = (rest.method || 'GET').toUpperCase();
@@ -258,7 +315,7 @@ export async function apiRequest(path, options = {}) {
     }
     const refreshedToken = await refreshInFlight;
     if (refreshedToken) {
-      return apiRequest(path, { ...options, skipAuthRetry: true });
+      return executeSingleApiAttempt(path, { ...options, skipAuthRetry: true });
     }
   }
 
@@ -277,6 +334,142 @@ export async function apiRequest(path, options = {}) {
   }
 
   return payload;
+}
+
+function awaitWithCallerSignal(sharedPromise, externalSignal, onCancel) {
+  if (!externalSignal) {
+    return sharedPromise;
+  }
+  if (externalSignal.aborted) {
+    const abortErr = new Error('Aborted');
+    abortErr.name = 'AbortError';
+    onCancel?.();
+    return Promise.reject(abortErr);
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      const abortErr = new Error('Aborted');
+      abortErr.name = 'AbortError';
+      onCancel?.();
+      reject(abortErr);
+    };
+    externalSignal.addEventListener('abort', onAbort, { once: true });
+    sharedPromise.then(
+      (val) => {
+        externalSignal.removeEventListener('abort', onAbort);
+        resolve(val);
+      },
+      (err) => {
+        externalSignal.removeEventListener('abort', onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
+export async function apiRequest(path, options = {}) {
+  const {
+    baseUrl = API_BASE_URL,
+    skipAuthHeader = false,
+    skipColdStartRetry = false,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    signal: externalSignal,
+    coldStartMaxWaitMs,
+    coldStartPollIntervalMs = READINESS_POLL_INTERVAL_MS,
+    coldStartAttemptTimeoutMs = READINESS_ATTEMPT_TIMEOUT_MS,
+    dedupe = true,
+    ...rest
+  } = options;
+  const method = (rest.method || 'GET').toUpperCase();
+
+  const canSafeRead = isSafeIdempotentReadMethod(method) && !rest.body;
+  const canColdStartRetry =
+    canSafeRead &&
+    !skipColdStartRetry &&
+    !isUnsafeRetryPath(path) &&
+    !(options.timeoutMs !== undefined && options.timeoutMs < 1000 && coldStartMaxWaitMs === undefined);
+
+  if (!canSafeRead || dedupe === false) {
+    return executeSingleApiAttempt(path, options);
+  }
+
+  const hasToken = !skipAuthHeader && Boolean(tokenAccessor());
+  const readKey = `${method}:${baseUrl}${path}:${hasToken ? 'auth' : 'anon'}`;
+
+  let entry = inFlightSafeReads.get(readKey);
+  if (!entry) {
+    const sharedController = new AbortController();
+    const maxWaitMs = coldStartMaxWaitMs ?? COLD_START_RETRY_MAX_WAIT_MS;
+    const sharedPromise = (async () => {
+      const startedAt = Date.now();
+      const attemptOptions = {
+        ...options,
+        baseUrl,
+        skipAuthHeader,
+        timeoutMs,
+        signal: sharedController.signal,
+      };
+
+      if (canColdStartRetry && getBackendReadinessSnapshot().status === 'waking') {
+        await acquireColdStartWake({
+          signal: sharedController.signal,
+          maxWaitMs,
+          attemptTimeoutMs: coldStartAttemptTimeoutMs,
+          pollIntervalMs: coldStartPollIntervalMs,
+          wakeupThresholdMs: 50,
+        });
+        return executeSingleApiAttempt(path, attemptOptions);
+      }
+
+      try {
+        return await executeSingleApiAttempt(path, attemptOptions);
+      } catch (err) {
+        if (!canColdStartRetry || !isColdStartRecoverableError(err) || sharedController.signal.aborted) {
+          throw err;
+        }
+        const remainingWaitMs = maxWaitMs - (Date.now() - startedAt);
+        if (remainingWaitMs <= 0) {
+          throw err;
+        }
+        await acquireColdStartWake({
+          signal: sharedController.signal,
+          maxWaitMs: remainingWaitMs,
+          attemptTimeoutMs: Math.min(coldStartAttemptTimeoutMs, remainingWaitMs),
+          pollIntervalMs: Math.min(coldStartPollIntervalMs, remainingWaitMs),
+          wakeupThresholdMs: 50,
+        });
+        return executeSingleApiAttempt(path, attemptOptions);
+      }
+    })().finally(() => {
+      if (inFlightSafeReads.get(readKey) === entry) {
+        inFlightSafeReads.delete(readKey);
+      }
+    });
+
+    entry = {
+      waiters: 0,
+      controller: sharedController,
+      promise: sharedPromise,
+    };
+    inFlightSafeReads.set(readKey, entry);
+  }
+
+  entry.waiters += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    entry.waiters = Math.max(0, entry.waiters - 1);
+    if (entry.waiters === 0 && inFlightSafeReads.get(readKey) === entry) {
+      entry.controller.abort();
+    }
+  };
+
+  try {
+    return await awaitWithCallerSignal(entry.promise, externalSignal, release);
+  } finally {
+    release();
+  }
 }
 
 export async function uploadMultipartFile(folder, file, options = {}) {

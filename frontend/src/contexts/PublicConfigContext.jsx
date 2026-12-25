@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useColdStartRecoveryRefresh } from '../hooks/useBackendReadiness';
 import { publicService, resetPublicConfigInFlight } from '../services/publicService';
 
 const PublicConfigContext = createContext(null);
@@ -24,9 +25,10 @@ export function PublicConfigProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     let mounted = true;
     publicService
-      .getPublicConfig()
+      .getPublicConfig({ signal: controller.signal })
       .then((res) => {
         if (mounted && res?.data) {
           setConfig(res.data);
@@ -38,10 +40,12 @@ export function PublicConfigProvider({ children }) {
       });
     return () => {
       mounted = false;
+      controller.abort();
     };
   }, []);
 
   const refreshConfig = useCallback(() => loadConfig({ force: true }), [loadConfig]);
+  useColdStartRecoveryRefresh(refreshConfig);
 
   const value = useMemo(
     () => ({

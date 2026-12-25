@@ -1,5 +1,5 @@
 import { ExternalLink, Image as ImageIcon, PlayCircle, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SampleBanner } from '../../components/common/SampleBanner';
 import { MediaFrame } from '../../components/quantum';
 import {
@@ -17,6 +17,7 @@ import {
   SectionHeading,
 } from '../../components/ui';
 import { SAMPLE_GALLERY } from '../../data/sampleData';
+import { usePublicCatalogData } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { resolveMediaUrl } from '../../services/apiClient';
@@ -39,21 +40,10 @@ export function GalleryPage() {
       'Explore MRU–QuantaNova event photographs, workshop highlights, team archives, competition moments, and video recordings.',
   });
 
-  const [state, setState] = useState({ items: [], source: 'api', loading: true });
+  const { state, reload } = usePublicCatalogData(publicService.getGallery, SAMPLE_GALLERY);
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const [activeMedia, setActiveMedia] = useState(null);
-
-  useEffect(() => {
-    let mounted = true;
-    publicService.getGallery(SAMPLE_GALLERY).then((res) => {
-      if (!mounted) return;
-      setState({ items: res.items, source: res.source, loading: false });
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -87,6 +77,7 @@ export function GalleryPage() {
       <SampleBanner
         source={state.source}
         label="No fabricated photographs are used; displaying clearly labelled [Sample] media placeholders while the gallery service is unavailable."
+        onRetry={reload}
       />
 
       <div className="space-y-4">

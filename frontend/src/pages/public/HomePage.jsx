@@ -28,6 +28,7 @@ import {
 import { ABOUT_CONTENT, DOMAIN_DETAILS, MEMBERSHIP_CONTENT } from '../../data/publicContent';
 import { SAMPLE_ACHIEVEMENTS, SAMPLE_PROJECTS } from '../../data/sampleData';
 import { usePublicConfig } from '../../contexts/PublicConfigContext';
+import { useColdStartRecoveryRefresh } from '../../hooks/useBackendReadiness';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { publicService } from '../../services/publicService';
 import { CLUB_IDENTITY, resolveOfficialContact } from '../../utils/constants';
@@ -122,11 +123,8 @@ export function HomePage() {
     }
   }, []);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    loadUpcomingEvents();
-
-    Promise.allSettled([
+  const loadSecondaryCatalogs = useCallback(() => {
+    return Promise.allSettled([
       publicService.getProjects(SAMPLE_PROJECTS),
       publicService.getAchievements(SAMPLE_ACHIEVEMENTS),
     ]).then(([projResult, achResult]) => {
@@ -142,12 +140,25 @@ export function HomePage() {
         setAchievementsState({ items: SAMPLE_ACHIEVEMENTS, source: 'sample', loading: false });
       }
     });
+  }, []);
+
+  const refreshHomeLiveContent = useCallback(() => {
+    loadUpcomingEvents();
+    loadSecondaryCatalogs();
+  }, [loadUpcomingEvents, loadSecondaryCatalogs]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    loadUpcomingEvents();
+    loadSecondaryCatalogs();
 
     return () => {
       mountedRef.current = false;
       eventsAbortRef.current?.abort();
     };
-  }, [loadUpcomingEvents]);
+  }, [loadUpcomingEvents, loadSecondaryCatalogs]);
+
+  useColdStartRecoveryRefresh(refreshHomeLiveContent);
 
   const upcomingPreview = eventsState.items;
   const featuredProjects = projectsState.items.slice(0, 3).map((p) => ({

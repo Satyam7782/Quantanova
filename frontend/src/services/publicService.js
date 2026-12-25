@@ -43,9 +43,9 @@ export const publicService = {
   getAchievements: (sampleItems) => fetchWithSampleFallback('/achievements', sampleItems),
   getResources: (sampleItems) => fetchWithSampleFallback('/resources', sampleItems),
   getGallery: (sampleItems) => fetchWithSampleFallback('/gallery', sampleItems),
-  getPublicConfig: () => {
+  getPublicConfig: (options = {}) => {
     if (!publicConfigInFlight) {
-      publicConfigInFlight = apiRequest('/admin/public-config', { skipAuthRetry: true }).finally(() => {
+      publicConfigInFlight = apiRequest('/admin/public-config', { skipAuthRetry: true, ...options }).finally(() => {
         publicConfigInFlight = null;
       });
     }
