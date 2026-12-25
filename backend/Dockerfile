@@ -12,7 +12,7 @@ FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
 # Conservative JVM settings for Render Free 512 MB cgroups with AppCDS safe fallback
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=52.0 -Xss256k -XX:+UseSerialGC -Djava.security.egd=file:/dev/./urandom -Xshare:auto"
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=52.0 -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom -Xshare:auto"
 
 COPY --from=builder /build/target/quantanova-backend-*.jar /tmp/app.jar
 
